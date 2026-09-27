@@ -309,6 +309,7 @@ def contract_add():
                 total_value=float(request.form.get("total_value", 0)),
                 bus_count=int(request.form["bus_count"]) if request.form.get("bus_count") else None,
                 responsible_name=request.form.get("responsible_name") or None,
+                entity_address=request.form.get("entity_address", "").strip() or None,
                 description=request.form.get("description"),
                 notes=request.form.get("notes"),
                 amendment_bus_count=int(request.form["amendment_bus_count"]) if request.form.get("amendment_bus_count") else None,
@@ -346,6 +347,7 @@ def contract_edit(contract_id):
             contract.total_value = float(request.form.get("total_value", contract.total_value))
             contract.bus_count = int(request.form["bus_count"]) if request.form.get("bus_count") else None
             contract.responsible_name = request.form.get("responsible_name") or None
+            contract.entity_address = request.form.get("entity_address", "").strip() or None
             contract.description = request.form.get("description")
             contract.notes = request.form.get("notes")
             contract.amendment_bus_count = int(request.form["amendment_bus_count"]) if request.form.get("amendment_bus_count") else None

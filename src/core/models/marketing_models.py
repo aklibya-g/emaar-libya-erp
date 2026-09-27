@@ -80,6 +80,7 @@ class MarketingContract(Base, TimestampMixin):
 
     # المسؤول
     responsible_name: Mapped[Optional[str]] = mapped_column(String(200), default=None)  # اسم المسؤول
+    entity_address: Mapped[Optional[str]] = mapped_column(String(300), default=None)  # عنوان الجهة
 
     client: Mapped["MarketingClient"] = relationship(back_populates="contracts")
     work_orders: Mapped[List["WorkOrder"]] = relationship(back_populates="contract")

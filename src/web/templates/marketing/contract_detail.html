@@ -68,6 +68,7 @@
         <div class="info-row"><span class="info-label">نوع الخدمة:</span> {{ contract.activity_type or '-' }}</div>
         <div class="info-row"><span class="info-label">الجهة:</span> {{ contract.client.name_ar if contract.client else '-' }}</div>
         <div class="info-row"><span class="info-label">رقم هاتف الجهة:</span> {{ contract.client.phone if contract.client else '-' }}</div>
+        <div class="info-row"><span class="info-label">عنوان الجهة:</span> {{ contract.entity_address or (contract.client.address if contract.client and contract.client.address else '') or '-' }}</div>
         <div class="info-row"><span class="info-label">المسؤول:</span> {{ contract.responsible_name if contract.responsible_name else '-' }}</div>
         <div class="info-row"><span class="info-label">تاريخ البدء:</span> {{ contract.start_date.strftime('%Y-%m-%d') }}</div>
         <div class="info-row"><span class="info-label">تاريخ الانتهاء:</span> {{ contract.end_date.strftime('%Y-%m-%d') }}</div>

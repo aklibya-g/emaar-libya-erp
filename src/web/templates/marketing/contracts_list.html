@@ -36,6 +36,7 @@
             <th>رقم العقد</th>
             <th>العنوان</th>
             <th>الجهة</th>
+            <th>عنوان الجهة</th>
             <th>تاريخ البدء</th>
             <th>تاريخ الانتهاء</th>
             <th>القيمة</th>
@@ -49,6 +50,7 @@
             <td>{{ contract.contract_number }}</td>
             <td>{{ contract.title }}</td>
             <td>{{ contract.client.name_ar if contract.client else '-' }}</td>
+            <td>{{ contract.entity_address or (contract.client.address if contract.client and contract.client.address else '') or '-' }}</td>
             <td>{{ contract.start_date.strftime('%Y-%m-%d') }}</td>
             <td>{{ contract.end_date.strftime('%Y-%m-%d') }}</td>
             <td>{{ "{:,.0f}".format(contract.total_value) }} د.ل</td>
@@ -80,7 +82,7 @@
           {% endfor %}
           {% if not contracts %}
           <tr>
-            <td colspan="8" class="text-center text-muted py-4">لا توجد عقود</td>
+            <td colspan="9" class="text-center text-muted py-4">لا توجد عقود</td>
           </tr>
           {% endif %}
         </tbody>

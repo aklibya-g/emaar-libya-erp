@@ -88,12 +88,16 @@
         </div>
         <div class="col-md-4">
           <label class="form-label">الجهة <span class="text-danger">*</span></label>
-          <select class="form-select" name="client_id" required>
+          <select class="form-select" name="client_id" id="clientSelect" required onchange="fillEntityAddress()">
             <option value="">اختر الجهة</option>
             {% for client in clients %}
-            <option value="{{ client.id }}" {{ 'selected' if contract and contract.client_id == client.id }}>{{ client.name_ar }}</option>
+            <option value="{{ client.id }}" data-address="{{ client.address or '' }}" {{ 'selected' if contract and contract.client_id == client.id }}>{{ client.name_ar }}</option>
             {% endfor %}
           </select>
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">عنوان الجهة</label>
+          <input type="text" class="form-control" name="entity_address" id="entityAddress" value="{{ contract.entity_address if contract and contract.entity_address else (contract.client.address if contract and contract.client and contract.client.address else '') }}" placeholder="عنوان الجهة — يُملأ تلقائياً من بيانات الجهة ويمكن تعديله">
         </div>
         <div class="col-md-4">
           <label class="form-label">تاريخ البدء <span class="text-danger">*</span></label>
@@ -212,6 +216,14 @@
 </div>
 
 <script>
+function fillEntityAddress() {
+  var select = document.getElementById("clientSelect");
+  var input = document.getElementById("entityAddress");
+  if (!select || !input) return;
+  var opt = select.options[select.selectedIndex];
+  var addr = opt ? (opt.getAttribute("data-address") || "") : "";
+  if (addr) input.value = addr;
+}
 function addNewType() {
   var type = prompt("اكتب نوع العقد الجديد:");
   if (type && type.trim() !== "") {
