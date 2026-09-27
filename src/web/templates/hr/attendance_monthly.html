@@ -356,7 +356,7 @@
             {% for d in period_dates %}
             <th>{{ d.day }}</th>
             {% endfor %}
-            <th>✓</th><th>غ</th><th>أ</th><th>ج</th><th>عدد الايام</th>
+            <th>غ</th><th>أ</th><th>ج</th><th>عدد الايام</th>
           </tr>
         </thead>
         <tbody>
@@ -394,16 +394,16 @@
               {% endif %}
             </td>
             {% endfor %}
-            <td class="att-summary-cell" style="color:var(--emerald)">{{ emp_data.present_count }}</td>
             <td class="att-summary-cell" style="color:var(--rose)">{{ emp_data.absent_count }}</td>
             <td class="att-summary-cell" style="color:var(--violet)">{{ emp_data.order_count | default(0) }}</td>
             <td class="att-summary-cell" style="color:var(--primary)">{{ emp_data.leave_count }}</td>
-            <td class="att-summary-cell" style="background:#fffbeb;color:#b45309" title="عدد الايام = {{ total_days }} - ايام الغياب - ايام خارج فترة العمل">{{ [total_days - emp_data.absent_count - (emp_data.out_days | default(0)), 0] | max }}</td>
+            {% set days_val = [total_days - emp_data.absent_count - (emp_data.out_days | default(0)), 0] | max %}
+            <td class="att-summary-cell" style="background:#fffbeb;color:#b45309" title="عدد الايام = {{ total_days }} - ايام الغياب - ايام خارج فترة العمل">{% if days_val >= total_days %}شهر{% else %}{{ days_val }}{% endif %}</td>
           </tr>
           {% endfor %}
           {% if not monthly_data %}
           <tr>
-            <td colspan="{{ period_dates|length + 6 }}" class="text-center py-5" style="color:#94a3b8">
+            <td colspan="{{ period_dates|length + 5 }}" class="text-center py-5" style="color:#94a3b8">
               <i class="bi bi-inbox fs-1 d-block mb-2" style="opacity:0.3"></i>
               <div style="font-size:13px;font-weight:500">لا توجد بيانات حضور لهذا الشهر</div>
             </td>
@@ -518,10 +518,11 @@ function updateCounts() {
     });
     var cells = row.querySelectorAll('.att-summary-cell');
     if (cells.length>=4) {
-      cells[0].textContent=counts.present; cells[1].textContent=counts.absent;
-      cells[2].textContent=counts.order; cells[3].textContent=counts.leave;
+      cells[0].textContent=counts.absent; cells[1].textContent=counts.order;
+      cells[2].textContent=counts.leave;
       var outN = row.querySelectorAll('td.att-out').length;
-      if (cells.length>=5) cells[4].textContent = Math.max(0, {{ total_days }} - counts.absent - outN);
+      var daysVal = Math.max(0, {{ total_days }} - counts.absent - outN);
+      cells[3].textContent = (daysVal >= {{ total_days }}) ? 'شهر' : daysVal;
     }
   });
   var totals={present:0,absent:0,order:0,leave:0};
