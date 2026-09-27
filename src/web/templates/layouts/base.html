@@ -296,6 +296,10 @@
                 <span class="theme-dot pistachio"></span>
                 <span>فستقي</span>
               </button>
+              <button class="theme-option" data-theme="dark">
+                <span class="theme-dot dark"></span>
+                <span>داكن</span>
+              </button>
             </div>
           </div>
           </div>
@@ -395,7 +399,7 @@
 
     // Theme Switcher
     (function() {
-      const allowedThemes = ['light', 'sky', 'pistachio'];
+      const allowedThemes = ['light', 'sky', 'pistachio', 'dark'];
       let savedTheme = localStorage.getItem('emaar-theme') || 'sky';
       if (allowedThemes.indexOf(savedTheme) === -1) { savedTheme = 'sky'; localStorage.setItem('emaar-theme', 'sky'); }
       document.documentElement.setAttribute('data-theme', savedTheme);
