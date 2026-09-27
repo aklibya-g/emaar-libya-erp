@@ -396,6 +396,32 @@ def attendance_daily():
     )
 
 
+def _attendance_period(year, month, start_day, end_day):
+    """تواريخ فترة الحضور من إعدادات بداية/نهاية الكشف.
+
+    إذا كانت البداية <= النهاية تنتهي الفترة في الشهر نفسه (مثال: 1 -> 30)،
+    وإلا تتجاوز إلى الشهر التالي (مثال: 26 -> 25).
+    """
+    from datetime import timedelta
+    import calendar
+    last = calendar.monthrange(year, month)[1]
+    sd = max(1, min(int(start_day), last))
+    ed = max(1, min(int(end_day), last))
+    p_start = date(year, month, sd)
+    if sd <= ed:
+        p_end = date(year, month, ed)
+    else:
+        ny, nm = (year + 1, 1) if month == 12 else (year, month + 1)
+        ed2 = max(1, min(int(end_day), calendar.monthrange(ny, nm)[1]))
+        p_end = date(ny, nm, ed2)
+    dates = []
+    cur = p_start
+    while cur <= p_end:
+        dates.append(cur)
+        cur += timedelta(days=1)
+    return p_start, p_end, dates
+
+
 @hr_bp.route("/attendance/monthly")
 @login_required
 def attendance_monthly():
@@ -414,7 +440,8 @@ def attendance_monthly():
 
     start_day = int(settings.get("start_day", "26"))
     end_day = int(settings.get("end_day", "25"))
-    total_days = 30
+    period_start, period_end, period_dates = _attendance_period(year, month, start_day, end_day)
+    total_days = len(period_dates)
 
     months_ar = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
                  "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
@@ -439,14 +466,9 @@ def attendance_monthly():
             employees_q = employees_q.filter(Employee.department_id == department_id)
         persons = employees_q.order_by(Employee.full_name_ar).all()
 
-    if month == 12:
-        next_year, next_month = year + 1, 1
-    else:
-        next_year, next_month = year, month + 1
-
     q = session.query(AttendanceRecord).filter(
-        AttendanceRecord.record_date >= date(year, month, start_day),
-        AttendanceRecord.record_date <= date(next_year, next_month, end_day),
+        AttendanceRecord.record_date >= period_start,
+        AttendanceRecord.record_date <= period_end,
     )
     records = q.all()
 
@@ -462,18 +484,10 @@ def attendance_monthly():
         from src.core.models.hr_models import DriverAttendanceRecord
 
         for r in session.query(DriverAttendanceRecord).filter(
-            DriverAttendanceRecord.record_date >= date(year, month, start_day),
-            DriverAttendanceRecord.record_date <= date(next_year, next_month, end_day),
+            DriverAttendanceRecord.record_date >= period_start,
+            DriverAttendanceRecord.record_date <= period_end,
         ).all():
             driver_records.setdefault(r.driver_id, {})[r.record_date] = r.status
-
-    from datetime import timedelta
-    period_dates = []
-    current = date(year, month, start_day)
-    end_date = date(next_year, next_month, end_day)
-    while current <= end_date:
-        period_dates.append(current)
-        current += timedelta(days=1)
 
     # نوافذ حضور السائقين: من تاريخ المباشرة (join_date) إلى تاريخ الإيقاف،
     # وبعد إعادة التفعيل تُفتح نافذة جديدة. أيام الإيقاف لا تُحسب أصلًا.
@@ -1216,7 +1230,8 @@ def attendance_report_pdf():
         settings[row[0]] = row[1]
     start_day = int(settings.get("start_day", "26"))
     end_day_setting = int(settings.get("end_day", "25"))
-    total_days = 30
+    period_start, period_end, period_dates = _attendance_period(year, month, start_day, end_day_setting)
+    total_days = len(period_dates)
 
     approval = session.query(AttendanceApproval).filter(
         AttendanceApproval.year == year,
@@ -1243,22 +1258,9 @@ def attendance_report_pdf():
             employees_q = employees_q.filter(Employee.department_id == department_id)
         persons = employees_q.order_by(Employee.full_name_ar).all()
 
-    if month == 12:
-        next_year, next_month = year + 1, 1
-    else:
-        next_year, next_month = year, month + 1
-
-    from datetime import timedelta
-    period_dates = []
-    current = date(year, month, start_day)
-    end_date = date(next_year, next_month, end_day_setting)
-    while current <= end_date:
-        period_dates.append(current)
-        current += timedelta(days=1)
-
     q = session.query(AttendanceRecord).filter(
-        AttendanceRecord.record_date >= date(year, month, start_day),
-        AttendanceRecord.record_date <= date(next_year, next_month, end_day_setting),
+        AttendanceRecord.record_date >= period_start,
+        AttendanceRecord.record_date <= period_end,
     )
     records = q.all()
     emp_records = {}
