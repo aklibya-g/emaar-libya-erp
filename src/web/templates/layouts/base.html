@@ -278,6 +278,12 @@
           <button type="button" id="arabicConvertBtn" class="topbar-notification text-decoration-none" title="تحويل النص من الإنجليزية إلى عربي">
             <span style="font-size:17px;color:var(--text-color);">&#8646;</span>
           </button>
+          <button type="button" id="fullscreenEnterBtn" class="topbar-notification text-decoration-none" title="تكبير المنظومة لملء شاشة المتصفح">
+            <i class="bi bi-fullscreen" style="font-size:17px;"></i>
+          </button>
+          <button type="button" id="fullscreenExitBtn" class="topbar-notification text-decoration-none" title="الخروج من ملء الشاشة والعودة داخل المتصفح" style="display:none;">
+            <i class="bi bi-fullscreen-exit" style="font-size:17px;"></i>
+          </button>
           <div class="theme-switcher">
             <button class="theme-switcher-btn" id="themeToggle" title="تغيير المظهر">
               <i class="bi bi-palette-fill"></i>
@@ -432,6 +438,47 @@
           opt.classList.toggle('active', opt.getAttribute('data-theme') === theme);
         });
       }
+    })();
+
+    // Fullscreen (تكبير المنظومة لملء شاشة المتصفح)
+    (function() {
+      const btnIn = document.getElementById('fullscreenEnterBtn');
+      const btnOut = document.getElementById('fullscreenExitBtn');
+      if (!btnIn || !btnOut) return;
+
+      function fsElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+      function sync() {
+        const active = !!fsElement();
+        btnIn.style.display = active ? 'none' : '';
+        btnOut.style.display = active ? '' : 'none';
+      }
+      function requestFs(el) {
+        if (el.requestFullscreen) return el.requestFullscreen();
+        if (el.webkitRequestFullscreen) return el.webkitRequestFullscreen();
+        return Promise.reject();
+      }
+      function exitFs() {
+        if (document.exitFullscreen) return document.exitFullscreen();
+        if (document.webkitExitFullscreen) return document.webkitExitFullscreen();
+        return Promise.reject();
+      }
+
+      btnIn.addEventListener('click', function() {
+        if (!fsElement()) {
+          requestFs(document.documentElement).catch(function() {
+            alert('تعذر تكبير الشاشة — استخدم مفتاح F11 في المتصفح');
+          });
+        }
+      });
+      btnOut.addEventListener('click', function() {
+        if (fsElement()) exitFs().catch(function() {});
+      });
+      document.addEventListener('fullscreenchange', sync);
+      document.addEventListener('webkitfullscreenchange', sync);
+      // زر Esc يعيد للمتصفح تلقائياً (سلوك المتصفح الافتراضي) — نزامن الأزرار
+      sync();
     })();
 
     // Flash Messages Auto-hide
