@@ -60,6 +60,7 @@
             <th>المكان</th>
             <th>الحاضرون</th>
             <th>الحالة</th>
+            <th>النتيجة</th>
             {% if can_edit or can_delete %}
             <th>الأعمال</th>
             {% endif %}
@@ -83,6 +84,7 @@
                 <span class="badge bg-warning text-dark">مجدول</span>
               {% endif %}
             </td>
+            <td style="max-width:220px;" {% if m.result %}title="{{ m.result }}"{% endif %}>{{ (m.result[:60] + '…') if m.result and m.result|length > 60 else (m.result or '-') }}</td>
             {% if can_edit or can_delete %}
             <td style="white-space:nowrap;">
               {% if can_edit %}
@@ -104,7 +106,7 @@
           {% endfor %}
           {% if not meetings %}
           <tr>
-            <td colspan="6" class="text-center text-muted py-4">لا توجد مواعيد مسجلة</td>
+            <td colspan="7" class="text-center text-muted py-4">لا توجد مواعيد مسجلة</td>
           </tr>
           {% endif %}
         </tbody>

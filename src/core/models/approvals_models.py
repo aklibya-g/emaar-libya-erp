@@ -38,4 +38,5 @@ class ExecutiveMeeting(Base, TimestampMixin):
     location: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     attendees: Mapped[Optional[str]] = mapped_column(Text, default=None)
     notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    result: Mapped[Optional[str]] = mapped_column(Text, default=None)  # نتائج الاجتماع بعد انتهائه
     status: Mapped[str] = mapped_column(String(20), default="scheduled")  # scheduled, done, cancelled

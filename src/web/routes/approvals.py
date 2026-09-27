@@ -74,8 +74,10 @@ def _meeting_viewers(session):
 
 
 def _notify_upcoming(session):
-    """تنبيهات بالاجتماعات القادمة (خلال REMIND_DAYS) — بدون تكرار."""
+    """تذكير يومي بالاجتماعات القادمة: قبل الموعد بـ3 أيام وكل يوم حتى يوم الاجتماع.
+    تنبيه واحد لكل مشاهِد يومياً (يُطوى الأقدم المقروء تلقائياً)."""
     now = datetime.now()
+    today = now.date()
     upcoming = session.query(ExecutiveMeeting).filter(
         ExecutiveMeeting.status == "scheduled",
         ExecutiveMeeting.meeting_at >= now,
@@ -86,19 +88,34 @@ def _notify_upcoming(session):
     viewers = _meeting_viewers(session)
     created = 0
     for m in upcoming:
+        days_left = (m.meeting_at.date() - today).days
+        if days_left == 0:
+            when_txt = "اليوم"
+        elif days_left == 1:
+            when_txt = "غداً"
+        elif days_left == 2:
+            when_txt = "بعد يومين"
+        else:
+            when_txt = "بعد %d أيام" % days_left
         for u in viewers:
-            exists = session.query(Notification).filter(
+            latest = session.query(Notification).filter(
+                Notification.user_id == u.id,
+                Notification.notification_type == "meeting_reminder",
+                Notification.reference_id == m.id,
+            ).order_by(Notification.created_at.desc()).first()
+            if latest and latest.created_at.date() >= today:
+                continue  # تم التذكير اليوم — لا تكرار
+            session.query(Notification).filter(
                 Notification.user_id == u.id,
                 Notification.notification_type == "meeting_reminder",
                 Notification.reference_id == m.id,
                 Notification.is_read == False,
-            ).first()
-            if exists:
-                continue
+            ).update({"is_read": True, "read_at": now}, synchronize_session=False)
             session.add(Notification(
                 user_id=u.id,
-                title="اجتماع قادم: %s" % m.title,
-                message="اجتماع المدير التنفيذي بتاريخ %s%s" % (
+                title="تذكير اجتماع (%s): %s" % (when_txt, m.title),
+                message="اجتماع المدير التنفيذي %s بتاريخ %s%s" % (
+                    when_txt,
                     m.meeting_at.strftime("%Y-%m-%d %H:%M"),
                     (" — المكان: %s" % m.location) if m.location else "",
                 ),
@@ -156,6 +173,7 @@ def _save_meeting_form(meeting=None):
         location=request.form.get("location", "").strip() or None,
         attendees=request.form.get("attendees", "").strip() or None,
         notes=request.form.get("notes", "").strip() or None,
+        result=request.form.get("result", "").strip() or None,
         status=request.form.get("status", "scheduled") if meeting else "scheduled",
     )
     return data, None
