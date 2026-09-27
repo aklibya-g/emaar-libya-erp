@@ -59,6 +59,7 @@ def driver_hr_dashboard():
 def driver_list():
     with session_scope() as session:
         search = request.args.get("search", "").strip()
+        status_filter = request.args.get("status", "").strip()
         q = session.query(Driver).filter(Driver.is_deleted == False)
         if search:
             q = q.filter(
@@ -67,8 +68,18 @@ def driver_list():
                 | (Driver.phone.ilike(f"%{search}%"))
                 | (Driver.national_id.ilike(f"%{search}%"))
             )
+        if status_filter in ("active", "inactive"):
+            q = q.filter(Driver.status == status_filter)
+        total_count = q.count()
         drivers = q.order_by(Driver.full_name_ar).all()
-        return render_template("driver_hr/list.html", drivers=drivers, search=search)
+        return render_template(
+            "driver_hr/list.html",
+            drivers=drivers,
+            search=search,
+            status_filter=status_filter,
+            total_count=total_count,
+            today=date.today(),
+        )
 
 
 @driver_hr_bp.route("/<id>")
