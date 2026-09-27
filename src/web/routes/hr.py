@@ -1594,7 +1594,7 @@ def contract_type_delete():
 @hr_bp.route("/contract-types/api", methods=["POST"])
 @login_required
 def contract_type_api():
-    from src.web.contract_types import add_type, delete_type, get_contract_types, get_activity_types
+    from src.web.contract_types import add_type, delete_type, get_type_list
     session = get_web_session()
     data = request.get_json(silent=True) or {}
     action = data.get("action", request.form.get("action", ""))
@@ -1606,7 +1606,7 @@ def contract_type_api():
         ok, msg = delete_type(kind, data.get("value", ""), session=session)
         return jsonify({"ok": ok, "message": msg})
     if action == "list":
-        pairs = get_activity_types(session) if kind == "activity" else get_contract_types(session)
+        pairs = get_type_list(kind, session=session)
         return jsonify({"ok": True, "items": [{"value": v, "label": l} for v, l in pairs]})
     return jsonify({"ok": False, "message": "إجراء غير صحيح"}), 400
 

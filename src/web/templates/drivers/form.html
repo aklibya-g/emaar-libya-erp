@@ -228,6 +228,23 @@
           </div>
         </div>
         <div class="col-md-3">
+          <label class="form-label" style="font-size:12px;">مقر العمل</label>
+          <div class="input-group input-group-sm">
+            <select name="work_location" class="form-select form-select-sm" id="workPlaceType">
+              <option value="">اختر</option>
+              {% for value, label in driver_work_places %}
+              <option value="{{ value }}" {% if driver and driver.work_location == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addWorkPlaceModal" title="إضافة مقر عمل جديد">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteSelectOption('workPlaceType')" title="حذف الإدخال المحدد">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </div>
+        <div class="col-md-3">
           <label class="form-label" style="font-size:12px;">الحالة</label>
           <div class="input-group input-group-sm">
             <select name="status" class="form-select form-select-sm" id="driverStatus">
@@ -392,6 +409,31 @@
     </div>
   </div>
 </div>
+
+<!-- مودال اضافة مقر عمل جديد -->
+<div class="modal fade" id="addWorkPlaceModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title"><i class="bi bi-plus-circle me-1"></i>إضافة مقر عمل جديد</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">اسم المقر <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="newWorkPlaceName" placeholder="أدخل اسم مقر العمل">
+        </div>
+        <div id="workPlaceAlert" class="alert d-none"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+        <button type="button" class="btn btn-success" onclick="saveWorkPlace()">
+          <i class="bi bi-check-lg me-1"></i>حفظ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -407,7 +449,8 @@ function deleteSelectOption(selectId) {
   if (!confirm('هل تريد حذف "' + label + '" من القائمة نهائياً؟')) {
     return;
   }
-  const kind = selectId === 'activityType' ? 'activity' : (selectId === 'contractType' ? 'contract' : null);
+  const kindMap = { activityType: 'activity', contractType: 'contract', workPlaceType: 'workplace' };
+  const kind = kindMap[selectId] || null;
   if (!kind) {
     select.remove(select.selectedIndex);
     select.selectedIndex = 0;
@@ -474,6 +517,19 @@ function saveActivityType() {
   }
   const value = name.replace(/\s+/g, '_');
   persistType('activity', name, value, 'activityType', 'addActivityTypeModal', 'newActivityTypeName', 'activityTypeAlert');
+}
+
+function saveWorkPlace() {
+  const name = document.getElementById('newWorkPlaceName').value.trim();
+  const alertEl = document.getElementById('workPlaceAlert');
+  if (!name) {
+    alertEl.className = 'alert alert-danger';
+    alertEl.textContent = 'يرجى إدخال اسم المقر';
+    alertEl.classList.remove('d-none');
+    return;
+  }
+  const value = name.replace(/\s+/g, '_');
+  persistType('workplace', name, value, 'workPlaceType', 'addWorkPlaceModal', 'newWorkPlaceName', 'workPlaceAlert');
 }
 
 function persistType(kind, label, value, selectId, modalId, inputId, alertId) {

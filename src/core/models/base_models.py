@@ -381,6 +381,7 @@ class Driver(Base, TimestampMixin, ActiveMixin, SoftDeleteMixin):
     join_date: Mapped[Optional[date]] = mapped_column(Date, default=None)
     contract_type: Mapped[Optional[str]] = mapped_column(String(30), default=None)
     activity_type: Mapped[Optional[str]] = mapped_column(String(50), default=None)
+    work_location: Mapped[Optional[str]] = mapped_column(String(100), default=None)
     status: Mapped[str] = mapped_column(String(20), default="active")
     approval_status: Mapped[str] = mapped_column(String(20), default="approved")
     notes: Mapped[Optional[str]] = mapped_column(Text, default=None)

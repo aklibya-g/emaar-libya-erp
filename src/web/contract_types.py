@@ -17,6 +17,12 @@ DEFAULT_ACTIVITY_TYPES = [
     ("no_driver", "بدون سائق"),
 ]
 
+DEFAULT_WORK_LOCATIONS = [
+    ("tripoli", "طرابلس"),
+    ("benghazi", "بنغازي"),
+    ("misrata", "مصراتة"),
+]
+
 CONTRACT_TYPE_LABELS = {v: l for v, l in DEFAULT_CONTRACT_TYPES}
 DRIVER_CONTRACT_TYPE_LABELS = CONTRACT_TYPE_LABELS
 DRIVER_CONTRACT_TYPES = DEFAULT_CONTRACT_TYPES
@@ -24,7 +30,18 @@ DRIVER_CONTRACT_TYPES = DEFAULT_CONTRACT_TYPES
 _SETTINGS_KEYS = {
     "contract": "driver_contract_types",
     "activity": "driver_activity_types",
+    "workplace": "driver_work_locations",
 }
+
+_DEFAULTS = {
+    "contract": DEFAULT_CONTRACT_TYPES,
+    "activity": DEFAULT_ACTIVITY_TYPES,
+    "workplace": DEFAULT_WORK_LOCATIONS,
+}
+
+
+def _defaults_for(kind):
+    return _DEFAULTS.get(kind, DEFAULT_CONTRACT_TYPES)
 
 
 def _pairs_from_raw(raw, defaults):
@@ -63,7 +80,7 @@ def get_type_list(kind, session=None):
     key = _SETTINGS_KEYS.get(kind)
     if not key:
         return list(DEFAULT_CONTRACT_TYPES)
-    defaults = DEFAULT_ACTIVITY_TYPES if kind == "activity" else DEFAULT_CONTRACT_TYPES
+    defaults = _defaults_for(kind)
     own_session = session is None
     if own_session:
         session = get_web_session()
@@ -98,7 +115,7 @@ def add_type(kind, label, value=None, session=None):
     if own_session:
         session = get_web_session()
     try:
-        defaults = DEFAULT_ACTIVITY_TYPES if kind == "activity" else DEFAULT_CONTRACT_TYPES
+        defaults = _defaults_for(kind)
         row = session.query(Setting).filter(Setting.key == key).first()
         pairs = _pairs_from_raw(row.value if row else None, defaults)
         if any(v == value or l == label for v, l in pairs):
@@ -122,7 +139,7 @@ def delete_type(kind, value, session=None):
     if own_session:
         session = get_web_session()
     try:
-        defaults = DEFAULT_ACTIVITY_TYPES if kind == "activity" else DEFAULT_CONTRACT_TYPES
+        defaults = _defaults_for(kind)
         row = session.query(Setting).filter(Setting.key == key).first()
         pairs = _pairs_from_raw(row.value if row else None, defaults)
         remaining = [(v, l) for v, l in pairs if v != value]

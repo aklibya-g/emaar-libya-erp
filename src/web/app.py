@@ -248,7 +248,7 @@ def create_app() -> Flask:
     @app.context_processor
     def inject_globals():
         from flask_login import current_user
-        from src.web.contract_types import DEFAULT_CONTRACT_TYPES, DEFAULT_ACTIVITY_TYPES, get_contract_types, get_activity_types
+        from src.web.contract_types import DEFAULT_CONTRACT_TYPES, DEFAULT_ACTIVITY_TYPES, DEFAULT_WORK_LOCATIONS, get_contract_types, get_activity_types, get_type_list
         sidebar_perms = {}
         corr_perms = {}
         unread_notifications = 0
@@ -258,6 +258,7 @@ def create_app() -> Flask:
         movement_rejected_drivers = 0
         driver_contract_types = DEFAULT_CONTRACT_TYPES
         driver_activity_types = DEFAULT_ACTIVITY_TYPES
+        driver_work_places = DEFAULT_WORK_LOCATIONS
         if current_user.is_authenticated:
             session = get_web_session()
             from src.core.models.base_models import UserSidebarPermission, UserCorrespondencePermission, Notification
@@ -292,9 +293,11 @@ def create_app() -> Flask:
             try:
                 driver_contract_types = get_contract_types(session)
                 driver_activity_types = get_activity_types(session)
+                driver_work_places = get_type_list("workplace", session=session)
             except Exception:
                 driver_contract_types = DEFAULT_CONTRACT_TYPES
                 driver_activity_types = DEFAULT_ACTIVITY_TYPES
+                driver_work_places = DEFAULT_WORK_LOCATIONS
         try:
             with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "VERSION"), encoding="utf-8") as _vf:
                 app_version = _vf.read().strip() or "unknown"
@@ -313,6 +316,7 @@ def create_app() -> Flask:
             "movement_rejected_drivers": movement_rejected_drivers,
             "driver_contract_types": driver_contract_types,
             "driver_activity_types": driver_activity_types,
+            "driver_work_places": driver_work_places,
         }
 
     return app
