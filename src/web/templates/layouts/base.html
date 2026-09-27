@@ -441,23 +441,39 @@
     })();
 
     // Fullscreen (تكبير المنظومة لملء شاشة المتصفح)
+    // يبقى ملء الشاشة عند التنقل بين الصفحات: نحفظ النية في localStorage ونستأنفها
+    // عند أول تفاعل بعد فتح الصفحة، ولا يخرج إلا بقرار المستخدم (زر الخروج أو Esc).
     (function() {
       const btnIn = document.getElementById('fullscreenEnterBtn');
       const btnOut = document.getElementById('fullscreenExitBtn');
       if (!btnIn || !btnOut) return;
+      const FS_KEY = 'emaar_fs_intent';
+      let fsPending = false;
+      let resumeAttached = false;
 
+      function fsGet() { try { return localStorage.getItem(FS_KEY) === '1'; } catch (e) { return false; } }
+      function fsPut(v) { try { if (v === null) localStorage.removeItem(FS_KEY); else localStorage.setItem(FS_KEY, v); } catch (e) {} }
       function fsElement() {
         return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+      function hideHint() {
+        const h = document.getElementById('fsResumeHint');
+        if (h) h.remove();
       }
       function sync() {
         const active = !!fsElement();
         btnIn.style.display = active ? 'none' : '';
         btnOut.style.display = active ? '' : 'none';
+        if (active) { fsPut('1'); hideHint(); }
       }
       function requestFs(el) {
-        if (el.requestFullscreen) return el.requestFullscreen();
-        if (el.webkitRequestFullscreen) return el.webkitRequestFullscreen();
-        return Promise.reject();
+        if (fsPending) return Promise.resolve();
+        let p = null;
+        if (el.requestFullscreen) p = el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) p = el.webkitRequestFullscreen();
+        else return Promise.reject(new Error('fullscreen unsupported'));
+        fsPending = true;
+        return Promise.resolve(p).finally(function() { fsPending = false; });
       }
       function exitFs() {
         if (document.exitFullscreen) return document.exitFullscreen();
@@ -473,12 +489,75 @@
         }
       });
       btnOut.addEventListener('click', function() {
+        fsPut(null);
         if (fsElement()) exitFs().catch(function() {});
+      });
+      // Esc = خروج يدوي من المستخدم → نلغي نية الاستئناف
+      document.addEventListener('keydown', function(e) {
+        if ((e.key === 'Escape' || e.key === 'Esc') && fsElement()) fsPut(null);
       });
       document.addEventListener('fullscreenchange', sync);
       document.addEventListener('webkitfullscreenchange', sync);
-      // زر Esc يعيد للمتصفح تلقائياً (سلوك المتصفح الافتراضي) — نزامن الأزرار
       sync();
+
+      // --- استئناف ملء الشاشة بعد التنقل (المتصفح يُلغائه تلقائياً مع كل انتقال لصفحة) ---
+      function isPageLink(target) {
+        const a = target && target.closest ? target.closest('a[href]') : null;
+        if (!a) return false;
+        const href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#') return false;
+        const t = (a.getAttribute('target') || '_self').toLowerCase();
+        return t === '_self';
+      }
+      function resume(e) {
+        if (e && e.target && e.target.closest && e.target.closest('#fsResumeHintCancel')) return;
+        if (fsElement()) { detachResume(); hideHint(); return; }
+        if (e && isPageLink(e.target)) return; // سيُلغى مع التنقل — نترك الاستئناف لصفحة أخرى
+        detachResume();
+        requestFs(document.documentElement).then(hideHint).catch(function() {});
+      }
+      function attachResume() {
+        if (resumeAttached) return;
+        resumeAttached = true;
+        document.addEventListener('click', resume, true);
+        document.addEventListener('keydown', resume, true);
+      }
+      function detachResume() {
+        if (!resumeAttached) return;
+        resumeAttached = false;
+        document.removeEventListener('click', resume, true);
+        document.removeEventListener('keydown', resume, true);
+      }
+      function showHint() {
+        if (document.getElementById('fsResumeHint')) return;
+        const h = document.createElement('button');
+        h.id = 'fsResumeHint';
+        h.type = 'button';
+        h.title = 'العودة إلى ملء الشاشة — يبقى كذلك حتى تخرج بنفسك';
+        h.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:99999;display:flex;align-items:center;gap:8px;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);direction:rtl;';
+        const label = document.createElement('span');
+        label.innerHTML = '<i class="bi bi-fullscreen"></i> استئناف ملء الشاشة';
+        const x = document.createElement('span');
+        x.id = 'fsResumeHintCancel';
+        x.textContent = '✕';
+        x.title = 'إلغاء الاستئناف';
+        x.style.cssText = 'opacity:.7;font-size:13px;padding:0 2px;';
+        x.addEventListener('click', function(ev) {
+          ev.stopPropagation();
+          fsPut(null);
+          detachResume();
+          hideHint();
+        });
+        h.appendChild(label);
+        h.appendChild(x);
+        h.addEventListener('click', function() { resume(null); });
+        document.body.appendChild(h);
+      }
+
+      if (fsGet() && !fsElement()) {
+        showHint();
+        attachResume();
+      }
     })();
 
     // Flash Messages Auto-hide
