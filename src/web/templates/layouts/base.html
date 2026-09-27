@@ -107,7 +107,7 @@
         </div>
         {% endif %}
 
-        {% if not sidebar_perms or (sp_approvals and sp_approvals.can_view) %}
+        {% if not sidebar_perms or current_user.is_admin or (sp_approvals and sp_approvals.can_view) %}
         <div class="sidebar-section">
           <a href="{{ url_for('approvals.approvals_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('approvals') %}active{% endif %}">
             <i class="bi bi-calendar-check"></i>
