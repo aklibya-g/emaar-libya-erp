@@ -274,41 +274,17 @@
             </button>
             <div class="theme-dropdown" id="themeDropdown">
               <div class="theme-dropdown-title">اختر المظهر</div>
-              <button class="theme-option" data-theme="dark">
-                <span class="theme-dot dark"></span>
-                <span>داكن</span>
-              </button>
               <button class="theme-option" data-theme="light">
                 <span class="theme-dot light"></span>
                 <span>فاتح</span>
-              </button>
-              <button class="theme-option" data-theme="grey">
-                <span class="theme-dot grey"></span>
-                <span>رمادي</span>
               </button>
               <button class="theme-option" data-theme="sky">
                 <span class="theme-dot sky"></span>
                 <span>سماوي</span>
               </button>
-              <button class="theme-option" data-theme="ocean">
-                <span class="theme-dot ocean"></span>
-                <span>محيط</span>
-              </button>
-              <button class="theme-option" data-theme="forest">
-                <span class="theme-dot forest"></span>
-                <span>غابة</span>
-              </button>
-              <button class="theme-option" data-theme="sunset">
-                <span class="theme-dot sunset"></span>
-                <span>غروب</span>
-              </button>
-              <button class="theme-option" data-theme="purple">
-                <span class="theme-dot purple"></span>
-                <span>بنفسجي</span>
-              </button>
-              <button class="theme-option" data-theme="burgundy">
-                <span class="theme-dot burgundy"></span>
-                <span>فسدقي</span>
+              <button class="theme-option" data-theme="pistachio">
+                <span class="theme-dot pistachio"></span>
+                <span>فستقي</span>
               </button>
             </div>
           </div>
@@ -409,7 +385,9 @@
 
     // Theme Switcher
     (function() {
-      const savedTheme = localStorage.getItem('emaar-theme') || 'sky';
+      const allowedThemes = ['light', 'sky', 'pistachio'];
+      let savedTheme = localStorage.getItem('emaar-theme') || 'sky';
+      if (allowedThemes.indexOf(savedTheme) === -1) { savedTheme = 'sky'; localStorage.setItem('emaar-theme', 'sky'); }
       document.documentElement.setAttribute('data-theme', savedTheme);
       updateActiveTheme(savedTheme);
 
