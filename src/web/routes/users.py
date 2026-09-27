@@ -68,6 +68,8 @@ def users_add():
             session.flush()
 
             for mod in SIDEBAR_MODULES:
+                if mod["key"] == "approvals":
+                    continue
                 perm = UserSidebarPermission(
                     user_id=user.id,
                     module_name=mod["key"],
@@ -87,6 +89,9 @@ def users_add():
                         can_receive=request.form.get(f"corr_{dept.id}_receive") == "on",
                     )
                     session.add(corr)
+
+            for dept in departments:
+                dept.can_view_meetings = request.form.get(f"agenda_{dept.id}_view") == "on"
 
             session.commit()
             flash(f"تم إضافة المستخدم {username} بنجاح", "success")
@@ -137,6 +142,8 @@ def users_edit(id):
             user.password_hash = hash_password(new_password)
 
         for mod in SIDEBAR_MODULES:
+            if mod["key"] == "approvals":
+                continue
             existing = session.query(UserSidebarPermission).filter(
                 UserSidebarPermission.user_id == id,
                 UserSidebarPermission.module_name == mod["key"]
@@ -177,6 +184,9 @@ def users_edit(id):
                     session.add(corr)
             elif existing_corr:
                 session.delete(existing_corr)
+
+        for dept in departments:
+            dept.can_view_meetings = request.form.get(f"agenda_{dept.id}_view") == "on"
 
         session.commit()
         flash(f"تم تعديل بيانات المستخدم {user.username} بنجاح", "success")

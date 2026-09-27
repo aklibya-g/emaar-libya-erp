@@ -166,38 +166,38 @@
     </div>
   </div>
 
-  <!-- صلاحيات جدول الأعمال -->
-  <div class="card mb-4" style="border:2px solid #0ea5e9;">
-    <div class="card-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#e0f2fe,#f0f9ff);">
-      <span><i class="bi bi-calendar-check me-2" style="color:#0284c7;"></i><strong>صلاحيات جدول الأعمال</strong></span>
-      <span class="text-muted" style="font-size:11px;">منح هذا المستخدم رؤية وإدارة جدول أعمال المدير التنفيذي</span>
+  <!-- جدول الأعمال Permissions -->
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-calendar-check me-2"></i>صلاحيات جدول الأعمال</span>
+      <span class="text-muted" style="font-size:12px;">تحديد الأقسام المسموح لها برؤية جدول أعمال المدير التنفيذي</span>
     </div>
     <div class="card-body">
-      {% set ap = sidebar_perms.get('approvals') if sidebar_perms else None %}
-      <div class="row text-center g-2">
-        <div class="col-3">
-          <label class="fw-bold d-block mb-2" style="font-size:12px;">عرض الجدول</label>
-          <input type="checkbox" name="sidebar_approvals_view" class="form-check-input" style="width:20px;height:20px;"
-            {% if not user or (ap and ap.can_view) %}checked{% endif %}
-            onchange="toggleRow(this, 'approvals')">
-        </div>
-        <div class="col-3">
-          <label class="fw-bold d-block mb-2" style="font-size:12px;">تسجيل موعد</label>
-          <input type="checkbox" name="sidebar_approvals_add" class="form-check-input sidebar_approvals" style="width:20px;height:20px;"
-            {% if not user or (ap and ap.can_add) %}checked{% endif %}>
-        </div>
-        <div class="col-3">
-          <label class="fw-bold d-block mb-2" style="font-size:12px;">تعديل</label>
-          <input type="checkbox" name="sidebar_approvals_edit" class="form-check-input sidebar_approvals" style="width:20px;height:20px;"
-            {% if not user or (ap and ap.can_edit) %}checked{% endif %}>
-        </div>
-        <div class="col-3">
-          <label class="fw-bold d-block mb-2" style="font-size:12px;">حذف</label>
-          <input type="checkbox" name="sidebar_approvals_delete" class="form-check-input sidebar_approvals" style="width:20px;height:20px;"
-            {% if not user or (ap and ap.can_delete) %}checked{% endif %}>
-        </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th style="width:60%">القسم</th>
+              <th class="text-center" style="width:40%">رؤية الجدول</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for dept in departments %}
+            <tr>
+              <td>
+                <i class="bi bi-building me-2 text-info"></i>
+                {{ dept.name_ar }}
+              </td>
+              <td class="text-center">
+                <input type="checkbox" name="agenda_{{ dept.id }}_view" class="form-check-input"
+                  {% if dept.can_view_meetings %}checked{% endif %}>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
-      <div class="form-text mt-3"><i class="bi bi-info-circle me-1"></i>يمكن أيضاً منح قسم كامل من نموذج تعديل القسم — كل أعضاء القسم الممنوح يرون الجدول.</div>
+      <div class="form-text"><i class="bi bi-info-circle me-1"></i>يمنح العضو العادي رؤية الجدول إذا كان قسمه مفعولاً هنا، والمدير يرى الجدول دائماً.</div>
     </div>
   </div>
 
