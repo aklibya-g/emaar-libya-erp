@@ -10,6 +10,7 @@ SIDEBAR_MODULES = [
     {"key": "dashboard", "name": "الرئيسية", "icon": "bi-house"},
     {"key": "movement", "name": "قسم الحركة", "icon": "bi-bus-front"},
     {"key": "hr", "name": "قسم الشؤون الادارية", "icon": "bi-people"},
+    {"key": "approvals", "name": "قسم الاعتمادات", "icon": "bi-calendar-check"},
     {"key": "marketing", "name": "التسويق", "icon": "bi-megaphone"},
     {"key": "correspondence", "name": "المراسلات", "icon": "bi-envelope"},
     {"key": "warehouses", "name": "المستودعات", "icon": "bi-box-seam"},

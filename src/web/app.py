@@ -139,6 +139,7 @@ def create_app() -> Flask:
     from src.web.routes.recycle_bin import recycle_bp
     from src.web.routes.finance import finance_bp
     from src.web.routes.maintenance import maintenance_bp
+    from src.web.routes.approvals import approvals_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -163,6 +164,7 @@ def create_app() -> Flask:
     app.register_blueprint(recycle_bp)
     app.register_blueprint(finance_bp)
     app.register_blueprint(maintenance_bp)
+    app.register_blueprint(approvals_bp)
     csrf.exempt(app.view_functions["finance.generate_claims"])
     csrf.exempt(app.view_functions["finance.add_receipt"])
     csrf.exempt(app.view_functions["finance.confirm_receipt"])

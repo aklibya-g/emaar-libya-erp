@@ -69,6 +69,7 @@
         {% set sp_dash = sidebar_perms.get('dashboard') %}
         {% set sp_movement = sidebar_perms.get('movement') %}
         {% set sp_hr = sidebar_perms.get('hr') %}
+        {% set sp_approvals = sidebar_perms.get('approvals') %}
         {% set sp_marketing = sidebar_perms.get('marketing') %}
         {% set sp_correspondence = sidebar_perms.get('correspondence') %}
         {% set sp_warehouses = sidebar_perms.get('warehouses') %}
@@ -102,6 +103,15 @@
           <a href="{{ url_for('hr.hr_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('hr.') %}active{% endif %}">
             <i class="bi bi-speedometer2"></i>
             <span>قسم الشؤون الادارية</span>
+          </a>
+        </div>
+        {% endif %}
+
+        {% if not sidebar_perms or (sp_approvals and sp_approvals.can_view) %}
+        <div class="sidebar-section">
+          <a href="{{ url_for('approvals.approvals_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('approvals') %}active{% endif %}">
+            <i class="bi bi-calendar-check"></i>
+            <span>قسم الاعتمادات</span>
           </a>
         </div>
         {% endif %}

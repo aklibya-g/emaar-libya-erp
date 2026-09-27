@@ -176,6 +176,7 @@ class Department(Base, TimestampMixin, ActiveMixin, SoftDeleteMixin):
     email: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     description: Mapped[Optional[str]] = mapped_column(Text, default=None)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    can_view_meetings: Mapped[bool] = mapped_column(Boolean, default=False)  # رؤية جدول اجتماعات المدير التنفيذي
 
     company: Mapped["Company"] = relationship(back_populates="departments")
     parent_department: Mapped[Optional["Department"]] = relationship(

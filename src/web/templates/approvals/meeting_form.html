@@ -1,0 +1,52 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ page_title }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:0 auto;">
+  <div style="background:linear-gradient(135deg,#0ea5e9,#0284c7);border-radius:16px 16px 0 0;padding:20px 24px;color:#fff;">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-plus me-2"></i>{{ page_title }}</h5>
+  </div>
+  <div style="background:var(--bg-card,#fff);border:1px solid var(--border-color,#e2e8f0);border-top:none;border-radius:0 0 16px 16px;padding:24px;">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label fw-bold" style="font-size:12px;color:#64748b;">عنوان الموعد <span class="text-danger">*</span></label>
+        <input type="text" name="title" class="form-control" value="{{ meeting.title if meeting else '' }}" required placeholder="مثال: اجتماع مجلس الإدارة" style="border-radius:10px;border:1.5px solid #e2e8f0;padding:10px 14px;">
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-bold" style="font-size:12px;color:#64748b;">التاريخ والوقت <span class="text-danger">*</span></label>
+          <input type="datetime-local" name="meeting_at" class="form-control" value="{{ meeting.meeting_at.strftime('%Y-%m-%dT%H:%M') if meeting and meeting.meeting_at else '' }}" required style="border-radius:10px;border:1.5px solid #e2e8f0;padding:10px 14px;">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold" style="font-size:12px;color:#64748b;">المكان</label>
+          <input type="text" name="location" class="form-control" value="{{ meeting.location if meeting and meeting.location else '' }}" placeholder="مثال: مكتب المدير التنفيذي" style="border-radius:10px;border:1.5px solid #e2e8f0;padding:10px 14px;">
+        </div>
+      </div>
+      <div class="mb-3 mt-3">
+        <label class="form-label fw-bold" style="font-size:12px;color:#64748b;">الحاضرون</label>
+        <textarea name="attendees" class="form-control" rows="2" placeholder="أسماء الحاضرين" style="border-radius:10px;border:1.5px solid #e2e8f0;padding:10px 14px;">{{ meeting.attendees if meeting and meeting.attendees else '' }}</textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-bold" style="font-size:12px;color:#64748b;">ملاحظات</label>
+        <textarea name="notes" class="form-control" rows="2" placeholder="ملاحظات إضافية" style="border-radius:10px;border:1.5px solid #e2e8f0;padding:10px 14px;">{{ meeting.notes if meeting and meeting.notes else '' }}</textarea>
+      </div>
+      {% if meeting %}
+      <div class="mb-3">
+        <label class="form-label fw-bold" style="font-size:12px;color:#64748b;">الحالة</label>
+        <select name="status" class="form-select" style="border-radius:10px;border:1.5px solid #e2e8f0;padding:10px 14px;">
+          <option value="scheduled" {{ 'selected' if meeting.status == 'scheduled' }}>مجدول</option>
+          <option value="done" {{ 'selected' if meeting.status == 'done' }}>تم</option>
+          <option value="cancelled" {{ 'selected' if meeting.status == 'cancelled' }}>ملغي</option>
+        </select>
+      </div>
+      {% endif %}
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn flex-grow-1" style="background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;border-radius:10px;padding:10px;font-weight:700;">
+          <i class="bi bi-check-lg me-1"></i>حفظ
+        </button>
+        <a href="{{ url_for('approvals.approvals_dashboard') }}" class="btn" style="background:#f1f5f9;color:#475569;border:none;border-radius:10px;padding:10px 20px;font-weight:600;">إلغاء</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

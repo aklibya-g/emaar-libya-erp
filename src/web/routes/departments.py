@@ -77,6 +77,7 @@ def departments_add():
                 email=request.form.get("email", "").strip() or None,
                 description=request.form.get("description", "").strip() or None,
                 sort_order=int(request.form.get("sort_order") or 0),
+                can_view_meetings=request.form.get("can_view_meetings") == "on",
                 created_by=current_user.id,
             )
             session.commit()
@@ -129,6 +130,7 @@ def departments_edit(id):
                 email=request.form.get("email", "").strip() or None,
                 description=request.form.get("description", "").strip() or None,
                 sort_order=int(request.form.get("sort_order") or 0),
+                can_view_meetings=request.form.get("can_view_meetings") == "on",
                 updated_by=current_user.id,
             )
             session.commit()

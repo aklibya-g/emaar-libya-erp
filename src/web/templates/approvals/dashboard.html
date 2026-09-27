@@ -1,0 +1,115 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ page_title }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('dashboard.dashboard_view') }}" class="back-btn-header">
+        <i class="bi bi-arrow-right"></i>
+        لوحة التحكم
+      </a>
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard_view') }}">الرئيسية</a></li>
+            <li class="breadcrumb-item active">قسم الاعتمادات</li>
+          </ol>
+        </nav>
+        <h1><i class="bi bi-calendar-check me-2"></i>{{ page_title }}</h1>
+      </div>
+    </div>
+    {% if can_add %}
+    <div class="d-flex gap-3 header-actions">
+      <a href="{{ url_for('approvals.meeting_add') }}" class="btn btn-new">
+        <i class="bi bi-plus-circle me-1"></i>تسجيل موعد
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if upcoming %}
+<div class="mb-4">
+  <div class="section-header mb-3">
+    <h5><i class="bi bi-bell-fill me-2" style="color:#f59e0b"></i>تنبيه: اجتماعات قادمة <span style="background:#fef3c7;color:#92400e;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700;">{{ upcoming|length }}</span></h5>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;">
+    {% for m in upcoming %}
+    <div style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #f59e0b;border-radius:14px;padding:14px 20px;display:flex;align-items:center;gap:12px;min-width:320px;">
+      <div style="width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#f97316);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="bi bi-calendar-event" style="font-size:21px;color:#fff;"></i>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:14px;font-weight:800;color:#92400e;margin-bottom:2px;">{{ m.title }}</div>
+        <div style="font-size:12px;color:#a16207;"><i class="bi bi-clock me-1"></i>{{ m.meeting_at.strftime('%Y-%m-%d %H:%M') }}{% if m.location %} — {{ m.location }}{% endif %}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>الموعد</th>
+            <th>التاريخ والوقت</th>
+            <th>المكان</th>
+            <th>الحاضرون</th>
+            <th>الحالة</th>
+            {% if can_edit or can_delete %}
+            <th>الأعمال</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in meetings %}
+          <tr>
+            <td class="fw-bold">{{ m.title }}</td>
+            <td style="white-space:nowrap;">{{ m.meeting_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{{ m.location or '-' }}</td>
+            <td style="max-width:220px;">{{ m.attendees or '-' }}</td>
+            <td>
+              {% if m.status == 'done' %}
+                <span class="badge bg-success">تم</span>
+              {% elif m.status == 'cancelled' %}
+                <span class="badge bg-danger">ملغي</span>
+              {% elif m.meeting_at < now %}
+                <span class="badge bg-danger">متأخر</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">مجدول</span>
+              {% endif %}
+            </td>
+            {% if can_edit or can_delete %}
+            <td style="white-space:nowrap;">
+              {% if can_edit %}
+              <a href="{{ url_for('approvals.meeting_edit', meeting_id=m.id) }}" class="btn btn-sm btn-outline-primary" title="تعديل">
+                <i class="bi bi-pencil"></i>
+              </a>
+              {% endif %}
+              {% if can_delete %}
+              <form method="POST" action="{{ url_for('approvals.meeting_delete', meeting_id=m.id) }}" style="display:inline;" onsubmit="return confirm('حذف هذا الموعد؟');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="حذف">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+              {% endif %}
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+          {% if not meetings %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">لا توجد مواعيد مسجلة</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
