@@ -50,7 +50,7 @@
             <select name="vehicle_type_id" class="form-select form-select-sm" required id="vehicleTypeSelect" onchange="onVehicleTypeChange()">
               <option value="">اختر النوع</option>
               {% for vt in vehicle_types %}
-              <option value="{{ vt.id }}" data-seats="{{ seats_map.get(vt.id, '') }}" {% if vehicle and vehicle.vehicle_type_id == vt.id %}selected{% endif %}>{{ vt.name_ar }}</option>
+              <option value="{{ vt.id }}" data-seats="{{ seats_map.get(vt.id, '') }}" data-brand="{{ vt.brand or '' }}" data-model="{{ vt.model_name or '' }}" {% if vehicle and vehicle.vehicle_type_id == vt.id %}selected{% endif %}>{{ vt.name_ar }}</option>
               {% endfor %}
             </select>
           </div>
@@ -86,15 +86,6 @@
                 <i class="bi bi-trash"></i>
               </button>
             </div>
-          </div>
-          <div class="col-md-3">
-            <label class="form-label" style="font-size:12px;">السائق المسؤول</label>
-            <select name="driver_id" class="form-select form-select-sm">
-              <option value="">اختر</option>
-              {% for drv in drivers %}
-              <option value="{{ drv.id }}" {% if vehicle and vehicle.driver_id == drv.id %}selected{% endif %}>{{ drv.full_name_ar }}</option>
-              {% endfor %}
-            </select>
           </div>
         </div>
       </div>
@@ -142,7 +133,7 @@
           <div class="col-md-3 d-flex align-items-end">
             <div class="p-2 rounded-3 d-flex align-items-center gap-2 w-100" style="background:linear-gradient(135deg,#f5576c15,#ff6b6b15);border:1px solid #f5576c30;">
               <i class="bi bi-info-circle" style="color:#f5576c;"></i>
-              <span style="font-size:11px;color:var(--text-secondary);">اختيار نوع السيارة يملأ المقاعد تلقائياً</span>
+              <span style="font-size:11px;color:var(--text-secondary);">اختيار نوع السيارة يملأ الماركة والموديل وعدد المقاعد تلقائياً (إن كانت مسجلة)</span>
             </div>
           </div>
         </div>
@@ -243,15 +234,30 @@ function saveColor() {
   alertEl.className = 'alert d-none';
 }
 
+var _lastAuto = { seats: '', brand: '', model: '' };
+
+function _autoFill(name, input, value) {
+  if (!input) return;
+  value = (value || '').trim();
+  if (value) {
+    input.value = value;
+    _lastAuto[name] = value;
+  } else if (_lastAuto[name] && String(input.value).trim() === _lastAuto[name]) {
+    // القيمة كانت تلقائية من نوع سابق ولم يعد النوع الحالي مسجلاً لها
+    input.value = '';
+    _lastAuto[name] = '';
+  }
+}
+
 function onVehicleTypeChange() {
   var sel = document.getElementById('vehicleTypeSelect');
-  var seatsInput = document.querySelector('input[name="seats_count"]');
   var opt = sel.options[sel.selectedIndex];
   if (!opt || !opt.value) return;
-  var seats = opt.getAttribute('data-seats');
-  if (seats && parseInt(seats) > 0) {
-    seatsInput.value = seats;
-  }
+  var seats = opt.getAttribute('data-seats') || '';
+  if (!(parseInt(seats, 10) > 0)) seats = '';
+  _autoFill('seats', document.querySelector('input[name="seats_count"]'), seats);
+  _autoFill('brand', document.querySelector('input[name="brand"]'), opt.getAttribute('data-brand'));
+  _autoFill('model', document.querySelector('input[name="model"]'), opt.getAttribute('data-model'));
 }
 </script>
 {% endblock %}

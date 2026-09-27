@@ -3,11 +3,16 @@ __pycache__/
 *$py.class
 *.so
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
 .env
 *.log
 logs/
 data/backups/
+data/server_*.txt
+backup/
+design_backup/
 .ruff_cache/
 .pytest_cache/
 .mypy_cache/

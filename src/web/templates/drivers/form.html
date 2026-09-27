@@ -121,10 +121,6 @@
           </div>
         </div>
         <div class="col-md-3">
-          <label class="form-label" style="font-size:12px;">تاريخ إصدار الرخصة</label>
-          <input type="date" name="license_issue_date" class="form-control form-control-sm" value="{{ driver.license_issue_date.strftime('%Y-%m-%d') if driver and driver.license_issue_date else '' }}">
-        </div>
-        <div class="col-md-3">
           <label class="form-label" style="font-size:12px;">تاريخ انتهاء الرخصة</label>
           <input type="date" name="license_expiry_date" class="form-control form-control-sm" value="{{ driver.license_expiry_date.strftime('%Y-%m-%d') if driver and driver.license_expiry_date else '' }}">
         </div>

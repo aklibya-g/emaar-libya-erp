@@ -152,14 +152,15 @@
   .att-order { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
   .att-order:hover { background: #ede9fe; box-shadow: 0 2px 8px rgba(124,58,237,0.25); }
   .att-holiday { background: #f8fafc; color: #64748b; border-color: #e2e8f0; }
+  .att-out { background: #f1f5f9; }
 
   .att-summary-cell {
     font-size: 12px; font-weight: 700; min-width: 28px; text-align: center !important;
     border-left: 1px solid #f1f5f9 !important;
   }
 
-  .locked .att-badge:not(.att-leave) { cursor: default; pointer-events: none; opacity: 0.7; }
-  .locked .att-badge:not(.att-leave):hover { transform: none; box-shadow: none; }
+  .locked .att-badge { cursor: default; pointer-events: none; opacity: 0.7; }
+  .locked .att-badge:hover { transform: none; box-shadow: none; }
 
   .att-cell-dd {
     display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
@@ -177,18 +178,25 @@
   .att-cell-dd-item.active { background: var(--primary-light); color: var(--primary); }
   .att-cell-dd-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
-  .att-actions { display: flex; gap: 8px; align-items: center; }
+  .att-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
   .att-action-btn {
-    padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    height: 38px; padding: 0 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
     border: 1.5px solid var(--border); background: #fff; color: var(--slate);
-    cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 5px;
+    cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center;
+    gap: 6px; white-space: nowrap; line-height: 1; box-shadow: var(--shadow-sm);
+    text-decoration: none; flex-shrink: 0;
   }
-  .att-action-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
-  .att-action-btn.danger { border-color: #fecaca; color: var(--rose); }
-  .att-action-btn.danger:hover { background: var(--rose-light); border-color: var(--rose); }
-  .att-action-btn.success { border-color: #a7f3d0; color: var(--emerald); }
-  .att-action-btn.success:hover { background: var(--emerald-light); border-color: var(--emerald); }
-  .att-action-btn.lock-active { background: var(--rose); color: #fff; border-color: var(--rose); }
+  .att-action-btn i { font-size: 15px; }
+  .att-action-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); transform: translateY(-1px); box-shadow: var(--shadow-md); text-decoration: none; }
+  .att-action-btn:active { transform: translateY(0); }
+  .att-action-btn.warning { background: var(--amber); border-color: var(--amber); color: #fff; }
+  .att-action-btn.warning:hover { background: #b45309; border-color: #b45309; color: #fff; }
+  .att-action-btn.success { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+  .att-action-btn.success:hover { background: #047857; border-color: #047857; color: #fff; }
+  .att-action-btn.danger { background: var(--rose); border-color: var(--rose); color: #fff; }
+  .att-action-btn.danger:hover { background: #be123c; border-color: #be123c; color: #fff; }
+  .att-action-btn.lock-active { background: var(--rose); border-color: var(--rose); color: #fff; }
+  .att-action-btn.lock-active:hover { background: #be123c; border-color: #be123c; color: #fff; }
 
   .att-toast {
     position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-20px);
@@ -279,25 +287,25 @@
         </div>
         {% endif %}
       </div>
-      <div class="col-md-4 d-flex gap-2 justify-content-end">
-        <button id="lockBtn" onclick="toggleLock()" class="att-action-btn success">
-          <i class="bi bi-unlock"></i><span id="lockLabel">قفل التعديل</span>
-        </button>
-        <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, month=selected_month, person_type=person_type, department_id=selected_department, contract=contract_filter) }}" class="att-action-btn danger">
-          <i class="bi bi-file-pdf"></i>PDF
-        </a>
-        <button onclick="window.print()" class="att-action-btn">
-          <i class="bi bi-printer"></i>طباعة
-        </button>
-        <button onclick="toggleApproval('executive')" id="btnExecApprove" class="att-action-btn {{ 'success' if approval and approval.executive_approved else 'warning' }}">
-          <i class="bi {{ 'bi-check-circle-fill' if approval and approval.executive_approved else 'bi-check-circle' }}"></i>
-          <span>{{ 'معتمد - المدير التنفيذي' if approval and approval.executive_approved else 'اعتماد المدير التنفيذي' }}</span>
-        </button>
-        <button onclick="toggleApproval('hr')" id="btnHrApprove" class="att-action-btn {{ 'success' if approval and approval.hr_approved else 'warning' }}">
-          <i class="bi {{ 'bi-check-circle-fill' if approval and approval.hr_approved else 'bi-check-circle' }}"></i>
-          <span>{{ 'معتمد - مدير قسم الشؤون الادارية' if approval and approval.hr_approved else 'اعتماد قسم الشؤون الادارية' }}</span>
-        </button>
-      </div>
+    </div>
+    <div class="att-actions">
+      <button id="lockBtn" onclick="toggleLock()" class="att-action-btn success">
+        <i class="bi bi-unlock"></i><span id="lockLabel">قفل التعديل</span>
+      </button>
+      <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, month=selected_month, person_type=person_type, department_id=selected_department, contract=contract_filter) }}" class="att-action-btn danger">
+        <i class="bi bi-file-pdf"></i>PDF
+      </a>
+      <button onclick="window.print()" class="att-action-btn">
+        <i class="bi bi-printer"></i>طباعة
+      </button>
+      <button onclick="toggleApproval('executive')" id="btnExecApprove" class="att-action-btn {{ 'success' if approval and approval.executive_approved else 'warning' }}">
+        <i class="bi {{ 'bi-check-circle-fill' if approval and approval.executive_approved else 'bi-check-circle' }}"></i>
+        <span>{{ 'معتمد - المدير التنفيذي' if approval and approval.executive_approved else 'اعتماد المدير التنفيذي' }}</span>
+      </button>
+      <button onclick="toggleApproval('hr')" id="btnHrApprove" class="att-action-btn {{ 'success' if approval and approval.hr_approved else 'warning' }}">
+        <i class="bi {{ 'bi-check-circle-fill' if approval and approval.hr_approved else 'bi-check-circle' }}"></i>
+        <span>{{ 'معتمد - مدير قسم الشؤون الادارية' if approval and approval.hr_approved else 'اعتماد قسم الشؤون الادارية' }}</span>
+      </button>
     </div>
   </div>
 
@@ -325,10 +333,10 @@
   </div>
 
   <div class="att-legend">
-    <div class="att-legend-item"><div class="att-legend-dot att-present">ح</div>حاضر</div>
+    <div class="att-legend-item"><div class="att-legend-dot att-present">✓</div>حاضر</div>
     <div class="att-legend-item"><div class="att-legend-dot att-absent">غ</div>غائب</div>
     <div class="att-legend-item"><div class="att-legend-dot att-order">أ</div>امر عمل</div>
-    <div class="att-legend-item"><div class="att-legend-dot att-leave">إ</div>اجازة</div>
+    <div class="att-legend-item"><div class="att-legend-dot att-leave">ج</div>اجازة</div>
     <div class="att-legend-item"><div class="att-legend-dot att-late">م</div>متأخر</div>
     <div class="att-legend-item"><div class="att-legend-dot att-holiday">ع</div>عطلة</div>
   </div>
@@ -348,7 +356,7 @@
             {% for d in period_dates %}
             <th>{{ d.day }}</th>
             {% endfor %}
-            <th>ح</th><th>غ</th><th>أ</th><th>إ</th>
+            <th>✓</th><th>غ</th><th>أ</th><th>ج</th><th>عدد الايام</th>
           </tr>
         </thead>
         <tbody>
@@ -358,14 +366,13 @@
               <div style="font-size:11px;font-weight:600;color:#1e293b">{{ emp_data.name }}</div>
               <div style="font-size:9px;color:#94a3b8;margin-top:1px">{{ emp_data.number }}</div>
             </td>
-            {% for day in range(1, total_days + 1) %}
+            {% for day in range(1, period_dates|length + 1) %}
             {% set day_str = day | string %}
             {% set status = emp_data.days.get(day_str, 'present') %}
             {% set d_date = period_dates[day - 1] %}
             {% set is_leave = status in ['annual_leave','sick_leave','emergency_leave','special_leave','maternity_leave','unpaid_leave','hajj_leave','marriage_leave','bereavement_leave','leave'] %}
-            <td>
-              {% if is_leave %}
-                <span class="att-badge att-leave" data-emp="{{ emp_id }}" data-date="{{ d_date }}" data-status="{{ status }}" title="اجازة معتمدة" style="cursor:default">إ</span>
+            <td{% if status == 'outside' %} class="att-out" title="خارج فترة العمل — قبل المباشرة أو أثناء الإيقاف"{% endif %}>
+              {% if status == 'outside' %}
               {% else %}
                 {% if status == 'absent' or status == 'absent_unexcused' %}
                   <span class="att-badge att-absent" data-emp="{{ emp_id }}" data-date="{{ d_date }}" data-status="{{ status }}" onclick="event.stopPropagation();openCellDD(this)">غ</span>
@@ -373,13 +380,16 @@
                   <span class="att-badge att-order" data-emp="{{ emp_id }}" data-date="{{ d_date }}" data-status="order" onclick="event.stopPropagation();openCellDD(this)">أ</span>
                 {% elif status == 'holiday' %}
                   <span class="att-badge att-holiday" data-emp="{{ emp_id }}" data-date="{{ d_date }}" data-status="holiday" onclick="event.stopPropagation();openCellDD(this)">ع</span>
+                {% elif is_leave %}
+                  <span class="att-badge att-leave" data-emp="{{ emp_id }}" data-date="{{ d_date }}" data-status="{{ status }}" onclick="event.stopPropagation();openCellDD(this)">ج</span>
                 {% else %}
-                  <span class="att-badge att-present" data-emp="{{ emp_id }}" data-date="{{ d_date }}" data-status="present" onclick="event.stopPropagation();openCellDD(this)">ح</span>
+                  <span class="att-badge att-present" data-emp="{{ emp_id }}" data-date="{{ d_date }}" data-status="present" onclick="event.stopPropagation();openCellDD(this)">✓</span>
                 {% endif %}
                 <div class="att-cell-dd" onclick="event.stopPropagation()">
-                  <div class="att-cell-dd-item" data-val="present" onclick="event.stopPropagation();setCellStatus(this,'present')"><span class="dot" style="background:#059669"></span>ح - حضور</div>
-                  <div class="att-cell-dd-item" data-val="order" onclick="event.stopPropagation();setCellStatus(this,'order')"><span class="dot" style="background:#7c3aed"></span>أ - امر عمل</div>
+                  <div class="att-cell-dd-item" data-val="present" onclick="event.stopPropagation();setCellStatus(this,'present')"><span class="dot" style="background:#059669"></span>✓ - حضور</div>
                   <div class="att-cell-dd-item" data-val="absent" onclick="event.stopPropagation();setCellStatus(this,'absent')"><span class="dot" style="background:#e11d48"></span>غ - غياب</div>
+                  <div class="att-cell-dd-item" data-val="order" onclick="event.stopPropagation();setCellStatus(this,'order')"><span class="dot" style="background:#7c3aed"></span>أ - امر عمل</div>
+                  <div class="att-cell-dd-item" data-val="annual_leave" onclick="event.stopPropagation();setCellStatus(this,'annual_leave')"><span class="dot" style="background:#2563eb"></span>ج - اجازة</div>
                 </div>
               {% endif %}
             </td>
@@ -388,11 +398,12 @@
             <td class="att-summary-cell" style="color:var(--rose)">{{ emp_data.absent_count }}</td>
             <td class="att-summary-cell" style="color:var(--violet)">{{ emp_data.order_count | default(0) }}</td>
             <td class="att-summary-cell" style="color:var(--primary)">{{ emp_data.leave_count }}</td>
+            <td class="att-summary-cell" style="background:#fffbeb;color:#b45309" title="عدد الايام = {{ total_days }} - ايام الغياب - ايام خارج فترة العمل">{{ [total_days - emp_data.absent_count - (emp_data.out_days | default(0)), 0] | max }}</td>
           </tr>
           {% endfor %}
           {% if not monthly_data %}
           <tr>
-            <td colspan="{{ total_days + 5 }}" class="text-center py-5" style="color:#94a3b8">
+            <td colspan="{{ period_dates|length + 6 }}" class="text-center py-5" style="color:#94a3b8">
               <i class="bi bi-inbox fs-1 d-block mb-2" style="opacity:0.3"></i>
               <div style="font-size:13px;font-weight:500">لا توجد بيانات حضور لهذا الشهر</div>
             </td>
@@ -406,14 +417,14 @@
 
 <script>
 var statusMap = {
-  'present': {cls:'att-present', label:'ح'}, 'absent': {cls:'att-absent', label:'غ'},
+  'present': {cls:'att-present', label:'✓'}, 'absent': {cls:'att-absent', label:'غ'},
   'absent_unexcused': {cls:'att-absent', label:'غ'}, 'late': {cls:'att-late', label:'م'},
   'order': {cls:'att-order', label:'أ'}, 'holiday': {cls:'att-holiday', label:'ع'},
-  'annual_leave': {cls:'att-leave', label:'إ'}, 'sick_leave': {cls:'att-leave', label:'إ'},
-  'emergency_leave': {cls:'att-leave', label:'إ'}, 'special_leave': {cls:'att-leave', label:'إ'},
-  'maternity_leave': {cls:'att-leave', label:'إ'}, 'unpaid_leave': {cls:'att-leave', label:'إ'},
-  'hajj_leave': {cls:'att-leave', label:'إ'}, 'marriage_leave': {cls:'att-leave', label:'إ'},
-  'bereavement_leave': {cls:'att-leave', label:'إ'}, 'leave': {cls:'att-leave', label:'إ'}
+  'annual_leave': {cls:'att-leave', label:'ج'}, 'sick_leave': {cls:'att-leave', label:'ج'},
+  'emergency_leave': {cls:'att-leave', label:'ج'}, 'special_leave': {cls:'att-leave', label:'ج'},
+  'maternity_leave': {cls:'att-leave', label:'ج'}, 'unpaid_leave': {cls:'att-leave', label:'ج'},
+  'hajj_leave': {cls:'att-leave', label:'ج'}, 'marriage_leave': {cls:'att-leave', label:'ج'},
+  'bereavement_leave': {cls:'att-leave', label:'ج'}, 'leave': {cls:'att-leave', label:'ج'}
 };
 
 var activeDD = null;
@@ -459,7 +470,8 @@ function openCellDD(el) {
   if (!dd) return;
   var cur = el.dataset.status;
   dd.querySelectorAll('.att-cell-dd-item').forEach(function(item) {
-    item.classList.toggle('active', item.dataset.val === cur);
+    var isLeaveItem = item.dataset.val === 'annual_leave' && cur && (cur === 'leave' || cur.endsWith('_leave'));
+    item.classList.toggle('active', item.dataset.val === cur || isLeaveItem);
   });
   dd.classList.add('show');
   activeDD = dd;
@@ -508,6 +520,8 @@ function updateCounts() {
     if (cells.length>=4) {
       cells[0].textContent=counts.present; cells[1].textContent=counts.absent;
       cells[2].textContent=counts.order; cells[3].textContent=counts.leave;
+      var outN = row.querySelectorAll('td.att-out').length;
+      if (cells.length>=5) cells[4].textContent = Math.max(0, {{ total_days }} - counts.absent - outN);
     }
   });
   var totals={present:0,absent:0,order:0,leave:0};
@@ -564,7 +578,7 @@ function applyContractFilter() {
 
 document.addEventListener('DOMContentLoaded', function() {
   initLock();
-  var items=[{val:'all',label:'جميع الانواع'},{val:'موسمي',label:'موسمي'},{val:'احتياطي',label:'احتياطي'},{val:'ركوبة عامة',label:'ركوبة عامة'},{val:'ايجار لغرض التمليك',label:'ايجار لغرض التمليك'}];
+  var items=[{val:'all',label:'جميع الانواع'},{val:'موسمي',label:'موسمي'},{val:'موسمي-درنة',label:'موسمي-درنة'},{val:'احتياطي',label:'احتياطي'},{val:'ركوبة عامة',label:'ركوبة عامة'},{val:'ايجار لغرض التمليك',label:'ايجار لغرض التمليك'}];
   var saved={{ contract_types|tojson }}, panel=document.getElementById('ddPanel');
   if(panel){
     var html='';

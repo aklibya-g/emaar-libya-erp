@@ -38,27 +38,30 @@ def movement_dashboard():
         from datetime import timedelta
         from src.core.models.hr_models import DriverContract
 
+        # المرحلة الثالثة: التنبيه قبل الانتهاء بـ 7 أيام (يشمل المنتهية سابقًا)
+        ALERT_DAYS = 7
+        alert_limit = today + timedelta(days=ALERT_DAYS)
+
         expired_licenses_count = 0
         for d in session.query(Driver).filter(Driver.is_deleted == False, Driver.status == "active").all():
-            if d.license_expiry_date and d.license_expiry_date < today:
+            if d.license_expiry_date and d.license_expiry_date <= alert_limit:
                 expired_licenses_count += 1
 
         expired_contracts_count = session.query(func.count(DriverContract.id)).filter(
             DriverContract.status == "active",
             DriverContract.end_date.isnot(None),
-            DriverContract.end_date < today,
+            DriverContract.end_date <= alert_limit,
         ).scalar() or 0
 
         expired_insurance_count = session.query(func.count(Vehicle.id)).filter(
             Vehicle.status == "active",
             Vehicle.insurance_expiry.isnot(None),
-            Vehicle.insurance_expiry < today,
+            Vehicle.insurance_expiry <= alert_limit,
         ).scalar() or 0
 
         expiring_registration_count = session.query(func.count(Vehicle.id)).filter(
             Vehicle.registration_expiry.isnot(None),
-            Vehicle.registration_expiry >= today,
-            Vehicle.registration_expiry <= today + timedelta(days=30),
+            Vehicle.registration_expiry <= alert_limit,
         ).scalar() or 0
 
         approval_pending_count = session.query(func.count(Driver.id)).filter(

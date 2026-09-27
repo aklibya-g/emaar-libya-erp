@@ -299,7 +299,9 @@ def vehicle_edit(id):
 
         if request.method == "POST":
             old_driver_id = vehicle.driver_id
-            new_driver_id = request.form.get("driver_id", "").strip() or None
+            new_driver_id = old_driver_id
+            if "driver_id" in request.form:
+                new_driver_id = request.form.get("driver_id", "").strip() or None
 
             vehicle.plate_number = request.form.get("plate_number", "").strip()
             vehicle.emaar_number = request.form.get("emaar_number", "").strip() or None
@@ -652,6 +654,8 @@ def vehicle_type_add():
             name_ar=name_ar,
             name_en=request.form.get("name_en", "").strip() or None,
             code=code,
+            brand=request.form.get("brand", "").strip() or None,
+            model_name=request.form.get("model_name", "").strip() or None,
             description=request.form.get("description", "").strip() or None,
             seats_count=int(seats_str) if seats_str else None,
             is_active=True,
@@ -682,6 +686,8 @@ def vehicle_type_update(id):
         vtype.name_ar = name_ar
         vtype.name_en = request.form.get("name_en", "").strip() or None
         vtype.code = code
+        vtype.brand = request.form.get("brand", "").strip() or None
+        vtype.model_name = request.form.get("model_name", "").strip() or None
         vtype.description = request.form.get("description", "").strip() or None
         seats_str = request.form.get("seats_count", "").strip()
         vtype.seats_count = int(seats_str) if seats_str else None
@@ -729,6 +735,8 @@ def api_vehicle_type(id):
                 "name_ar": vtype.name_ar,
                 "name_en": vtype.name_en or "",
                 "code": vtype.code,
+                "brand": vtype.brand or "",
+                "model_name": vtype.model_name or "",
                 "description": vtype.description or "",
                 "seats_count": vtype.seats_count or 0,
                 "is_active": vtype.is_active,

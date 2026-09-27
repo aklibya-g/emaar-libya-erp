@@ -28,9 +28,6 @@
       </div>
     </div>
     <div class="d-flex gap-2 header-actions">
-      <a href="{{ url_for('movement.driver_vehicle_binding') }}" class="btn" style="background:rgba(var(--accent-rgb),0.1);color:var(--accent);border-radius:10px;font-weight:600;">
-        <i class="bi bi-link-45deg me-1"></i>ربط سائق
-      </a>
       <a href="{{ url_for('drivers.drivers_add') }}" class="btn" style="background:var(--gradient-brand);color:white;border-radius:10px;font-weight:600;">
         <i class="bi bi-person-plus-lg me-1"></i>سائق جديد
       </a>
@@ -139,7 +136,7 @@
           </div>
           <div class="flex-grow-1" style="min-width:0">
             <div style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">رخص السائقين</div>
-            <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">تنتهي قريباً</div>
+            <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">منتهية أو خلال 7 أيام</div>
           </div>
           <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:{{ '#fee2e2' if expired_licenses_count > 0 else '#d1fae5' }};color:{{ '#dc3545' if expired_licenses_count > 0 else '#10b981' }};">{{ expired_licenses_count }}</span>
         </div>
@@ -153,7 +150,7 @@
           </div>
           <div class="flex-grow-1" style="min-width:0">
             <div style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">عقود السائقين</div>
-            <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">تنتهي قريباً</div>
+            <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">منتهية أو خلال 7 أيام</div>
           </div>
           <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:{{ '#fee2e2' if expired_contracts_count > 0 else '#d1fae5' }};color:{{ '#dc3545' if expired_contracts_count > 0 else '#10b981' }};">{{ expired_contracts_count }}</span>
         </div>
@@ -167,7 +164,7 @@
           </div>
           <div class="flex-grow-1" style="min-width:0">
             <div style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">تأمين المركبات</div>
-            <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">تنتهي قريباً</div>
+            <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">منتهية أو خلال 7 أيام</div>
           </div>
           <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:{{ '#dbeafe' if expired_insurance_count > 0 else '#d1fae5' }};color:{{ '#2563eb' if expired_insurance_count > 0 else '#10b981' }};">{{ expired_insurance_count }}</span>
         </div>
@@ -181,7 +178,7 @@
           </div>
           <div class="flex-grow-1" style="min-width:0">
             <div style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">الفحص الفني</div>
-            <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ينتهي قريباً</div>
+            <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">منتهية أو خلال 7 أيام</div>
           </div>
           <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:{{ '#dbeafe' if expiring_registration_count > 0 else '#d1fae5' }};color:{{ '#2563eb' if expiring_registration_count > 0 else '#10b981' }};">{{ expiring_registration_count }}</span>
         </div>
@@ -202,12 +199,6 @@
       </div>
       <div class="card-body pt-0">
         <div class="row g-2">
-          <div class="col-md-4 col-6">
-            <a href="{{ url_for('movement.driver_vehicle_binding') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#667eea15,#764ba215);border:1px solid #667eea30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
-              <i class="bi bi-link-45deg mb-1" style="font-size:1.6rem;color:#667eea;"></i>
-              <div style="color:var(--text-primary);font-size:13px;font-weight:600;">ربط السائق</div>
-            </a>
-          </div>
           <div class="col-md-4 col-6">
             <a href="{{ url_for('vehicles.vehicle_dashboard') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#11998e15,#38ef7d15);border:1px solid #11998e30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-car-front-fill mb-1" style="font-size:1.6rem;color:#11998e;"></i>
@@ -236,12 +227,6 @@
             <a href="{{ url_for('drivers.drivers_conversations') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#f59e0b15,#f9731615);border:1px solid #f59e0b30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-chat-square-dots mb-1" style="font-size:1.6rem;color:#f59e0b;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">محادثات الاعتماد</div>
-            </a>
-          </div>
-          <div class="col-md-4 col-6">
-            <a href="{{ url_for('movement.suspensions_list') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#dc354515,#dc354510);border:1px solid #dc354530;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
-              <i class="bi bi-person-x mb-1" style="font-size:1.6rem;color:#dc3545;"></i>
-              <div style="color:var(--text-primary);font-size:13px;font-weight:600;">ايقاف و تفعيل</div>
             </a>
           </div>
         </div>

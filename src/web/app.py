@@ -92,6 +92,13 @@ def create_app() -> Flask:
     ensure_directories()
     init_database()
 
+    # تسجيل تلقائي للتعديلات (audit_logs)
+    try:
+        from src.web.audit import install_audit_listeners
+        install_audit_listeners()
+    except Exception:
+        pass
+
     login_manager = LoginManager()
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
@@ -162,9 +169,75 @@ def create_app() -> Flask:
     csrf.exempt(app.view_functions["finance.approve_claim"])
     csrf.exempt(app.view_functions["finance.pay_payout"])
 
+    from src.web.routes.system_log import systemlog_bp
+    app.register_blueprint(systemlog_bp)
+    csrf.exempt(app.view_functions["systemlog.api_ping"])
+    csrf.exempt(app.view_functions["systemlog.api_online"])
+
+    _last_seen_memory: dict = {}
+
+    @app.template_filter("fromjson")
+    def _fromjson_filter(value):
+        import json as _json
+        if not value:
+            return {}
+        if isinstance(value, (dict, list)):
+            return value
+        try:
+            parsed = _json.loads(value)
+            return parsed if isinstance(parsed, (dict, list)) else {}
+        except Exception:
+            return {}
+
     @app.before_request
     def open_session():
         get_web_session()
+
+    @app.before_request
+    def track_presence():
+        """تحديث بيانات التدقيق + نبض البقاء (last_seen)."""
+        import time as _time
+        from flask import request as _req, g as _g, has_request_context
+        from flask_login import current_user as _cu
+
+        _g.audit_user_id = None
+        _g.audit_username = None
+        _g.audit_ip = _req.headers.get("X-Forwarded-For", _req.remote_addr or "")[:45] or None
+        _g.audit_module = _req.blueprint or "web"
+
+        if not (_cu.is_authenticated and _cu.is_active):
+            return
+        _g.audit_user_id = _cu.get_id()
+        _g.audit_username = getattr(_cu, "username", None)
+
+        # تجاهل الملفات الثابتة
+        path = _req.path or ""
+        if path.startswith("/static/") or path.endswith((".css", ".js", ".png", ".jpg", ".svg", ".ico", ".woff", ".woff2")):
+            return
+
+        # نبض البقاء: بمهلة 30 ثانية لكل مستخدم
+        now = _time.time()
+        uid = _cu.get_id()
+        last = _last_seen_memory.get(uid, 0)
+        if now - last < 30:
+            return
+        _last_seen_memory[uid] = now
+        try:
+            from datetime import datetime as _dt
+            from src.core.models.base_models import UserSession
+            session = get_web_session()
+            us = (session.query(UserSession)
+                  .filter(UserSession.user_id == uid, UserSession.logout_at.is_(None))
+                  .order_by(UserSession.login_at.desc()).first())
+            if us is not None:
+                us.last_seen_at = _dt.utcnow()
+                session.commit()
+        except Exception:
+            try:
+                session.rollback()
+            except Exception:
+                pass
+
 
     @app.teardown_appcontext
     def close_session(exc=None):
@@ -220,9 +293,15 @@ def create_app() -> Flask:
             except Exception:
                 driver_contract_types = DEFAULT_CONTRACT_TYPES
                 driver_activity_types = DEFAULT_ACTIVITY_TYPES
+        try:
+            with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "VERSION"), encoding="utf-8") as _vf:
+                app_version = _vf.read().strip() or "unknown"
+        except Exception:
+            app_version = "unknown"
         return {
-            "app_name": "منظومة امارات ليبيا",
+            "app_name": "المنظومة الذكية للنقل",
             "company_name": "شركة امارات ليبيا لنقل الركاب",
+            "app_version": app_version,
             "sidebar_perms": sidebar_perms,
             "corr_perms": corr_perms,
             "unread_notifications": unread_notifications,

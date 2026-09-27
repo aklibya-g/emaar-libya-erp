@@ -380,7 +380,7 @@ def drivers_edit(id):
             address=request.form.get("address", "").strip() or None,
             license_number=request.form.get("license_number", "").strip() or None,
             license_type=request.form.get("license_type", "").strip() or None,
-            license_issue_date=_parse_date(request.form.get("license_issue_date")),
+            license_issue_date=(_parse_date(request.form.get("license_issue_date")) if "license_issue_date" in request.form else driver.license_issue_date),
             license_expiry_date=_parse_date(request.form.get("license_expiry_date")),
             license_issuing_authority=request.form.get("license_issuing_authority", "").strip() or None,
             join_date=_parse_date(request.form.get("join_date")),

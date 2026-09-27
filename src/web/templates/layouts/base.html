@@ -19,6 +19,39 @@
   {% block extra_css %}{% endblock %}
 </head>
 <body>
+  {% if current_user.is_authenticated %}
+  <div class="app-strip" id="appStrip">
+    <div class="strip-brand-wrap">
+      <i class="bi bi-building-fill-up"></i>
+      <span class="strip-brand">المنظومة الذكية للنقل</span>
+      <span class="strip-sts">STS</span>
+      <span class="strip-ver">v{{ app_version }}</span>
+    </div>
+    <div class="strip-status">
+      <span class="strip-clock" id="stripClock">--:--:--</span>
+      <span class="strip-sep"></span>
+      <span class="strip-date" id="stripDate"></span>
+      <span class="strip-sep"></span>
+      <span class="strip-online"><span class="strip-dot"></span>متصل</span>
+      <div class="strip-dropup">
+        <button type="button" class="strip-online-btn" id="stripOnlineBtn" data-bs-toggle="dropdown" aria-expanded="false" title="المتصلون الآن">
+          <i class="bi bi-people-fill"></i> المتصلون الآن <span class="strip-count" id="stripOnlineCount">0</span>
+        </button>
+        <div class="dropdown-menu strip-online-menu" id="stripOnlineMenu">
+          <div class="strip-online-title">المستخدمون المتصلون الآن</div>
+          <div id="stripOnlineList"><div class="strip-empty">جاري التحديث…</div></div>
+          {% if current_user.is_authenticated and current_user.is_admin %}
+          <div class="dropdown-divider"></div>
+          <a class="dropdown-item" href="{{ url_for('systemlog.index') }}" style="font-size:12px;border-radius:8px;">
+            <i class="bi bi-clock-history me-1"></i>عرض السجل الكامل
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   <div class="app-wrapper">
 
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
@@ -147,9 +180,15 @@
         </div>
         {% endif %}
 
-        {% if not sidebar_perms or (sp_users and sp_users.can_view) or (sp_settings and sp_settings.can_view) or (sp_recycle and sp_recycle.can_view) %}
+        {% if not sidebar_perms or (sp_users and sp_users.can_view) or (sp_settings and sp_settings.can_view) or (sp_recycle and sp_recycle.can_view) or (current_user.is_authenticated and current_user.is_admin) %}
         <div class="sidebar-section">
           <div class="sidebar-section-title">النظام</div>
+          {% if current_user.is_authenticated and current_user.is_admin %}
+          <a href="{{ url_for('systemlog.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('systemlog') %}active{% endif %}">
+            <i class="bi bi-clock-history"></i>
+            <span>السجل</span>
+          </a>
+          {% endif %}
           {% if not sidebar_perms or (sp_users and sp_users.can_view) %}
           <a href="{{ url_for('users.users_list') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('users') %}active{% endif %}">
             <i class="bi bi-person-gear"></i>
@@ -191,6 +230,10 @@
           <button class="sidebar-toggle" id="sidebarToggle">
             <i class="bi bi-list"></i>
           </button>
+          <a href="{{ url_for('dashboard.dashboard_view') }}" class="topbar-back" id="topbarBack" title="الرجوع للصفحة السابقة" onclick="if(window.history.length>1){window.history.back();return false;}">
+            <i class="bi bi-arrow-right"></i>
+            <span>رجوع</span>
+          </a>
           <div class="topbar-search">
             <i class="bi bi-search"></i>
             <input type="text" class="form-control" placeholder="بحث عام...">
@@ -241,6 +284,13 @@
               </button>
             </div>
           </div>
+
+          <button type="button" id="arabicModeToggle" class="topbar-notification text-decoration-none" title="وضع الكتابة العربية: مفعل — اضغط للإيقاف" style="position:relative;background:none;border:none;cursor:pointer;padding:0 6px;">
+            <span id="arabicModeLabel" style="font-size:15px;font-weight:700;color:#059669;">ع</span>
+          </button>
+          <button type="button" id="arabicConvertBtn" class="topbar-notification text-decoration-none" title="تحويل النص من الإنجليزية إلى عربي" style="position:relative;background:none;border:none;cursor:pointer;padding:0 6px;">
+            <span style="font-size:16px;color:var(--text-color);">&#8646;</span>
+          </button>
 
           <button type="button" id="alertSoundToggle" class="topbar-notification text-decoration-none" title="صوت التنبيهات: مفعل — اضغط للإيقاف" style="position:relative;background:none;border:none;cursor:pointer;padding:0 6px;">
             <i class="bi bi-volume-up-fill" id="alertSoundIcon" style="font-size:18px;color:#059669"></i>
@@ -563,6 +613,83 @@
       document.addEventListener('visibilitychange', function(){ if (!document.hidden) poll(); });
     })();
   </script>
+  <script src="{{ url_for('static', filename='js/arabic_input.js') }}?v=1"></script>
+  {% if current_user.is_authenticated %}
+  <script>
+  (function () {
+    var clockEl = document.getElementById('stripClock');
+    var dateEl = document.getElementById('stripDate');
+    var countEl = document.getElementById('stripOnlineCount');
+    var listEl = document.getElementById('stripOnlineList');
+    if (!clockEl) return;
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function tick() {
+      var d = new Date();
+      clockEl.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    if (dateEl) {
+      try {
+        dateEl.textContent = new Intl.DateTimeFormat('ar-LY', {
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        }).format(new Date());
+      } catch (e) {
+        var d = new Date();
+        dateEl.textContent = d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate());
+      }
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function render(data) {
+      if (!data || typeof data.count !== 'number') return;
+      countEl.textContent = data.count;
+      if (!listEl) return;
+      var list = data.online || [];
+      if (!list.length) {
+        listEl.innerHTML = '<div class="strip-empty">لا يوجد مستخدمون متصلون الآن</div>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var u = list[i];
+        html += '<div class="strip-user">'
+          + '<span class="strip-ava">' + esc(u.initial) + '</span>'
+          + '<div class="strip-user-info">'
+          + '<div class="strip-user-name">' + esc(u.name)
+          + (u.is_me ? ' <span class="strip-me">أنت</span>' : '') + '</div>'
+          + '<div class="strip-user-meta">' + esc(u.role || u.dept || '')
+          + (u.last_seen ? ' · آخر نشاط ' + esc(u.last_seen) : '') + '</div>'
+          + '</div></div>';
+      }
+      listEl.innerHTML = html;
+    }
+
+    function hit(url) {
+      fetch(url, { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(render)
+        .catch(function () {});
+    }
+
+    var PING = '{{ url_for("systemlog.api_ping") }}';
+    var ONLINE = '{{ url_for("systemlog.api_online") }}';
+
+    hit(PING);
+    setInterval(function () { hit(PING); }, 30000);
+    setInterval(function () { hit(ONLINE); }, 15000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) hit(PING); });
+  })();
+  </script>
+  {% endif %}
   {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -83,6 +83,28 @@ def init_database() -> None:
     import src.core.models.marketing_models  # noqa: F401
     import src.core.models.maintenance_models  # noqa: F401
     Base.metadata.create_all(bind=engine)
+    _ensure_columns()
+
+
+def _ensure_columns() -> None:
+    """إضافة أي أعمدة ناقصة في الجداول الموجودة (آمن للتكرار)."""
+    from sqlalchemy import inspect
+    try:
+        inspector = inspect(engine)
+        for table in Base.metadata.sorted_tables:
+            if not inspector.has_table(table.name):
+                continue
+            existing = {c["name"] for c in inspector.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in existing:
+                    continue
+                col_type = col.type.compile(engine.dialect)
+                with engine.begin() as conn:
+                    conn.execute(
+                        text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col_type}')
+                    )
+    except Exception:
+        pass
 
 
 def reset_database() -> None:

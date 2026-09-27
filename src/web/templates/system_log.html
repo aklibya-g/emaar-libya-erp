@@ -1,0 +1,244 @@
+{% extends "layouts/base.html" %}
+{% block title %}سجل النظام | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block extra_css %}
+<style>
+  .sl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 14px; margin-bottom: 20px; }
+  .sl-stat { background: var(--bg-card,#fff); border: 1px solid var(--border-color,#e2e8f0); border-radius: 14px; padding: 16px 18px; display:flex; align-items:center; gap:12px; }
+  .sl-stat .ico { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; color:#fff; flex-shrink:0; }
+  .sl-stat .num { font-size:22px; font-weight:800; color:var(--text-primary,#1e293b); line-height:1; }
+  .sl-stat .lbl { font-size:12px; color:var(--text-secondary,#64748b); margin-top:4px; }
+  .sl-tabs { display:flex; gap:6px; margin-bottom:18px; flex-wrap:wrap; }
+  .sl-tab { padding:9px 18px; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none; color:var(--text-secondary,#64748b); background:var(--bg-card,#fff); border:1px solid var(--border-color,#e2e8f0); transition:all .15s; }
+  .sl-tab.active { background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff; border-color:transparent; box-shadow:0 6px 16px rgba(37,99,235,.25); }
+  .sl-tab:hover { transform:translateY(-1px); }
+  .sl-card { background: var(--bg-card,#fff); border: 1px solid var(--border-color,#e2e8f0); border-radius: 16px; overflow:hidden; }
+  .sl-card .hd { padding:14px 18px; border-bottom:1px solid var(--border-color,#f1f5f9); font-weight:700; font-size:14px; display:flex; align-items:center; gap:8px; }
+  .sl-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .sl-table th { background:var(--bg-hover,#f8fafc); color:var(--text-secondary,#64748b); font-size:11.5px; font-weight:700; padding:10px 14px; text-align:right; white-space:nowrap; }
+  .sl-table td { padding:10px 14px; border-top:1px solid var(--border-color,#f1f5f9); color:var(--text-primary,#1e293b); vertical-align:middle; }
+  .sl-table tr:hover td { background:var(--bg-hover,#f8fafc); }
+  .sl-ava { width:32px; height:32px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:13px; flex-shrink:0; }
+  .dot-on { width:9px; height:9px; border-radius:50%; background:#10b981; display:inline-block; box-shadow:0 0 0 3px rgba(16,185,129,.2); }
+  .badge-act { font-size:11px; padding:3px 9px; border-radius:20px; font-weight:700; }
+  .act-insert { background:#dcfce7; color:#15803d; }
+  .act-update { background:#fef9c3; color:#a16207; }
+  .act-delete { background:#fee2e2; color:#b91c1c; }
+  .act-login { background:#dbeafe; color:#1d4ed8; }
+  .act-logout { background:#f1f5f9; color:#475569; }
+  .chg { font-size:12px; }
+  .chg .old { color:#b91c1c; text-decoration:line-through; }
+  .chg .new { color:#15803d; font-weight:600; }
+  .chg .fld { color:var(--text-secondary,#64748b); font-weight:600; margin-left:4px; }
+  .sl-filters { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center; }
+  .sl-filters select { font-size:13px; border-radius:9px; border:1px solid var(--border-color,#e2e8f0); background:var(--bg-card,#fff); color:var(--text-primary,#1e293b); padding:7px 12px; }
+  .muted-sm { font-size:11.5px; color:var(--text-secondary,#94a3b8); }
+  @media (max-width:768px){ .sl-table { font-size:12px; } .sl-table th, .sl-table td { padding:8px 8px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('dashboard.dashboard_view') }}" class="back-btn-header">
+        <i class="bi bi-arrow-right"></i> لوحة التحكم
+      </a>
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard_view') }}">لوحة التحكم</a></li>
+            <li class="breadcrumb-item active">سجل النظام</li>
+          </ol>
+        </nav>
+        <h1><i class="bi bi-clock-history me-2"></i>سجل النظام</h1>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- إحصاءات -->
+<div class="sl-stats">
+  <div class="sl-stat">
+    <div class="ico" style="background:linear-gradient(135deg,#10b981,#059669);"><i class="bi bi-people-fill"></i></div>
+    <div><div class="num" id="statOnline">{{ online|length }}</div><div class="lbl">متصلون الآن</div></div>
+  </div>
+  <div class="sl-stat">
+    <div class="ico" style="background:linear-gradient(135deg,#0ea5e9,#2563eb);"><i class="bi bi-box-arrow-in-right"></i></div>
+    <div><div class="num">{{ logins_today }}</div><div class="lbl">دخول اليوم</div></div>
+  </div>
+  <div class="sl-stat">
+    <div class="ico" style="background:linear-gradient(135deg,#f59e0b,#d97706);"><i class="bi bi-pencil-square"></i></div>
+    <div><div class="num">{{ edits_today }}</div><div class="lbl">تعديلات اليوم</div></div>
+  </div>
+</div>
+
+<!-- تبويبات -->
+{% set qs = {'user': user_filter, 'days': days, 'action': action_filter} %}
+<div class="sl-tabs">
+  <a class="sl-tab {% if tab == 'online' %}active{% endif %}" href="?tab=online&user={{ user_filter }}&days={{ days }}">
+    <i class="bi bi-broadcast me-1"></i>متصلون الآن
+  </a>
+  <a class="sl-tab {% if tab == 'sessions' %}active{% endif %}" href="?tab=sessions&user={{ user_filter }}&days={{ days }}">
+    <i class="bi bi-door-open me-1"></i>الدخول والخروج
+  </a>
+  <a class="sl-tab {% if tab == 'edits' %}active{% endif %}" href="?tab=edits&user={{ user_filter }}&days={{ days }}&action={{ action_filter }}">
+    <i class="bi bi-journal-text me-1"></i>التعديلات
+  </a>
+</div>
+
+<!-- فلاتر -->
+{% if tab != 'online' %}
+<form class="sl-filters" method="get">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <select name="user" onchange="this.form.submit()">
+    <option value="">كل المستخدمين</option>
+    {% for u in users %}
+    <option value="{{ u.id }}" {% if user_filter == u.id %}selected{% endif %}>{{ u.full_name_ar }}</option>
+    {% endfor %}
+  </select>
+  <select name="days" onchange="this.form.submit()">
+    {% for d in ['1','7','30','90'] %}
+    <option value="{{ d }}" {% if days == d %}selected{% endif %}>آخر {{ d }} يوم</option>
+    {% endfor %}
+  </select>
+  {% if tab == 'edits' %}
+  <select name="action" onchange="this.form.submit()">
+    <option value="">كل الإجراءات</option>
+    <option value="insert" {% if action_filter == 'insert' %}selected{% endif %}>إضافة</option>
+    <option value="update" {% if action_filter == 'update' %}selected{% endif %}>تعديل</option>
+    <option value="delete" {% if action_filter == 'delete' %}selected{% endif %}>حذف</option>
+    <option value="login" {% if action_filter == 'login' %}selected{% endif %}>دخول</option>
+    <option value="logout" {% if action_filter == 'logout' %}selected{% endif %}>خروج</option>
+  </select>
+  {% endif %}
+  <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-arrow-repeat"></i></button>
+</form>
+{% endif %}
+
+{% if tab == 'online' %}
+<!-- متصلون الآن -->
+<div class="sl-card">
+  <div class="hd"><span class="dot-on"></span> المتصلون الآن <span class="muted-sm">({{ online_window }} ثانية كحد أقصى منذ آخر نشاط)</span></div>
+  {% if online %}
+  <div style="overflow-x:auto;">
+    <table class="sl-table">
+      <thead><tr><th>المستخدم</th><th>الدور</th><th>القسم</th><th>دخول</th><th>آخر نشاط</th><th>الجهاز / IP</th></tr></thead>
+      <tbody>
+        {% for p in online %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="sl-ava" style="background:linear-gradient(135deg,#0ea5e9,#2563eb);">{{ p.initial }}</span>
+              <div>
+                <div class="fw-bold">{{ p.name }}{% if p.is_me %} <span class="muted-sm">(أنت)</span>{% endif %}</div>
+                <div class="muted-sm">{{ p.last_seen }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ p.role or '-' }}</td>
+          <td>{{ p.dept or '-' }}</td>
+          <td>{{ p.login_at or '-' }}</td>
+          <td><span class="dot-on me-1"></span>{{ p.last_seen }}</td>
+          <td class="muted-sm">{{ p.ip or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center text-muted py-5"><i class="bi bi-moon fs-3 d-block mb-2"></i>لا يوجد متصلون حاليًا</div>
+  {% endif %}
+</div>
+
+{% elif tab == 'sessions' %}
+<!-- الدخول والخروج -->
+<div class="sl-card">
+  <div class="hd"><i class="bi bi-door-open"></i> سجل الدخول والخروج</div>
+  {% if sessions %}
+  <div style="overflow-x:auto;">
+    <table class="sl-table">
+      <thead><tr><th>المستخدم</th><th>التاريخ</th><th>الدخول</th><th>الخروج</th><th>المدة</th><th>IP</th><th>الجهاز</th></tr></thead>
+      <tbody>
+        {% for us, u in sessions %}
+        <tr>
+          <td class="fw-bold">{{ u.full_name_ar }}</td>
+          <td>{{ us.login_at.strftime('%Y-%m-%d') if us.login_at else '-' }}</td>
+          <td>{{ us.login_at.strftime('%H:%M:%S') if us.login_at else '-' }}</td>
+          <td>
+            {% if us.logout_at %}{{ us.logout_at.strftime('%H:%M:%S') }}
+            {% else %}<span class="badge-act act-login">متصل</span>{% endif %}
+          </td>
+          <td>
+            {% if us.logout_at and us.login_at %}
+              {% set dur = (us.logout_at - us.login_at).total_seconds()|int %}
+              {{ (dur // 3600) }}:{{ '%02d'|format((dur % 3600) // 60) }}
+            {% else %}-{% endif %}
+          </td>
+          <td class="muted-sm">{{ us.ip_address or '-' }}</td>
+          <td class="muted-sm" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ us.user_agent or '' }}">{{ (us.user_agent or '-')[:60] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center text-muted py-5">لا توجد سجلات في هذه الفترة</div>
+  {% endif %}
+</div>
+
+{% else %}
+<!-- التعديلات -->
+<div class="sl-card">
+  <div class="hd"><i class="bi bi-journal-text"></i> سجل التعديلات</div>
+  {% if audits %}
+  <div style="overflow-x:auto;">
+    <table class="sl-table">
+      <thead><tr><th>المستخدم</th><th>الإجراء</th><th>الكيان</th><th>التفاصيل</th><th>التاريخ والوقت</th></tr></thead>
+      <tbody>
+        {% for a in audits %}
+        <tr>
+          <td class="fw-bold">{{ a.username or '-' }}</td>
+          <td>
+            {% if a.action == 'insert' %}<span class="badge-act act-insert">إضافة</span>
+            {% elif a.action == 'update' %}<span class="badge-act act-update">تعديل</span>
+            {% elif a.action == 'delete' %}<span class="badge-act act-delete">حذف</span>
+            {% elif a.action == 'login' %}<span class="badge-act act-login">دخول</span>
+            {% elif a.action == 'logout' %}<span class="badge-act act-logout">خروج</span>
+            {% else %}<span class="badge-act act-update">{{ a.action }}</span>{% endif %}
+          </td>
+          <td>
+            <div>{{ a.entity_label or a.entity_type or '-' }}</div>
+            <div class="muted-sm">{{ a.entity_type or '' }} {% if a.module %}· {{ a.module }}{% endif %}</div>
+          </td>
+          <td class="chg">
+            {% if a.old_values or a.new_values %}
+              <div>
+                {% if a.action == 'update' and a.old_values %}
+                  {% for k, v in (a.old_values|fromjson).items() %}
+                    <div><span class="fld">{{ k }}:</span> <span class="old">{{ v }}</span> ← <span class="new">{{ (a.new_values|fromjson).get(k, '') }}</span></div>
+                  {% endfor %}
+                {% elif a.action == 'insert' and a.new_values %}
+                  {% for k, v in (a.new_values|fromjson).items() %}
+                    <div><span class="fld">{{ k }}:</span> <span class="new">{{ v }}</span></div>
+                  {% endfor %}
+                {% elif a.action == 'delete' and a.old_values %}
+                  {% for k, v in (a.old_values|fromjson).items() %}
+                    <div><span class="fld">{{ k }}:</span> <span class="old">{{ v }}</span></div>
+                  {% endfor %}
+                {% endif %}
+              </div>
+            {% else %}-{% endif %}
+          </td>
+          <td class="muted-sm">{{ a.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center text-muted py-5">لا توجد تعديلات في هذه الفترة</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

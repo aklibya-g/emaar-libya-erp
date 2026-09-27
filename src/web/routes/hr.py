@@ -54,18 +54,17 @@ def hr_dashboard():
         Notification.is_read == False,
     ).count()
     
-    # Expiring documents (within 30 days)
+    # Expiring documents (المرحلة الثالثة: قبل الانتهاء بـ 7 أيام — تشمل المنتهية)
     expiring_docs = session.query(EmployeeDocumentRecord).filter(
-        EmployeeDocumentRecord.expiry_date <= today + timedelta(days=30),
-        EmployeeDocumentRecord.expiry_date >= today
+        EmployeeDocumentRecord.expiry_date <= today + timedelta(days=7)
     ).count()
     
-    # Expiring contracts (within 30 days)
+    # Expiring contracts (المرحلة الثالثة: قبل الانتهاء بـ 7 أيام — تشمل المنتهية)
     expiring_contracts = 0
     from src.core.models.hr_models import Contract
     contracts = session.query(Contract).filter(Contract.status == "active").all()
     for c in contracts:
-        if c.end_date and c.end_date <= today + timedelta(days=30) and c.end_date >= today:
+        if c.end_date and c.end_date <= today + timedelta(days=7):
             expiring_contracts += 1
     
     # Alerts
@@ -423,7 +422,7 @@ def attendance_monthly():
     if person_type == "drivers":
         from src.core.models.base_models import Driver
         q = session.query(Driver).filter(
-            Driver.is_deleted == False, Driver.status == "active"
+            Driver.is_deleted == False
         )
         if contract_filter and contract_filter != "all":
             contract_types_list = [c.strip() for c in contract_filter.split(",") if c.strip()]
@@ -457,6 +456,17 @@ def attendance_monthly():
             emp_records[r.employee_id] = {}
         emp_records[r.employee_id][r.record_date] = r.status
 
+    # سجلات السائقين (جدول منفصل — لا يوجد FK على الموظفين)
+    driver_records = {}
+    if person_type == "drivers":
+        from src.core.models.hr_models import DriverAttendanceRecord
+
+        for r in session.query(DriverAttendanceRecord).filter(
+            DriverAttendanceRecord.record_date >= date(year, month, start_day),
+            DriverAttendanceRecord.record_date <= date(next_year, next_month, end_day),
+        ).all():
+            driver_records.setdefault(r.driver_id, {})[r.record_date] = r.status
+
     from datetime import timedelta
     period_dates = []
     current = date(year, month, start_day)
@@ -465,6 +475,52 @@ def attendance_monthly():
         period_dates.append(current)
         current += timedelta(days=1)
 
+    # نوافذ حضور السائقين: من تاريخ المباشرة (join_date) إلى تاريخ الإيقاف،
+    # وبعد إعادة التفعيل تُفتح نافذة جديدة. أيام الإيقاف لا تُحسب أصلًا.
+    driver_windows = {}
+    if person_type == "drivers":
+        from src.core.models.vehicle_models import DriverSuspension
+
+        ev_map = {}
+        drv_ids = [p.id for p in persons]
+        if drv_ids:
+            ev_rows = (
+                session.query(DriverSuspension)
+                .filter(DriverSuspension.driver_id.in_(drv_ids))
+                .order_by(DriverSuspension.suspension_date.asc(), DriverSuspension.created_at.asc())
+                .all()
+            )
+            for ev in ev_rows:
+                ev_map.setdefault(ev.driver_id, []).append((ev.suspension_date, ev.status))
+        for p in persons:
+            wins = []
+            open_from = p.join_date or date.min
+            for ev_date, ev_status in ev_map.get(p.id, []):
+                if p.join_date and ev_date < p.join_date:
+                    continue
+                if ev_status == "inactive":
+                    if open_from is not None and ev_date > open_from:
+                        wins.append((open_from, ev_date))
+                    open_from = None
+                else:
+                    if open_from is None:
+                        open_from = ev_date
+            if open_from is not None:
+                wins.append((open_from, None))
+            if not wins:
+                wins = [(p.join_date or date.min, None)] if p.status == "active" else []
+            driver_windows[p.id] = wins
+
+        period_start, period_end = period_dates[0], period_dates[-1]
+        persons = [
+            p for p in persons
+            if any(s0 <= period_end and (e0 is None or period_start < e0)
+                   for s0, e0 in driver_windows[p.id])
+        ]
+
+    leave_statuses = ["leave", "annual_leave", "sick_leave", "emergency_leave",
+                      "special_leave", "maternity_leave", "unpaid_leave",
+                      "hajj_leave", "marriage_leave", "bereavement_leave"]
     monthly_data = {}
     for p in persons:
         days = {}
@@ -473,29 +529,32 @@ def attendance_monthly():
         late_count = 0
         leave_count = 0
         order_count = 0
+        out_count = 0
         for i, d in enumerate(period_dates, 1):
-            try:
-                rec = emp_records.get(p.id, {}).get(d)
-                if rec:
-                    days[str(i)] = rec
-                else:
-                    days[str(i)] = "present"
-                s = days[str(i)]
-                if s == "present":
-                    present_count += 1
-                elif s in ["absent", "absent_unexcused"]:
-                    absent_count += 1
-                elif s == "late":
-                    late_count += 1
-                elif s == "order":
-                    order_count += 1
-                elif s in ["leave", "annual_leave", "sick_leave", "emergency_leave",
-                           "special_leave", "maternity_leave", "unpaid_leave",
-                           "hajj_leave", "marriage_leave", "bereavement_leave"]:
-                    leave_count += 1
-            except Exception:
-                days[str(i)] = "present"
+            if person_type == "drivers":
+                if not any(s0 <= d and (e0 is None or d < e0)
+                           for s0, e0 in driver_windows.get(p.id, [])):
+                    days[str(i)] = "outside"
+                    out_count += 1
+                    continue
+                # داخل النطاق: السجل المحفوظ إن وُجد، وإلا الحضور الافتراضي (قاعدة قسم الحركة)
+                s = driver_records.get(p.id, {}).get(d) or "present"
+            else:
+                try:
+                    s = emp_records.get(p.id, {}).get(d) or "present"
+                except Exception:
+                    s = "present"
+            days[str(i)] = s
+            if s == "present":
                 present_count += 1
+            elif s in ["absent", "absent_unexcused"]:
+                absent_count += 1
+            elif s == "late":
+                late_count += 1
+            elif s == "order":
+                order_count += 1
+            elif s in leave_statuses:
+                leave_count += 1
         if person_type == "drivers":
             monthly_data[p.id] = {
                 "name": p.full_name_ar,
@@ -506,6 +565,7 @@ def attendance_monthly():
                 "late_count": late_count,
                 "order_count": order_count,
                 "leave_count": leave_count,
+                "out_days": out_count,
             }
         else:
             monthly_data[p.id] = {
@@ -517,6 +577,7 @@ def attendance_monthly():
                 "late_count": late_count,
                 "order_count": order_count,
                 "leave_count": leave_count,
+                "out_days": out_count,
             }
 
     summary = {
@@ -581,6 +642,30 @@ def attendance_cell_save():
                "hajj_leave", "marriage_leave", "bereavement_leave", "holiday", "rest"]
     if status not in allowed:
         return jsonify({"error": "invalid status"}), 400
+
+    # سائق؟ الحفظ في جدول سجلات السائقين (لا يوجد FK على الموظفين)
+    from src.core.models.base_models import Driver
+    from src.core.models.hr_models import DriverAttendanceRecord
+
+    if session.query(Driver.id).filter(Driver.id == emp_id).first() is not None:
+        existing_d = session.query(DriverAttendanceRecord).filter(
+            DriverAttendanceRecord.driver_id == emp_id,
+            DriverAttendanceRecord.record_date == rec_date,
+        ).first()
+        if existing_d:
+            existing_d.status = status
+            existing_d.entered_by = current_user.id
+        else:
+            session.add(DriverAttendanceRecord(
+                driver_id=emp_id,
+                record_date=rec_date,
+                status=status,
+                is_manual_entry=True,
+                entered_by=current_user.id,
+            ))
+        session.commit()
+        return jsonify({"ok": True})
+
     existing = session.query(AttendanceRecord).filter(
         AttendanceRecord.employee_id == emp_id,
         AttendanceRecord.record_date == rec_date,
@@ -1014,21 +1099,21 @@ def attendance_report():
 
 def _get_status_short(status):
     mapping = {
-        "present": "ح",
+        "present": "✓",
         "absent": "غ",
         "absent_excused": "غ",
         "absent_unexcused": "غ",
         "late": "م",
         "early_leave": "خ",
-        "annual_leave": "إ",
-        "sick_leave": "إ",
-        "emergency_leave": "إ",
-        "special_leave": "إ",
-        "maternity_leave": "إ",
-        "unpaid_leave": "إ",
-        "hajj_leave": "إ",
-        "marriage_leave": "إ",
-        "bereavement_leave": "إ",
+        "annual_leave": "ج",
+        "sick_leave": "ج",
+        "emergency_leave": "ج",
+        "special_leave": "ج",
+        "maternity_leave": "ج",
+        "unpaid_leave": "ج",
+        "hajj_leave": "ج",
+        "marriage_leave": "ج",
+        "bereavement_leave": "ج",
         "mission": "مأ",
         "training": "ت",
         "weekly_rest": "ر",
@@ -1378,7 +1463,15 @@ def attendance_report_pdf():
             c.setFillColor(white)
             c.setFont("ArBd", 6)
             short = _get_status_short(st)
-            c.drawCentredString(cx + sw_cell/2, cy + 1*mm, short)
+            if short == "✓":
+                # خطوط متجهة (خط Tahoma لا يحتوي محرف ✓)
+                c.setStrokeColor(white)
+                c.setLineWidth(0.8)
+                c.setLineCap(1)
+                c.line(cx + 1.1 * mm, cy + 2.0 * mm, cx + 1.9 * mm, cy + 1.2 * mm)
+                c.line(cx + 1.9 * mm, cy + 1.2 * mm, cx + 3.5 * mm, cy + 3.0 * mm)
+            else:
+                c.drawCentredString(cx + sw_cell / 2, cy + 1 * mm, short)
 
         sx = x + fixed_w + total_days * col_w
         sw = stats_w / 4

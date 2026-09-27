@@ -89,10 +89,10 @@
           {% for day in range(start_day, end_day + 1) %}
           <th style="width:auto">{{ day }}</th>
           {% endfor %}
-          <th style="width:22px;background:#16a34a">ح</th>
+          <th style="width:22px;background:#16a34a">✓</th>
           <th style="width:22px;background:#dc2626">غ</th>
           <th style="width:22px;background:#d97706">م</th>
-          <th style="width:22px;background:#2563eb">إ</th>
+          <th style="width:22px;background:#2563eb">ج</th>
           <th style="width:30px;background:#475569">ساعات</th>
         </tr>
       </thead>
@@ -104,10 +104,10 @@
           <td style="font-size:6.5px;color:#94a3b8">{{ row.employee.employee_number or '-' }}</td>
           {% for d in row.daily %}
           <td>
-            {% if d.status_short == 'ح' %}<span class="st st-h">ح</span>
+            {% if d.status_short == '✓' %}<span class="st st-h">✓</span>
             {% elif d.status_short == 'غ' %}<span class="st st-g">غ</span>
             {% elif d.status_short == 'م' %}<span class="st st-m">م</span>
-            {% elif d.status_short == 'إ' %}<span class="st st-i">إ</span>
+            {% elif d.status_short == 'ج' %}<span class="st st-i">ج</span>
             {% elif d.status_short == 'ر' %}<span class="st st-r">ر</span>
             {% elif d.status_short == 'مأ' %}<span class="st st-ma">مأ</span>
             {% elif d.status_short == 'ت' %}<span class="st st-t">ت</span>

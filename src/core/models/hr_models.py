@@ -192,6 +192,28 @@ class AttendanceRecord(Base):
     )
 
 
+class DriverAttendanceRecord(Base):
+    """سجلات الحضور اليومية للسائقين (قابلة للتعديل من كشف الحضور الشهري)"""
+    __tablename__ = "driver_attendance_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    driver_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("drivers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    record_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="present")  # present, absent, order, annual_leave ...
+    notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    is_manual_entry: Mapped[bool] = mapped_column(Boolean, default=True)
+    entered_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("driver_id", "record_date", name="uq_driver_attendance_date"),
+        Index("ix_driver_attendance_date", "record_date"),
+    )
+
+
 class AttendanceStatus:
     PRESENT = "present"
     ABSENT = "absent"

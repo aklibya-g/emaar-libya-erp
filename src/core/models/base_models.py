@@ -894,6 +894,26 @@ class AuditLog(Base):
 
 
 # ============================================================
+# USER SESSIONS (online presence / login history)
+# ============================================================
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id"), nullable=False, index=True
+    )
+    login_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    logout_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    ip_address: Mapped[Optional[str]] = mapped_column(String(45), default=None)
+    user_agent: Mapped[Optional[str]] = mapped_column(String(400), default=None)
+
+    user: Mapped[Optional["User"]] = relationship()
+
+
+# ============================================================
 # SETTINGS MODEL
 # ============================================================
 
@@ -930,6 +950,8 @@ class VehicleType(Base, ActiveMixin):
     name_ar: Mapped[str] = mapped_column(String(100), nullable=False)
     name_en: Mapped[Optional[str]] = mapped_column(String(100), default=None)
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    brand: Mapped[Optional[str]] = mapped_column(String(100), default=None)      # الماركة
+    model_name: Mapped[Optional[str]] = mapped_column(String(100), default=None)  # الموديل
     description: Mapped[Optional[str]] = mapped_column(Text, default=None)
     seats_count: Mapped[Optional[int]] = mapped_column(Integer, default=None)
 

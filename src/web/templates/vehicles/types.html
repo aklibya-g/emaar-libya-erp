@@ -94,6 +94,7 @@
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">الكود</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">نوع السيارة</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">الاسم بالإنجليزي</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">الماركة / الموديل</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">عدد المقاعد</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">الحالة</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">العمليات</th>
@@ -108,6 +109,15 @@
             </td>
             <td style="padding:12px;text-align:center;font-weight:700;color:#1e293b;font-size:14px">{{ vt.name_ar }}</td>
             <td style="padding:12px;text-align:center;color:#64748b">{{ vt.name_en or '-' }}</td>
+            <td style="padding:12px;text-align:center">
+              {% if vt.brand or vt.model_name %}
+              <span style="background:#ecfeff;color:#0e7490;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px">
+                {{ vt.brand or '-' }}{% if vt.brand and vt.model_name %} · {% endif %}{{ vt.model_name or '' }}
+              </span>
+              {% else %}
+              <span style="color:#94a3b8;font-size:12px">-</span>
+              {% endif %}
+            </td>
             <td style="padding:12px;text-align:center">
               {% if vt.seats_count %}
               <span style="background:#dbeafe;color:#1e40af;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px">
@@ -130,7 +140,7 @@
             </td>
             <td style="padding:12px;text-align:center">
               <div class="d-flex gap-1 justify-content-center">
-                <button type="button" class="btn btn-sm" style="background:#dbeafe;color:#1e40af;border-radius:8px;padding:5px 10px" title="عرض التفاصيل" onclick="viewType('{{ vt.id }}','{{ vt.code }}','{{ vt.name_ar }}','{{ vt.name_en or '' }}','{{ vt.seats_count or '' }}','{{ vt.description or '' }}','{{ 'نشط' if vt.is_active else 'غير نشط' }}')">
+                <button type="button" class="btn btn-sm" style="background:#dbeafe;color:#1e40af;border-radius:8px;padding:5px 10px" title="عرض التفاصيل" onclick="viewType('{{ vt.id }}','{{ vt.code }}','{{ vt.name_ar }}','{{ vt.name_en or '' }}','{{ vt.brand or '' }}','{{ vt.model_name or '' }}','{{ vt.seats_count or '' }}','{{ vt.description or '' }}','{{ 'نشط' if vt.is_active else 'غير نشط' }}')">
                   <i class="bi bi-eye"></i>
                 </button>
                 <button type="button" class="btn btn-sm" style="background:#fef3c7;color:#92400e;border-radius:8px;padding:5px 10px" title="تعديل" onclick="editType('{{ vt.id }}')">
@@ -193,6 +203,14 @@
               <label class="form-label fw-bold">عدد المقاعد</label>
               <input type="number" class="form-control" name="seats_count" min="0" placeholder="0" style="border-radius:10px">
             </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">الماركة</label>
+              <input type="text" class="form-control" name="brand" placeholder="مثال: هينو / مرسيدس" style="border-radius:10px">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">الموديل</label>
+              <input type="text" class="form-control" name="model_name" placeholder="مثال: 2022 / Rosa" style="border-radius:10px">
+            </div>
             <div class="col-md-12">
               <label class="form-label fw-bold">وصف</label>
               <textarea class="form-control" name="description" rows="2" placeholder="وصف اختياري للنوع..." style="border-radius:10px"></textarea>
@@ -237,6 +255,14 @@
             <div class="col-md-6">
               <label class="form-label fw-bold">عدد المقاعد</label>
               <input type="number" class="form-control" name="seats_count" id="editSeatsCount" min="0" style="border-radius:10px">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">الماركة</label>
+              <input type="text" class="form-control" name="brand" id="editBrand" placeholder="مثال: هينو / مرسيدس" style="border-radius:10px">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">الموديل</label>
+              <input type="text" class="form-control" name="model_name" id="editModel" placeholder="مثال: 2022 / Rosa" style="border-radius:10px">
             </div>
             <div class="col-md-12">
               <label class="form-label fw-bold">وصف</label>
@@ -289,6 +315,18 @@
               <div style="font-size:16px;font-weight:700;color:#5b21b6" id="viewSeatsCount"></div>
             </div>
           </div>
+          <div class="col-md-6">
+            <div style="background:#ecfeff;border-radius:12px;padding:16px;border:1px solid #cffafe">
+              <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:4px">الماركة</div>
+              <div style="font-size:16px;font-weight:700;color:#0e7490" id="viewBrand"></div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div style="background:#fdf2f8;border-radius:12px;padding:16px;border:1px solid #fce7f3">
+              <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:4px">الموديل</div>
+              <div style="font-size:16px;font-weight:700;color:#be185d" id="viewModel"></div>
+            </div>
+          </div>
           <div class="col-md-12">
             <div style="background:#f8fafc;border-radius:12px;padding:16px;border:1px solid #e2e8f0">
               <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:4px">الوصف</div>
@@ -313,10 +351,12 @@
 
 {% block extra_js %}
 <script>
-function viewType(id, code, nameAr, nameEn, seats, desc, status) {
+function viewType(id, code, nameAr, nameEn, brand, model, seats, desc, status) {
   document.getElementById('viewCode').textContent = code;
   document.getElementById('viewNameAr').textContent = nameAr;
   document.getElementById('viewNameEn').textContent = nameEn || '-';
+  document.getElementById('viewBrand').textContent = brand || '-';
+  document.getElementById('viewModel').textContent = model || '-';
   document.getElementById('viewSeatsCount').textContent = seats ? seats + ' راكب' : '-';
   document.getElementById('viewDescription').textContent = desc || 'لا يوجد وصف';
   document.getElementById('viewStatus').innerHTML = status === 'نشط'
@@ -334,6 +374,8 @@ function editType(id) {
         document.getElementById('editCode').value = data.code;
         document.getElementById('editNameAr').value = data.name_ar;
         document.getElementById('editNameEn').value = data.name_en || '';
+        document.getElementById('editBrand').value = data.brand || '';
+        document.getElementById('editModel').value = data.model_name || '';
         document.getElementById('editSeatsCount').value = data.seats_count || '';
         document.getElementById('editDescription').value = data.description || '';
         new bootstrap.Modal(document.getElementById('editTypeModal')).show();

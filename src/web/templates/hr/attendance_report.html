@@ -193,10 +193,10 @@
           {% for day in range(start_day, end_day + 1) %}
           <th>{{ day }}</th>
           {% endfor %}
-          <th style="background:#16a34a">ح</th>
+          <th style="background:#16a34a">✓</th>
           <th style="background:#dc2626">غ</th>
           <th style="background:#d97706">م</th>
-          <th style="background:#2563eb">إ</th>
+          <th style="background:#2563eb">ج</th>
           <th style="background:#475569">ساعات</th>
         </tr>
       </thead>
@@ -221,10 +221,10 @@
           <td style="font-size:9px;color:var(--text-secondary,#64748b)">{{ row.emp_number }}</td>
           {% for d in row.daily %}
           <td>
-            {% if d.status_short == 'ح' %}<span class="s-badge s-h">ح</span>
+            {% if d.status_short == '✓' %}<span class="s-badge s-h">✓</span>
             {% elif d.status_short == 'غ' %}<span class="s-badge s-g">غ</span>
             {% elif d.status_short == 'م' %}<span class="s-badge s-m">م</span>
-            {% elif d.status_short == 'إ' %}<span class="s-badge s-i">إ</span>
+            {% elif d.status_short == 'ج' %}<span class="s-badge s-i">ج</span>
             {% elif d.status_short == 'أ' %}<span class="s-badge s-a">أ</span>
             {% elif d.status_short == 'ر' %}<span class="s-badge s-r">ر</span>
             {% elif d.status_short == 'مأ' %}<span class="s-badge s-ma">مأ</span>
