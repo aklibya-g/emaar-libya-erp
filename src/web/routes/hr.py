@@ -632,6 +632,7 @@ def attendance_monthly():
         settings=settings,
         period_dates=period_dates,
         approval=approval,
+        print_date=date.today(),
     )
 
 
@@ -1619,9 +1620,8 @@ def attendance_report_pdf():
     hr_approved = approval and approval.hr_approved
 
     sig_items = [
-        {"label": ar("المدير التنفيذي"), "x": page_w - margin - 55*mm, "approved": exec_approved},
-        {"label": ar("مدير قسم الشؤون الادارية"), "x": page_w/2 - 25*mm, "approved": hr_approved},
-        {"label": ar("المسؤول المباشر"), "x": margin, "approved": False},
+        {"label": ar("مدير قسم الشؤون الادارية"), "x": page_w - margin - 55*mm, "approved": hr_approved},
+        {"label": ar("المدير التنفيذي"), "x": margin, "approved": exec_approved},
     ]
     for item in sig_items:
         pos = item["x"]
