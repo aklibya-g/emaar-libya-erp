@@ -240,6 +240,34 @@
           </div>
         </div>
         <div class="topbar-left">
+          <div class="topbar-actions">
+          <a href="{{ url_for('hr.notifications_list') }}" class="topbar-notification text-decoration-none" title="الإشعارات">
+            <i class="bi bi-bell" style="font-size:17px"></i>
+            {% if unread_notifications is defined and unread_notifications > 0 %}
+            <span class="tb-badge bg-danger">{{ unread_notifications }}</span>
+            {% endif %}
+          </a>
+          {% if current_user.is_admin or is_movement|default(false) %}
+          {% set approval_n = pending_driver_approvals if current_user.is_admin else (movement_pending_drivers|default(0)) %}
+          {% set approval_rj = movement_rejected_drivers|default(0) if not current_user.is_admin else 0 %}
+          <a href="{{ url_for('drivers.drivers_list', approval='pending') }}" class="topbar-notification text-decoration-none" title="اعتماد/رفض السائقين — دخول مباشر">
+            <i class="bi bi-patch-check" style="font-size:17px;color:{{ '#dc2626' if approval_rj > 0 and approval_n == 0 else '#f59e0b' if approval_n > 0 else '#64748b' }}"></i>
+            {% if approval_n %}
+            <span class="tb-badge bg-warning text-dark">{{ approval_n }}</span>
+            {% elif approval_rj %}
+            <span class="tb-badge bg-danger">{{ approval_rj }}</span>
+            {% endif %}
+          </a>
+          {% endif %}
+          <button type="button" id="alertSoundToggle" class="topbar-notification text-decoration-none" title="صوت التنبيهات: مفعل — اضغط للإيقاف">
+            <i class="bi bi-volume-up-fill" id="alertSoundIcon" style="font-size:17px;color:#059669"></i>
+          </button>
+          <button type="button" id="arabicModeToggle" class="topbar-notification text-decoration-none" title="وضع الكتابة العربية: مفعل — اضغط للإيقاف">
+            <span id="arabicModeLabel" style="font-size:15px;font-weight:800;color:#059669;">ع</span>
+          </button>
+          <button type="button" id="arabicConvertBtn" class="topbar-notification text-decoration-none" title="تحويل النص من الإنجليزية إلى عربي">
+            <span style="font-size:17px;color:var(--text-color);">&#8646;</span>
+          </button>
           <div class="theme-switcher">
             <button class="theme-switcher-btn" id="themeToggle" title="تغيير المظهر">
               <i class="bi bi-palette-fill"></i>
@@ -284,36 +312,8 @@
               </button>
             </div>
           </div>
-
-          <button type="button" id="arabicModeToggle" class="topbar-notification text-decoration-none" title="وضع الكتابة العربية: مفعل — اضغط للإيقاف" style="position:relative;background:none;border:none;cursor:pointer;padding:0 6px;">
-            <span id="arabicModeLabel" style="font-size:15px;font-weight:700;color:#059669;">ع</span>
-          </button>
-          <button type="button" id="arabicConvertBtn" class="topbar-notification text-decoration-none" title="تحويل النص من الإنجليزية إلى عربي" style="position:relative;background:none;border:none;cursor:pointer;padding:0 6px;">
-            <span style="font-size:16px;color:var(--text-color);">&#8646;</span>
-          </button>
-
-          <button type="button" id="alertSoundToggle" class="topbar-notification text-decoration-none" title="صوت التنبيهات: مفعل — اضغط للإيقاف" style="position:relative;background:none;border:none;cursor:pointer;padding:0 6px;">
-            <i class="bi bi-volume-up-fill" id="alertSoundIcon" style="font-size:18px;color:#059669"></i>
-          </button>
-          <a href="{{ url_for('hr.notifications_list') }}" class="topbar-notification text-decoration-none" title="الإشعارات" style="position:relative;background:none;border:none;cursor:pointer;">
-            <i class="bi bi-bell" style="font-size:18px;color:var(--text-color)"></i>
-            {% if unread_notifications is defined and unread_notifications > 0 %}
-            <span class="badge bg-danger position-absolute top-0 start-50 translate-middle" style="font-size:10px;padding:2px 5px;border-radius:50%;">{{ unread_notifications }}</span>
-            {% endif %}
-          </a>
-          {% if current_user.is_admin or is_movement|default(false) %}
-          {% set approval_n = pending_driver_approvals if current_user.is_admin else (movement_pending_drivers|default(0)) %}
-          {% set approval_rj = movement_rejected_drivers|default(0) if not current_user.is_admin else 0 %}
-          <a href="{{ url_for('drivers.drivers_list', approval='pending') }}" class="topbar-notification text-decoration-none" title="اعتماد/رفض السائقين — دخول مباشر" style="position:relative;background:none;border:none;cursor:pointer;">
-            <i class="bi bi-patch-check" style="font-size:18px;color:{{ '#dc2626' if approval_rj > 0 and approval_n == 0 else '#f59e0b' if approval_n > 0 else '#64748b' }}"></i>
-            {% if approval_n %}
-            <span class="badge bg-warning text-dark position-absolute top-0 start-50 translate-middle" style="font-size:10px;padding:2px 5px;border-radius:50%;">{{ approval_n }}</span>
-            {% elif approval_rj %}
-            <span class="badge bg-danger position-absolute top-0 start-50 translate-middle" style="font-size:10px;padding:2px 5px;border-radius:50%;">{{ approval_rj }}</span>
-            {% endif %}
-          </a>
-          {% endif %}
-
+          </div>
+          <span class="topbar-divider"></span>
           <div class="topbar-user" data-bs-toggle="dropdown">
             <div class="topbar-avatar">{{ current_user.username[0] | upper if current_user and current_user.username else 'U' }}</div>
             <div class="topbar-user-info d-none d-md-block">
@@ -344,7 +344,7 @@
       {% endwith %}
 
       <!-- Global alert toast + sound -->
-      <div id="alertToast" style="display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:99999;min-width:340px;max-width:520px;border-radius:16px;padding:16px 22px;box-shadow:0 12px 40px rgba(0,0,0,0.28);border:2px solid #f59e0b;background:linear-gradient(135deg,#fffbeb,#fef3c7);animation:alertSlideIn 0.4s ease;color:#92400e;">
+      <div id="alertToast" style="display:none;position:fixed;top:110px;left:50%;transform:translateX(-50%);z-index:99999;min-width:340px;max-width:520px;border-radius:16px;padding:16px 22px;box-shadow:0 12px 40px rgba(0,0,0,0.28);border:2px solid #f59e0b;background:linear-gradient(135deg,#fffbeb,#fef3c7);animation:alertSlideIn 0.4s ease;color:#92400e;">
         <div style="display:flex;align-items:center;gap:14px;">
           <div id="alertToastIcon" style="width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#f97316);display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:alertPulse 1s ease infinite;">
             <i class="bi bi-bell-fill" style="color:#fff;font-size:22px"></i>

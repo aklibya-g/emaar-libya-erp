@@ -714,6 +714,78 @@ a:hover {
   }
 }
 
+/* --- Topbar Action Rail (v2.6) --- */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+}
+.topbar-actions .topbar-notification {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+}
+.topbar-actions .topbar-notification:hover {
+  background: var(--bg-card);
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+.topbar-actions .theme-switcher-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 16px;
+}
+.topbar-actions .theme-switcher-btn:hover {
+  background: var(--bg-card);
+  color: var(--accent);
+  border: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+.tb-badge {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  border-radius: 999px;
+  border: 2px solid var(--bg-input);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.topbar-divider {
+  width: 1px;
+  height: 30px;
+  background: var(--border-color);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.topbar-user {
+  padding: 5px 9px;
+  border-radius: 12px;
+}
 /* --- Theme Switcher --- */
 .theme-switcher {
   position: relative;
@@ -1961,7 +2033,7 @@ a:hover {
 .strip-clock { font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; direction: ltr; }
 .strip-sep { width: 1px; height: 14px; background: var(--border-color); flex-shrink: 0; }
 .strip-date { white-space: nowrap; font-size: 12px; }
-.strip-online { display: flex; align-items: center; gap: 6px; color: #10b981; font-weight: 600; white-space: nowrap; }
+.strip-online { display: flex; align-items: center; gap: 6px; color: #10b981; font-weight: 600; white-space: nowrap; padding: 4px 11px; border-radius: 20px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); }
 .strip-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,.18); flex-shrink: 0; }
 .strip-dropup { position: relative; }
 .strip-online-btn { border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.15s; }
