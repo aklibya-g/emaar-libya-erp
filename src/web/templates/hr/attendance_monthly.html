@@ -209,13 +209,29 @@
   .att-toast.success { background: rgba(209,250,229,0.95); color: #065f46; border: 1px solid #a7f3d0; }
   .att-toast.error { background: rgba(254,226,226,0.95); color: #991b1b; border: 1px solid #fecaca; }
 
+  .att-print-head { display: none; text-align: center; margin-bottom: 8px; }
+  .att-print-head .ph-title { font-size: 15px; font-weight: 700; color: #0f172a; }
+  .att-print-head .ph-sub { font-size: 11px; color: #475569; margin-top: 2px; }
+
+  @page { size: A4 landscape; margin: 8mm; }
   @media print {
     .att-header, .att-filters, .att-legend, .att-stats, .att-actions, .att-toast, .breadcrumb { display: none !important; }
-    .att-table-wrap { border: none !important; box-shadow: none !important; }
+    .att-table-wrap { border: none !important; box-shadow: none !important; overflow: visible !important; }
     .att-table-top { display: none !important; }
     .att-cell-dd { display: none !important; }
-    body { overflow: visible !important; background: #fff !important; }
-    .att-month-table thead th { background: #1e293b !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { overflow: visible !important; background: #fff !important; }
+    .att-page { max-width: none !important; padding: 0 !important; }
+    .table-responsive { overflow: visible !important; }
+    .att-print-head { display: block !important; }
+    .att-month-table thead { display: table-header-group; }
+    .att-month-table thead th { position: static !important; background: #1e293b !important; font-size: 8px; padding: 4px 2px; }
+    .att-month-table thead th:first-child { min-width: 90px; }
+    .att-month-table tbody td { position: static !important; padding: 3px 2px; border-bottom: 1px solid #cbd5e1; }
+    .att-month-table tbody td:first-child { position: static !important; white-space: normal !important; font-size: 9px; }
+    .att-badge { width: 16px; height: 16px; font-size: 8px; border-radius: 4px; border-width: 1px; }
+    .att-summary-cell { font-size: 9px; }
+    .att-month-table tr { page-break-inside: avoid; }
+    .att-month-table, .att-month-table * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 {% endblock %}
@@ -339,6 +355,11 @@
     <div class="att-legend-item"><div class="att-legend-dot att-leave">ج</div>اجازة</div>
     <div class="att-legend-item"><div class="att-legend-dot att-late">م</div>متأخر</div>
     <div class="att-legend-item"><div class="att-legend-dot att-holiday">ع</div>عطلة</div>
+  </div>
+
+  <div class="att-print-head">
+    <div class="ph-sub">شركة اعمار ليبيا لنقل الركاب</div>
+    <div class="ph-title">كشف الحضور الشهري — {% if person_type == 'drivers' %}السائقين{% else %}الموظفين{% endif %} — {{ months[selected_month-1] }} {{ selected_year }}</div>
   </div>
 
   <div class="att-table-wrap" id="tableCard">

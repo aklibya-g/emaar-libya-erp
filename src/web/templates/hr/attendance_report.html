@@ -39,11 +39,24 @@
   .type-badge.drv-r { background: #fef3c7; color: #92400e; }
   .type-badge.drv-s { background: #d1fae5; color: #065f46; }
   .type-badge.nt { background: #ede9fe; color: #5b21b6; }
+  .rep-print-head { display: none; text-align: center; margin-bottom: 10px; }
+  .rep-print-head .rp-title { font-size: 15px; font-weight: 700; color: #0f172a; }
+  .rep-print-head .rp-sub { font-size: 11px; color: #475569; margin-top: 2px; }
+  @page { size: A4 landscape; margin: 8mm; }
   @media print {
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .no-print { display: none !important; }
-    .att-table thead th { background: #1e40af !important; color: #fff !important; -webkit-print-color-adjust: exact; }
-    .s-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print, .page-header { display: none !important; }
+    .rep-print-head { display: block !important; }
+    html, body { overflow: visible !important; }
+    .card .card-body { overflow: visible !important; }
+    .att-table { font-size: 9px; }
+    .att-table thead { display: table-header-group; }
+    .att-table thead th { position: static !important; background: #1e40af !important; color: #fff !important; -webkit-print-color-adjust: exact; font-size: 8px; }
+    .att-table tbody td { padding: 3px 2px; }
+    .att-table .name-col { min-width: 0 !important; white-space: normal !important; }
+    .s-badge { width: 15px; height: 15px; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .summary-cards { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    tr { page-break-inside: avoid; }
   }
 </style>
 
@@ -67,6 +80,12 @@
     <div class="d-flex gap-3 header-actions">
     </div>
   </div>
+</div>
+
+<!-- Print-only title -->
+<div class="rep-print-head">
+  <div class="rp-sub">شركة اعمار ليبيا لنقل الركاب</div>
+  <div class="rp-title">كشف الحضور والغياب الشهري — {{ month_name }} {{ year }}</div>
 </div>
 
 <!-- Toolbar -->
