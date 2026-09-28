@@ -11,23 +11,40 @@
   <form method="POST" action="{{ url_for('hr.attendance_settings_save') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <!-- نطاق التاريخ -->
+    <!-- فترة الكشف (شهر + يوم البداية والنهاية) -->
     <div class="card mb-4 shadow-sm">
       <div class="card-header bg-primary text-white">
-        <i class="bi bi-calendar3 me-2"></i>نطاق التاريخ
+        <i class="bi bi-calendar3 me-2"></i>فترة الكشف
       </div>
       <div class="card-body">
-        <p class="text-muted mb-3">تحديد يوم البداية والنهاية للكشف الشهري (من يوم X في الشهر الحالي إلى يوم Y في الشهر القادم)</p>
+        {% set months_ar = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'] %}
+        <p class="text-muted mb-3">الفترة الثابتة لكشف الحضور: من <strong>شهر وبداية</strong> إلى <strong>شهر ونهاية</strong>. تُعرض في الكشف والـPDF بحسب السنة المختارة فقط — وإن انتهى الشهر الأخير في السنة التالية يُحتسب تلقائياً.</p>
         <div class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label fw-bold">من يوم</label>
-            <select name="start_day" class="form-select">
-              {% for d in range(1, 32) %}
-              <option value="{{ d }}" {% if settings.get('start_day', '26')|string == d|string %}selected{% endif %}>{{ d }}</option>
+          <div class="col-md-3">
+            <label class="form-label fw-bold">من شهر</label>
+            <select name="start_month" class="form-select">
+              {% for m in months_ar %}
+              <option value="{{ loop.index }}" {% if settings.get('start_month', '9')|string == loop.index|string %}selected{% endif %}>{{ m }}</option>
               {% endfor %}
             </select>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-3">
+            <label class="form-label fw-bold">من يوم</label>
+            <select name="start_day" class="form-select">
+              {% for d in range(1, 32) %}
+              <option value="{{ d }}" {% if settings.get('start_day', '11')|string == d|string %}selected{% endif %}>{{ d }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-bold">إلى شهر</label>
+            <select name="end_month" class="form-select">
+              {% for m in months_ar %}
+              <option value="{{ loop.index }}" {% if settings.get('end_month', '10')|string == loop.index|string %}selected{% endif %}>{{ m }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
             <label class="form-label fw-bold">إلى يوم</label>
             <select name="end_day" class="form-select">
               {% for d in range(1, 32) %}
@@ -36,6 +53,14 @@
             </select>
           </div>
         </div>
+        {% if preview_label %}
+        <div class="mt-3 p-2 rounded" style="background:#eff6ff;border:1px solid #bfdbfe">
+          <i class="bi bi-calendar-check me-1 text-primary"></i>
+          <strong>الفترة الحالية ({{ preview_days }} يوم):</strong>
+          <span class="text-primary fw-bold">{{ preview_label }}</span>
+          <span class="text-muted small ms-2">الحد الأقصى 62 يوماً</span>
+        </div>
+        {% endif %}
       </div>
     </div>
 
@@ -154,8 +179,8 @@
           <li>الإجازات من قسم الإجازات تظهر بعلامة <strong>ء</strong> ولا يمكن تعديلها</li>
           <li>الأوامر تظهر بعلامة <strong>أ</strong> ويمكن تغييرها من القائمة المنسدلة</li>
           <li>الحضور يظهر بعلامة <strong>✓</strong> ويمكن تغييره لـ <strong>غ</strong> (غياب) أو <strong>أ</strong> (أمر) أو <strong>ج</strong> (إجازة)</li>
-          <li>عدد أيام الكشف ثابت <strong>30 يوماً</strong></li>
-          <li>boom/z-end = يوم {{ settings.get('start_day', '26') }} إلى {{ settings.get('end_day', '25') }}</li>
+          <li>عدد أيام الاحتساب في الكشف ثابت <strong>30 يوماً</strong>، وأعمدة الأيام = طول الفترة المحددة أعلاه</li>
+          <li>فترة الكشف الحالية: من <strong>{{ months_ar[settings.get('start_month', '9')|int - 1] }} {{ settings.get('start_day', '11') }}</strong> إلى <strong>{{ months_ar[settings.get('end_month', '10')|int - 1] }} {{ settings.get('end_day', '25') }}</strong> — تظهر في الكشف بحسب السنة المختارة</li>
         </ul>
       </div>
     </div>

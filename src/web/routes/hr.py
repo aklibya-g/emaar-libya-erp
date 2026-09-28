@@ -396,30 +396,48 @@ def attendance_daily():
     )
 
 
-def _attendance_period(year, month, start_day, end_day):
-    """تواريخ فترة الحضور من إعدادات بداية/نهاية الكشف.
+def _settings_period(settings, year):
+    """فترة الكشف الثابتة من الإعدادات: من (start_month/start_day) إلى (end_month/end_day).
 
-    إذا كانت البداية <= النهاية تنتهي الفترة في الشهر نفسه (مثال: 1 -> 30)،
-    وإلا تتجاوز إلى الشهر التالي (مثال: 26 -> 25).
+    - شهر النهاية قبل شهر البداية ← تنتهي في السنة التالية (ديسمبر -> يناير).
+    - داخل الشهر نفسه والنهاية قبل البداية ← إلى الشهر التالي.
+    - الأيام تقيد بطول الشهر المقصود.
     """
     from datetime import timedelta
     import calendar
-    last = calendar.monthrange(year, month)[1]
-    sd = max(1, min(int(start_day), last))
-    ed = max(1, min(int(end_day), last))
-    p_start = date(year, month, sd)
-    if sd <= ed:
-        p_end = date(year, month, ed)
-    else:
-        ny, nm = (year + 1, 1) if month == 12 else (year, month + 1)
-        ed2 = max(1, min(int(end_day), calendar.monthrange(ny, nm)[1]))
-        p_end = date(ny, nm, ed2)
+    sm = int(settings.get("start_month", str(date.today().month)))
+    em = int(settings.get("end_month", str(date.today().month % 12 + 1)))
+    sd = int(settings.get("start_day", "26"))
+    ed = int(settings.get("end_day", "25"))
+    sm = min(max(sm, 1), 12)
+    em = min(max(em, 1), 12)
+    sd = max(1, sd)
+    ed = max(1, ed)
+    ey = year + 1 if em < sm else year
+    sd = min(sd, calendar.monthrange(year, sm)[1])
+    ed = min(ed, calendar.monthrange(ey, em)[1])
+    p_start = date(year, sm, sd)
+    p_end = date(ey, em, ed)
+    if p_end < p_start:
+        ny, nm = (year + 1, 1) if sm == 12 else (year, sm + 1)
+        ed = min(ed, calendar.monthrange(ny, nm)[1])
+        p_end = date(ny, nm, ed)
     dates = []
     cur = p_start
     while cur <= p_end:
         dates.append(cur)
         cur += timedelta(days=1)
     return p_start, p_end, dates
+
+
+_MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+              "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+
+
+def _period_label(ps, pe):
+    """عنوان الفترة بالعربية: «11 سبتمبر - 25 أكتوبر 2026»."""
+    return "%d %s - %d %s %d" % (
+        ps.day, _MONTHS_AR[ps.month - 1], pe.day, _MONTHS_AR[pe.month - 1], pe.year)
 
 
 @hr_bp.route("/attendance/monthly")
@@ -433,19 +451,18 @@ def attendance_monthly():
         settings[row[0]] = row[1]
 
     year = int(request.args.get("year", date.today().year))
-    month = int(request.args.get("month", date.today().month))
     department_id = request.args.get("department_id", "").strip()
     person_type = request.args.get("type", "employees")
     contract_filter = request.args.get("contract", "all")
     location = request.args.get("location", "").strip()
 
-    start_day = int(settings.get("start_day", "26"))
-    end_day = int(settings.get("end_day", "25"))
-    period_start, period_end, period_dates = _attendance_period(year, month, start_day, end_day)
-    total_days = len(period_dates)
-
-    months_ar = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-                 "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+    period_start, period_end, period_dates = _settings_period(settings, year)
+    month = period_start.month  # مفتاح الاعتماد و month للقالب والـPDF
+    start_day = period_start.day
+    end_day = period_end.day
+    # قاعدة «عدد الايام» = 30 (مطابقة calc_days في التقرير) بغض النظر عن طول الفترة
+    total_days = int(settings.get("total_days", "30"))
+    period_label = _period_label(period_start, period_end)
 
     if person_type == "drivers":
         from src.core.models.base_models import Driver
@@ -624,7 +641,7 @@ def attendance_monthly():
         selected_department=department_id,
         selected_location=location,
         year_range=range(date.today().year - 2, date.today().year + 2),
-        months=months_ar,
+        months=_MONTHS_AR,
         total_days=total_days,
         start_day=start_day,
         end_day=end_day,
@@ -635,6 +652,7 @@ def attendance_monthly():
         contract_types=[c.strip() for c in contract_filter.split(",") if c.strip()] if contract_filter and contract_filter != "all" else [],
         settings=settings,
         period_dates=period_dates,
+        period_label=period_label,
         approval=approval,
         print_date=date.today(),
     )
@@ -1224,7 +1242,6 @@ def attendance_approve():
 def attendance_report_pdf():
     session = get_web_session()
     year = int(request.args.get("year", date.today().year))
-    month = int(request.args.get("month", date.today().month))
     department_id = request.args.get("department_id", "").strip()
     person_type = request.args.get("person_type", "employees")
     contract_filter = request.args.get("contract", "all")
@@ -1234,12 +1251,11 @@ def attendance_report_pdf():
     rows = session.execute(text("SELECT setting_key, setting_value FROM attendance_settings")).fetchall()
     for row in rows:
         settings[row[0]] = row[1]
-    start_day = int(settings.get("start_day", "26"))
-    end_day_setting = int(settings.get("end_day", "25"))
-    period_start, period_end, period_dates = _attendance_period(year, month, start_day, end_day_setting)
+    period_start, period_end, period_dates = _settings_period(settings, year)
+    month = period_start.month  # مفتاح الاعتماد (نفس مفتاح الكشف الشهري)
     total_days = len(period_dates)
     # قاعدة التقرير: كل شهر 30 يوماً لحساب أيام الحضور (بغض النظر عن طول الفترة المعروضة)
-    calc_days = 30
+    calc_days = int(settings.get("total_days", "30"))
 
     approval = session.query(AttendanceApproval).filter(
         AttendanceApproval.year == year,
@@ -1467,7 +1483,10 @@ def attendance_report_pdf():
         return page_h - 20 * mm
 
     def draw_title(y, cont=False):
-        title = f"كشف الحضور والانصراف — {type_label} — {months_ar[month-1]} {year}"
+        title = ("كشف الحضور والانصراف — %s — %d %s - %d %s %d" % (
+            type_label,
+            period_start.day, months_ar[period_start.month - 1],
+            period_end.day, months_ar[period_end.month - 1], period_end.year))
         if cont:
             title += " (استمرار)"
         c.setFillColor(hdr_bg)
@@ -1833,7 +1852,21 @@ def attendance_settings():
     rows = session.execute(text("SELECT setting_key, setting_value FROM attendance_settings")).fetchall()
     for row in rows:
         settings[row[0]] = row[1]
-    return render_template("hr/attendance_settings.html", settings=settings, page_title="إعدادات سجلات الحضور والانصراف")
+    # شهر البداية/النهاية قد لا يكون محفوظاً بعد — اعرض قيمة افتراضية من الشهر الحالي
+    settings.setdefault("start_month", str(date.today().month))
+    settings.setdefault("end_month", str(date.today().month % 12 + 1))
+    settings.setdefault("start_day", "26")
+    settings.setdefault("end_day", "25")
+    try:
+        ps, pe, pd = _settings_period(settings, date.today().year)
+        preview_label = _period_label(ps, pe)
+        preview_days = len(pd)
+    except Exception:
+        preview_label = ""
+        preview_days = 0
+    return render_template(
+        "hr/attendance_settings.html", settings=settings, preview_label=preview_label,
+        preview_days=preview_days, page_title="إعدادات سجلات الحضور والانصراف")
 
 
 @hr_bp.route("/attendance/settings", methods=["POST"])
@@ -1841,9 +1874,31 @@ def attendance_settings():
 def attendance_settings_save():
     session = get_web_session()
     from datetime import datetime as dt_now
+    import uuid
+    # الفترة من إعدادات (شهر+يوم البداية → شهر+نهاية)
+    try:
+        sm = min(max(int(request.form.get("start_month", date.today().month)), 1), 12)
+        em = min(max(int(request.form.get("end_month", date.today().month % 12 + 1)), 1), 12)
+        sd = min(max(int(request.form.get("start_day", "26")), 1), 31)
+        ed = min(max(int(request.form.get("end_day", "25")), 1), 31)
+    except (TypeError, ValueError):
+        flash("قيم الشهر/اليوم غير صحيحة", "danger")
+        return redirect(url_for("hr.attendance_settings"))
+    probe = {"start_month": str(sm), "end_month": str(em),
+             "start_day": str(sd), "end_day": str(ed)}
+    try:
+        ps, pe, pd = _settings_period(probe, date.today().year)
+    except ValueError:
+        flash("تاريخ غير صالح — تأكد من الشهر/اليوم المختارين", "danger")
+        return redirect(url_for("hr.attendance_settings"))
+    if len(pd) > 62:
+        flash("الفترة المختارة أكبر من 62 يوماً — عدّل البداية والنهاية قبل الحفظ", "danger")
+        return redirect(url_for("hr.attendance_settings"))
     updates = {
-        'start_day': request.form.get('start_day', '26'),
-        'end_day': request.form.get('end_day', '25'),
+        'start_month': str(sm),
+        'end_month': str(em),
+        'start_day': str(sd),
+        'end_day': str(ed),
         'enable_employees': 'true' if request.form.get('enable_employees') else 'false',
         'enable_drivers_reserve': 'true' if request.form.get('enable_drivers_reserve') else 'false',
         'enable_drivers_seasonal': 'true' if request.form.get('enable_drivers_seasonal') else 'false',
@@ -1860,13 +1915,16 @@ def attendance_settings_save():
         'leave_bereavement': request.form.get('leave_bereavement', '5'),
         'leave_maternity': request.form.get('leave_maternity', '60'),
     }
+    # upsert: مفاتيح الفترة الجديدة قد لا tồnج بعد
     for k, v in updates.items():
         session.execute(
-            text("UPDATE attendance_settings SET setting_value = :v, updated_at = :u WHERE setting_key = :k"),
-            {'k': k, 'v': v, 'u': dt_now.utcnow()}
+            text("INSERT INTO attendance_settings (id, setting_key, setting_value, updated_at) "
+                 "VALUES (:i, :k, :v, :u) "
+                 "ON CONFLICT(setting_key) DO UPDATE SET setting_value = :v, updated_at = :u"),
+            {'i': str(uuid.uuid4()), 'k': k, 'v': v, 'u': dt_now.utcnow()}
         )
     session.commit()
-    flash("تم حفظ الإعدادات بنجاح", "success")
+    flash("تم حفظ الإعدادات بنجاح — فترة الكشف: %s" % _period_label(ps, pe), "success")
     return redirect(url_for("hr.attendance_settings"))
 
 

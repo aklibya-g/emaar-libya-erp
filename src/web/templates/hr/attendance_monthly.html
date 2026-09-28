@@ -311,20 +311,16 @@
   <div class="att-filters">
     <div class="row g-2 align-items-end">
       <div class="col-md-2">
-        <label>الشهر</label>
-        <select id="monthSelect" class="att-filter-select" onchange="applyFilters()">
-          {% for m in range(1, 13) %}
-          <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>{{ months[m-1] }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="col-md-1">
         <label>السنة</label>
         <select id="yearSelect" class="att-filter-select" onchange="applyFilters()">
           {% for y in year_range %}
           <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
           {% endfor %}
         </select>
+      </div>
+      <div class="col-md-2">
+        <label>الفترة</label>
+        <div class="att-filter-select" style="cursor:default;background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;font-weight:600" title="الفترة الثابتة من الإعدادات — غيّرها من إعدادات الحضور">{{ period_label }}</div>
       </div>
       <div class="col-md-2">
         <label>النوع</label>
@@ -373,7 +369,7 @@
       <button id="lockBtn" onclick="toggleLock()" class="att-action-btn success">
         <i class="bi bi-unlock"></i><span id="lockLabel">قفل التعديل</span>
       </button>
-      <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, month=selected_month, person_type=person_type, department_id=selected_department, contract=contract_filter, location=selected_location) }}" class="att-action-btn danger">
+      <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, person_type=person_type, department_id=selected_department, contract=contract_filter, location=selected_location) }}" class="att-action-btn danger">
         <i class="bi bi-file-pdf"></i>PDF
       </a>
       <button onclick="window.print()" class="att-action-btn">
@@ -424,13 +420,13 @@
 
   <div class="att-print-head">
     <div class="ph-sub">شركة اعمار ليبيا لنقل الركاب</div>
-    <div class="ph-title">كشف الحضور الشهري — {% if person_type == 'drivers' %}السائقين{% else %}الموظفين{% endif %} — {{ months[selected_month-1] }} {{ selected_year }}</div>
+    <div class="ph-title">كشف الحضور الشهري — {% if person_type == 'drivers' %}السائقين{% else %}الموظفين{% endif %} — {{ period_label }}</div>
   </div>
 
   <div class="att-table-wrap" id="tableCard">
     <div class="att-table-top">
       <h6><i class="bi bi-grid-3x3-gap me-2" style="color:var(--primary)"></i>
-        {% if person_type == 'drivers' %}السائقين{% else %}الموظفين{% endif %} — {{ months[selected_month-1] }} {{ selected_year }}
+        {% if person_type == 'drivers' %}السائقين{% else %}الموظفين{% endif %} — {{ period_label }}
       </h6>
       <span class="count">{{ monthly_data | length }} سجل</span>
     </div>
@@ -491,7 +487,7 @@
           <tr>
             <td colspan="{{ period_dates|length + 5 }}" class="text-center py-5" style="color:#94a3b8">
               <i class="bi bi-inbox fs-1 d-block mb-2" style="opacity:0.3"></i>
-              <div style="font-size:13px;font-weight:500">لا توجد بيانات حضور لهذا الشهر</div>
+              <div style="font-size:13px;font-weight:500">لا توجد بيانات حضور للفترة المحددة</div>
             </td>
           </tr>
           {% endif %}
@@ -675,12 +671,12 @@ function toggleDD() {
   p.style.display = p.style.display === 'block' ? 'none' : 'block';
 }
 function switchType(type) {
-  var m=document.getElementById('monthSelect').value, y=document.getElementById('yearSelect').value;
-  window.location.href='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type='+type;
+  var y=document.getElementById('yearSelect').value;
+  window.location.href='{{ url_for("hr.attendance_monthly") }}?year='+y+'&type='+type;
 }
 function applyFilters() {
-  var m=document.getElementById('monthSelect').value, y=document.getElementById('yearSelect').value;
-  var url='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type={{ person_type }}';
+  var y=document.getElementById('yearSelect').value;
+  var url='{{ url_for("hr.attendance_monthly") }}?year='+y+'&type={{ person_type }}';
   {% if person_type=='employees' %}
   var d=document.getElementById('deptFilter').value; if(d) url+='&department_id='+d;
   {% else %}
@@ -698,8 +694,8 @@ function onCBChange() {
 function applyContractFilter() {
   var sel=[];
   document.querySelectorAll('.dd-cb').forEach(function(cb){if(cb.dataset.val!=='all'&&cb.checked)sel.push(cb.dataset.val);});
-  var m=document.getElementById('monthSelect').value,y=document.getElementById('yearSelect').value;
-  var url='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type=drivers';
+  var y=document.getElementById('yearSelect').value;
+  var url='{{ url_for("hr.attendance_monthly") }}?year='+y+'&type=drivers';
   if(sel.length)url+='&contract='+sel.map(encodeURIComponent).join(',');
   var lc=document.getElementById('locationFilter'); if(lc&&lc.value)url+='&location='+encodeURIComponent(lc.value);
   window.location.href=url;
