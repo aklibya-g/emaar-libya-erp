@@ -310,6 +310,10 @@
                 <span class="theme-dot exec"></span>
                 <span>الذهبي</span>
               </button>
+              <button class="theme-option" data-theme="naqi">
+                <span class="theme-dot naqi"></span>
+                <span>النَّقي</span>
+              </button>
             </div>
           </div>
           </div>
@@ -409,7 +413,7 @@
 
     // Theme Switcher
     (function() {
-      const allowedThemes = ['light', 'sky', 'pistachio', 'dark', 'exec'];
+      const allowedThemes = ['light', 'sky', 'pistachio', 'dark', 'exec', 'naqi'];
       let savedTheme = localStorage.getItem('emaar-theme') || 'sky';
       if (allowedThemes.indexOf(savedTheme) === -1) { savedTheme = 'sky'; localStorage.setItem('emaar-theme', 'sky'); }
       document.documentElement.setAttribute('data-theme', savedTheme);
