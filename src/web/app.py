@@ -140,6 +140,7 @@ def create_app() -> Flask:
     from src.web.routes.finance import finance_bp
     from src.web.routes.maintenance import maintenance_bp
     from src.web.routes.approvals import approvals_bp
+    from src.web.routes.design_lab import design_lab_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -175,6 +176,8 @@ def create_app() -> Flask:
     app.register_blueprint(systemlog_bp)
     csrf.exempt(app.view_functions["systemlog.api_ping"])
     csrf.exempt(app.view_functions["systemlog.api_online"])
+
+    app.register_blueprint(design_lab_bp)
 
     _last_seen_memory: dict = {}
 

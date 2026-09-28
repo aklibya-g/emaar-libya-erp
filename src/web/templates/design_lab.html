@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معرض التصاميم المستقبلية | منظومة إعمار الذكية للنقل</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+/* ================== واجهة المعرض (محايدة) ================== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "IBM Plex Sans Arabic", "Inter", sans-serif; background:#0b0d12; color:#dfe4ee; min-height:100vh; padding:34px 26px 60px; }
+.lab-head { max-width:1360px; margin:0 auto 30px; text-align:center; }
+.lab-head .lab-tag { display:inline-flex; align-items:center; gap:8px; padding:7px 16px; border-radius:999px; border:1px solid rgba(120,160,255,.35); background:rgba(90,120,255,.10); color:#9db7ff; font-size:12.5px; font-weight:700; letter-spacing:.4px; margin-bottom:14px; }
+.lab-head h1 { font-size:30px; font-weight:800; letter-spacing:-.5px; background:linear-gradient(120deg,#7dd3fc,#a78bfa 55%,#f0abfc); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.lab-head p { margin-top:10px; font-size:14px; color:#98a2b8; line-height:1.8; max-width:900px; margin-inline:auto; }
+.lab-head p b { color:#cbd5f5; }
+.opt { max-width:1360px; margin:0 auto 46px; }
+.opt-head { display:flex; align-items:center; gap:16px; margin-bottom:16px; }
+.opt-num { width:52px; height:52px; flex:0 0 52px; display:flex; align-items:center; justify-content:center; border-radius:15px; font-size:22px; font-weight:800; color:#fff; }
+.opt-head h2 { font-size:21px; font-weight:800; color:#f0f3fb; }
+.opt-head .opt-en { font-size:12.5px; color:#7c88a5; font-weight:600; letter-spacing:1.4px; text-transform:uppercase; margin-top:3px; }
+.opt-head .opt-desc { font-size:13.5px; color:#9aa5bd; margin-top:5px; line-height:1.7; max-width:960px; }
+.opt-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:13px 18px; border:1px dashed rgba(140,160,200,.35); border-radius:14px; background:rgba(255,255,255,.03); font-size:13.5px; color:#aab4cc; }
+.opt-foot b { color:#fff; }
+.opt-foot .hint { font-size:12.5px; color:#7c88a5; }
+.h1-num::after { content:attr(data-n); }
+#n1 .opt-num { background:linear-gradient(135deg,#22d3ee,#a855f7); box-shadow:0 6px 22px rgba(34,211,238,.35); }
+#n2 .opt-num { background:linear-gradient(135deg,#6366f1,#06b6d4); box-shadow:0 6px 22px rgba(99,102,241,.4); }
+#n3 .opt-num { background:linear-gradient(135deg,#2dd4bf,#4ade80); box-shadow:0 6px 22px rgba(45,212,191,.35); }
+.lab-foot { max-width:1360px; margin:10px auto 0; text-align:center; font-size:13px; color:#6d7791; }
+kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); border-radius:7px; padding:2px 10px; font-size:12.5px; color:#dbe4ff; }
+
+/* ================== نافذة العرض الموحدة ================== */
+.pv { border-radius:20px; overflow:hidden; border:1px solid rgba(255,255,255,.10); box-shadow:0 24px 60px rgba(0,0,0,.45); }
+.win { display:flex; min-height:660px; background:var(--p-bg); position:relative; }
+.win * { font-family:inherit; }
+
+/* --- الشريط الجانبي --- */
+.s-side { width:212px; flex:0 0 212px; background:var(--p-side); border-left:1px solid var(--p-border2); padding:16px 13px; display:flex; flex-direction:column; gap:16px; position:relative; z-index:2; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.s-logo { display:flex; align-items:center; gap:10px; padding:6px 6px 12px; border-bottom:1px solid var(--p-border2); }
+.s-logo-ic { width:38px; height:38px; flex:0 0 38px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:var(--p-grad); color:#fff; font-size:18px; box-shadow:var(--p-glow); }
+.s-logo b { display:block; font-size:13.5px; color:var(--p-t1); font-weight:800; }
+.s-logo small { font-size:10.5px; color:var(--p-t3); }
+.s-nav { display:flex; flex-direction:column; gap:5px; }
+.s-nav .s-lbl { font-size:10px; font-weight:800; letter-spacing:1.4px; color:var(--p-t3); padding:8px 9px 3px; }
+.s-nav a { display:flex; align-items:center; gap:10px; padding:10px 11px; border-radius:var(--p-rnav, 11px); color:var(--p-t2); font-size:13px; font-weight:600; text-decoration:none; border:1px solid transparent; transition:.18s; }
+.s-nav a i { font-size:15px; width:18px; text-align:center; color:var(--p-t3); }
+.s-nav a:hover { background:var(--p-hov); color:var(--p-t1); }
+.s-nav a.on { background:var(--p-onbg); color:var(--p-t1); border-color:var(--p-onbd); box-shadow:var(--p-onsh); }
+.s-nav a.on i { color:var(--p-acc); }
+.s-nav a .s-badge { margin-inline-start:auto; font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:var(--p-grad); color:#fff; }
+.s-user { margin-top:auto; display:flex; align-items:center; gap:9px; padding:9px; border-radius:13px; background:var(--p-card); border:1px solid var(--p-border2); }
+.s-ava { width:32px; height:32px; flex:0 0 32px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--p-grad); color:#fff; font-size:13px; font-weight:800; }
+.s-user b { display:block; font-size:12.3px; color:var(--p-t1); }
+.s-user small { font-size:10.3px; color:var(--p-t3); }
+
+/* --- المحتوى --- */
+.s-main { flex:1; min-width:0; display:flex; flex-direction:column; position:relative; z-index:1; }
+.s-topbar { height:56px; flex:0 0 56px; display:flex; align-items:center; gap:12px; padding:0 18px; background:var(--p-top); border-bottom:1px solid var(--p-border2); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); position:relative; z-index:3; }
+.s-search { flex:1; max-width:340px; display:flex; align-items:center; gap:9px; padding:9px 14px; border-radius:999px; background:var(--p-input); border:1px solid var(--p-border2); color:var(--p-t3); font-size:12.5px; }
+.s-search i { color:var(--p-acc); font-size:13px; }
+.s-topbar .s-sp { flex:1; }
+.s-ic { width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:11px; background:var(--p-input); border:1px solid var(--p-border2); color:var(--p-t2); font-size:15px; position:relative; }
+.s-ic::after { content:""; position:absolute; top:7px; left:8px; width:7px; height:7px; border-radius:50%; background:#ef4444; border:1.5px solid var(--p-bg); }
+.s-pill { padding:6px 13px; border-radius:999px; background:var(--p-onbg); border:1px solid var(--p-border); color:var(--p-acc); font-size:11.5px; font-weight:800; letter-spacing:.5px; direction:ltr; }
+
+.s-body { padding:20px; display:flex; flex-direction:column; gap:16px; }
+.s-hero-t { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.s-hero-t h3 { font-size:19px; font-weight:800; color:var(--p-t1); }
+.s-hero-t p { font-size:12.3px; color:var(--p-t3); margin-top:3px; }
+
+/* --- أزرار وشرائح --- */
+.s-btn { display:inline-flex; align-items:center; gap:7px; padding:10px 18px; border-radius:var(--p-rbtn, 12px); font-size:13px; font-weight:700; border:1px solid transparent; cursor:default; }
+.s-btn-p { background:var(--p-grad); color:#fff; box-shadow:var(--p-glow); }
+.s-btn-g { background:var(--p-input); border-color:var(--p-border); color:var(--p-acc); }
+.s-btn-d { background:transparent; border-color:rgba(239,68,68,.5); color:#ef4444; }
+.s-chip { display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; font-size:11.3px; font-weight:700; }
+.s-chip i { font-size:10px; }
+.s-chip::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.s-chip-ok { background:color-mix(in srgb, var(--p-ok) 14%, transparent); color:var(--p-ok); border:1px solid color-mix(in srgb, var(--p-ok) 35%, transparent); }
+.s-chip-warn { background:color-mix(in srgb, var(--p-warn) 14%, transparent); color:var(--p-warn); border:1px solid color-mix(in srgb, var(--p-warn) 35%, transparent); }
+.s-chip-off { background:color-mix(in srgb, var(--p-t3) 16%, transparent); color:var(--p-t3); border:1px solid color-mix(in srgb, var(--p-t3) 35%, transparent); }
+.s-chip-bad { background:color-mix(in srgb, var(--p-bad) 14%, transparent); color:var(--p-bad); border:1px solid color-mix(in srgb, var(--p-bad) 35%, transparent); }
+.s-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+
+/* --- بطاقات المؤشرات --- */
+.s-kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:13px; }
+.s-kpi { position:relative; padding:15px 16px; border-radius:var(--p-rcard); background:var(--p-card); border:1px solid var(--p-border2); box-shadow:var(--p-ksh, none); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); overflow:hidden; }
+.s-kpi .k-ic { position:absolute; top:14px; left:14px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:11px; font-size:16px; color:#fff; }
+.s-kpi .k-n { font-size:26px; font-weight:800; color:var(--p-t1); font-variant-numeric:tabular-nums; line-height:1.1; letter-spacing:-.5px; }
+.s-kpi .k-l { font-size:11.5px; color:var(--p-t3); margin-top:5px; font-weight:600; }
+.s-kpi .k-d { font-size:10.5px; font-weight:700; margin-top:7px; color:var(--p-ok); }
+.s-kpi:nth-child(1) .k-ic { background:var(--p-grad); box-shadow:var(--p-glow); }
+.s-kpi:nth-child(2) .k-ic { background:linear-gradient(135deg,#34d399,#059669); }
+.s-kpi:nth-child(3) .k-ic { background:linear-gradient(135deg,#f87171,#dc2626); }
+.s-kpi:nth-child(4) .k-ic { background:linear-gradient(135deg,#fbbf24,#d97706); }
+
+/* --- الصفحات السفلية --- */
+.s-row { display:grid; grid-template-columns:1.75fr 1fr; gap:13px; align-items:start; }
+.s-card { position:relative; padding:15px 16px; border-radius:var(--p-rcard); background:var(--p-card2); border:1px solid var(--p-border2); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:var(--p-csh, none); }
+.s-ct { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.s-ct b { font-size:13.8px; color:var(--p-t1); font-weight:800; }
+.s-ct .s-sub { font-size:11px; color:var(--p-t3); font-weight:600; }
+
+.s-table { width:100%; border-collapse:collapse; }
+.s-table th { font-size:10.6px; font-weight:800; letter-spacing:.6px; color:var(--p-t3); text-align:right; padding:9px 10px; background:var(--p-thbg); border-block:1px solid var(--p-border2); white-space:nowrap; }
+.s-table td { font-size:12.6px; color:var(--p-t2); padding:11px 10px; border-bottom:1px solid var(--p-border2); white-space:nowrap; }
+.s-table tr:last-child td { border-bottom:none; }
+.s-table tbody tr:nth-child(2n) { background:var(--p-zebra); }
+.s-table .t-name { display:flex; align-items:center; gap:9px; }
+.s-table .t-ava { width:29px; height:29px; flex:0 0 29px; display:flex; align-items:center; justify-content:center; border-radius:9px; background:var(--p-grad); color:#fff; font-size:11px; font-weight:800; }
+.s-table .t-name b { color:var(--p-t1); font-size:12.6px; font-weight:700; }
+.s-table .t-name small { display:block; font-size:10.3px; color:var(--p-t3); font-weight:500; }
+.s-table .t-num { direction:ltr; text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+
+.s-form { display:flex; flex-direction:column; gap:11px; }
+.s-form label { display:flex; flex-direction:column; gap:6px; font-size:11.3px; font-weight:700; color:var(--p-t3); }
+.s-form input, .s-form select { padding:10px 13px; border-radius:var(--p-rinp, 11px); background:var(--p-input); border:1.5px solid var(--p-border2); color:var(--p-t1); font-size:12.8px; outline:none; font-family:inherit; }
+.s-form input::placeholder { color:var(--p-t3); }
+.s-form input:focus, .s-form select:focus { border-color:var(--p-acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--p-acc) 18%, transparent); }
+.s-form .s-btns { display:flex; gap:9px; margin-top:3px; }
+.s-form .s-btns .s-btn { flex:1; justify-content:center; }
+.s-mini { display:flex; flex-wrap:wrap; gap:7px; padding-top:12px; border-top:1px dashed var(--p-border2); margin-top:2px; }
+
+/* ================== الخيار1: نيون داكن ================== */
+#pv-neon {
+  --p-bg:
+    repeating-linear-gradient(0deg, rgba(56,189,248,.045) 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(90deg, rgba(56,189,248,.045) 0 1px, transparent 1px 36px),
+    radial-gradient(760px 420px at 88% -6%, rgba(34,211,238,.20), transparent 62%),
+    radial-gradient(700px 460px at 6% 108%, rgba(168,85,247,.22), transparent 60%),
+    #05070f;
+  --p-side: rgba(7,10,22,.78); --p-top: rgba(7,10,22,.66); --p-card: rgba(12,17,32,.66); --p-card2: rgba(10,14,27,.80);
+  --p-input: rgba(15,22,42,.85); --p-hov: rgba(34,211,238,.08); --p-onbg: rgba(34,211,238,.13); --p-onbd: rgba(34,211,238,.40);
+  --p-onsh: inset -3px 0 0 #22d3ee, 0 0 18px rgba(34,211,238,.18);
+  --p-border: rgba(34,211,238,.40); --p-border2: rgba(34,211,238,.17);
+  --p-thbg: rgba(34,211,238,.07); --p-zebra: rgba(34,211,238,.045);
+  --p-t1: #eaf6ff; --p-t2: #a9bad4; --p-t3: #6d7f9e;
+  --p-acc: #22d3ee; --p-acc2: #a855f7;
+  --p-ok: #34d399; --p-warn: #fbbf24; --p-bad: #f87171;
+  --p-grad: linear-gradient(135deg, #22d3ee 0%, #a855f7 100%);
+  --p-glow: 0 0 22px rgba(34,211,238,.30);
+  --p-ksh: 0 0 26px rgba(34,211,238,.10); --p-csh: 0 0 30px rgba(168,85,247,.10);
+  --p-rcard: 16px; --p-rnav: 11px; --p-rbtn: 12px; --p-rinp: 11px;
+}
+#pv-neon .s-kpi .k-n { text-shadow:0 0 22px rgba(34,211,238,.45); }
+#pv-neon .s-table th { color:#8fd7ea; }
+#pv-neon .s-card { border-color:rgba(168,85,247,.22); }
+#pv-neon .s-search { box-shadow:inset 0 0 0 1px rgba(34,211,238,.10); }
+
+/* ================== الخيار2: زجاجي فاتح ================== */
+#pv-glass {
+  --p-bg:
+    radial-gradient(640px 420px at 90% -10%, rgba(139,92,246,.45), transparent 62%),
+    radial-gradient(620px 460px at 4% 108%, rgba(34,211,238,.42), transparent 60%),
+    radial-gradient(460px 340px at -8% 8%, rgba(244,114,182,.30), transparent 62%),
+    radial-gradient(420px 320px at 70% 115%, rgba(251,191,36,.24), transparent 60%),
+    linear-gradient(165deg, #eef1fb 0%, #e4e9fa 100%);
+  --p-side: rgba(255,255,255,.52); --p-top: rgba(255,255,255,.47); --p-card: rgba(255,255,255,.58); --p-card2: rgba(255,255,255,.93);
+  --p-input: rgba(255,255,255,.78); --p-hov: rgba(99,102,241,.08); --p-onbg: rgba(99,102,241,.12); --p-onbd: rgba(99,102,241,.30);
+  --p-onsh: inset -3px 0 0 #6366f1;
+  --p-border: rgba(255,255,255,.90); --p-border2: rgba(99,102,241,.16);
+  --p-thbg: rgba(99,102,241,.07); --p-zebra: rgba(99,102,241,.05);
+  --p-t1: #171b33; --p-t2: #434a72; --p-t3: #7a80a6;
+  --p-acc: #6366f1; --p-acc2: #06b6d4;
+  --p-ok: #059669; --p-warn: #d97706; --p-bad: #dc2626;
+  --p-grad: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+  --p-glow: 0 8px 22px rgba(99,102,241,.35);
+  --p-ksh: 0 10px 30px rgba(76,84,140,.16); --p-csh: 0 10px 30px rgba(76,84,140,.14);
+  --p-rcard: 18px; --p-rnav: 12px; --p-rbtn: 12px; --p-rinp: 12px;
+}
+#pv-glass .s-side, #pv-glass .s-topbar, #pv-glass .s-kpi, #pv-glass .s-card, #pv-glass .s-search, #pv-glass .s-ic, #pv-glass .s-user {
+  backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  #pv-glass .s-side, #pv-glass .s-topbar, #pv-glass .s-kpi, #pv-glass .s-card { background:rgba(255,255,255,.92); }
+}
+#pv-glass .s-kpi .k-n { letter-spacing:-.8px; }
+
+/* ================== الخيار3: هندري / HUD ================== */
+#pv-hud {
+  --p-bg:
+    radial-gradient(rgba(45,212,191,.13) 1px, transparent 1.4px) 0 0 / 26px 26px,
+    linear-gradient(180deg, #070a0e 0%, #0a1016 100%);
+  --p-side: rgba(7,11,15,.94); --p-top: rgba(7,11,15,.82); --p-card: rgba(11,17,23,.94); --p-card2: rgba(9,14,19,.97);
+  --p-input: rgba(13,20,27,.92); --p-hov: rgba(45,212,191,.08); --p-onbg: rgba(45,212,191,.10); --p-onbd: rgba(45,212,191,.45);
+  --p-onsh: inset -3px 0 0 #2dd4bf;
+  --p-border: rgba(45,212,191,.45); --p-border2: rgba(45,212,191,.18);
+  --p-thbg: rgba(45,212,191,.07); --p-zebra: rgba(45,212,191,.045);
+  --p-t1: #dbf1ee; --p-t2: #93acac; --p-t3: #5f7a7d;
+  --p-acc: #2dd4bf; --p-acc2: #4ade80;
+  --p-ok: #4ade80; --p-warn: #facc15; --p-bad: #f87171;
+  --p-grad: linear-gradient(135deg, #2dd4bf 0%, #4ade80 100%);
+  --p-glow: 0 0 16px rgba(45,212,191,.30);
+  --p-ksh: none; --p-csh: none;
+  --p-rcard: 3px; --p-rnav: 3px; --p-rbtn: 3px; --p-rinp: 3px;
+}
+#pv-hud .s-card, #pv-hud .s-kpi { border-radius:0; }
+#pv-hud .s-card::before, #pv-hud .s-card::after,
+#pv-hud .s-kpi::before, #pv-hud .s-kpi::after { content:""; position:absolute; width:11px; height:11px; border:2px solid var(--p-acc); pointer-events:none; }
+#pv-hud .s-card::before, #pv-hud .s-kpi::before { top:-1px; left:-1px; border-right:0; border-bottom:0; }
+#pv-hud .s-card::after, #pv-hud .s-kpi::after { bottom:-1px; right:-1px; border-left:0; border-top:0; }
+#pv-hud .s-kpi .k-n { font-family:"Inter", monospace; letter-spacing:1px; text-shadow:0 0 16px rgba(45,212,191,.4); }
+#pv-hud .s-kpi .k-l, #pv-hud .s-nav .s-lbl, #pv-hud .s-table th { letter-spacing:1.3px; }
+#pv-hud .s-chip { border-radius:3px; }
+#pv-hud .s-chip::before { border-radius:1px; }
+#pv-hud .s-logo-ic, #pv-hud .s-ava, #pv-hud .s-table .t-ava, #pv-hud .s-kpi .k-ic { border-radius:3px; }
+#pv-hud .s-search { border-radius:3px; }
+#pv-hud .s-pill { border-radius:3px; }
+#pv-hud .s-table .t-num { font-family:"Inter", monospace; }
+#pv-hud .s-nav a.on { position:relative; }
+#pv-hud .s-nav a.on::after { content:"◀"; position:absolute; left:9px; font-size:9px; color:var(--p-acc); }
+#pv-hud .win { border-top:2px solid rgba(45,212,191,.5); }
+
+@media (max-width: 900px) {
+  .s-row { grid-template-columns:1fr; }
+  .s-kpis { grid-template-columns:repeat(2,1fr); }
+  .s-side { display:none; }
+}
+</style>
+</head>
+<body>
+
+<header class="lab-head">
+  <div class="lab-tag"><i class="bi bi-stars"></i> مختبر التصميم — بحث اتجاهات2026</div>
+  <h1>معرض تصاميم المنظومة المستقبلية</h1>
+  <p>ثلاثة اتجاهات إبداعية مبنية على أحدث اتجاهات واجهات2026 (Glassmorphism / Neon Dark / HUD Grid) — نفس المكوّنات تماماً في الخيارات الثلاثة (قائمة جانبية + شريط علوي + مؤشرات + جدول + نماذج) لمقارنة عادلة.<br>عندما تختار، أضيفه كـ<b>ثيم خامس قابل للتبديل</b> من قائمة الثيمات في أعلى المنظومة دون إلغاء أي ثيم حالي.</p>
+</header>
+
+<template id="demoTpl">
+  <div class="win">
+    <aside class="s-side">
+      <div class="s-logo">
+        <span class="s-logo-ic"><i class="bi bi-truck"></i></span>
+        <div><b>منظومة إعمار</b><small>الذكية للنقل</small></div>
+      </div>
+      <nav class="s-nav">
+        <div class="s-lbl">القائمة الرئيسية</div>
+        <a class="on"><i class="bi bi-grid-1x2"></i>لوحة التحكم</a>
+        <a><i class="bi bi-people-fill"></i>السائقون<span class="s-badge">22</span></a>
+        <a><i class="bi bi-calendar2-week"></i>كشف الحضور</a>
+        <a><i class="bi bi-megaphone"></i>التسويق</a>
+        <a><i class="bi bi-wallet2"></i>المالية</a>
+        <a><i class="bi bi-gear"></i>الإعدادات</a>
+      </nav>
+      <div class="s-user">
+        <span class="s-ava">أ</span>
+        <div><b>أحمد حريرين</b><small>مدير النظام</small></div>
+      </div>
+    </aside>
+    <div class="s-main">
+      <div class="s-topbar">
+        <div class="s-search"><i class="bi bi-search"></i>بحث عام في المنظومة...</div>
+        <span class="s-sp"></span>
+        <span class="s-ic"><i class="bi bi-bell"></i></span>
+        <span class="s-pill">v2.38</span>
+        <span class="s-ava">أ</span>
+      </div>
+      <div class="s-body">
+        <div class="s-hero-t">
+          <div>
+            <h3>لوحة التحكم</h3>
+            <p>نظرة عامة على أداء المنظومة — الثلاثاء 2026-09-28</p>
+          </div>
+          <div class="s-actions">
+            <button class="s-btn s-btn-p"><i class="bi bi-plus-lg"></i> تقرير جديد</button>
+            <button class="s-btn s-btn-g"><i class="bi bi-printer"></i> طباعة</button>
+          </div>
+        </div>
+
+        <div class="s-kpis">
+          <div class="s-kpi">
+            <span class="k-ic"><i class="bi bi-people-fill"></i></span>
+            <div class="k-n">22</div><div class="k-l">إجمالي السائقين</div><div class="k-d">▲ +2 هذا الشهر</div>
+          </div>
+          <div class="s-kpi">
+            <span class="k-ic"><i class="bi bi-person-check-fill"></i></span>
+            <div class="k-n">21</div><div class="k-l">سائق نشط</div><div class="k-d">▲95% جاهزية</div>
+          </div>
+          <div class="s-kpi">
+            <span class="k-ic"><i class="bi bi-card-image"></i></span>
+            <div class="k-n">7</div><div class="k-l">رخص منتهية</div><div class="k-d" style="color:var(--p-bad)">▼ يتطلب إجراء</div>
+          </div>
+          <div class="s-kpi">
+            <span class="k-ic"><i class="bi bi-hourglass-split"></i></span>
+            <div class="k-n">3</div><div class="k-l">تنتهي خلال30 يوم</div><div class="k-d" style="color:var(--p-warn)">■ متابعة قريباً</div>
+          </div>
+        </div>
+
+        <div class="s-actions">
+          <button class="s-btn s-btn-p"><i class="bi bi-search"></i> بحث</button>
+          <button class="s-btn s-btn-g"><i class="bi bi-funnel"></i> تصفية</button>
+          <button class="s-btn s-btn-d"><i class="bi bi-trash3"></i> حذف المحدد</button>
+          <span class="s-chip-s" style="display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:6px">
+            <span class="s-chip s-chip-ok">نشط</span>
+            <span class="s-chip s-chip-warn">بانتظار الاعتماد</span>
+            <span class="s-chip s-chip-off">متوقف</span>
+            <span class="s-chip s-chip-bad">مرفوض</span>
+          </span>
+        </div>
+
+        <div class="s-row">
+          <div class="s-card">
+            <div class="s-ct"><b>سجل السائقين</b><span class="s-sub">عرض4 من أصل22</span></div>
+            <table class="s-table">
+              <thead><tr><th>#</th><th>السائق</th><th>الهاتف</th><th>مقر الخدمة</th><th>الحالة</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td><div class="t-name"><span class="t-ava">أس</span><div><b>أنس سائق</b><small>DRV-005</small></div></div></td>
+                  <td class="t-num">+218 92 5678901</td>
+                  <td><span class="s-chip s-chip-ok" style="padding:3px 9px">طرابلس</span></td>
+                  <td><span class="s-chip s-chip-ok">نشط</span></td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td><div class="t-name"><span class="t-ava">إخ</span><div><b>إبراهيم خالد</b><small>DRV-004</small></div></div></td>
+                  <td class="t-num">+218 92 4567890</td>
+                  <td style="color:var(--p-t3)">—</td>
+                  <td><span class="s-chip s-chip-ok">نشط</span></td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td><div class="t-name"><span class="t-ava">حع</span><div><b>حسن علي</b><small>DRV-002</small></div></div></td>
+                  <td class="t-num">+218 92 2345678</td>
+                  <td style="color:var(--p-t3)">—</td>
+                  <td><span class="s-chip s-chip-off">متوقف</span></td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td><div class="t-name"><span class="t-ava">مب</span><div><b>منصور بوكر</b><small>900</small></div></div></td>
+                  <td class="t-num">0925304014</td>
+                  <td style="color:var(--p-t3)">—</td>
+                  <td><span class="s-chip s-chip-warn">بانتظار الاعتماد</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="s-card">
+            <div class="s-ct"><b>بحث وتصفية</b><span class="s-sub">نماذج إدخال</span></div>
+            <div class="s-form">
+              <label>اسم السائق<input type="text" placeholder="اكتب الاسم أو الرقم..."></label>
+              <label>الحالة
+                <select><option>الكل</option><option>نشط</option><option>متوقف</option></select>
+              </label>
+              <div class="s-btns">
+                <button class="s-btn s-btn-p">تطبيق</button>
+                <button class="s-btn s-btn-g">إعادة ضبط</button>
+              </div>
+            </div>
+            <div class="s-mini">
+              <span class="s-chip s-chip-ok">رخص سارية94 يوم</span>
+              <span class="s-chip s-chip-warn">تنتهي خلال2 يوم</span>
+              <span class="s-chip s-chip-bad">منتهية منذ21 يوم</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ============ الخيار1 ============ -->
+<section class="opt" id="n1">
+  <div class="opt-head">
+    <span class="opt-num">١</span>
+    <div>
+      <h2>نيون داكن — Nebula Neon</h2>
+      <div class="opt-en">Dark Sci-Fi · Glass + Neon Glow</div>
+      <div class="opt-desc">فضاء داكن نيلي مع شبكة خطوط خفيفة وتوهّجَي سماوي/بنفسجي، بطاقات زجاجية داكنة بحواف مضيئة (Glow)، أرقام متوهّجة، وشريط جانبي نابض بالحياة — الطابع «سكاي-فاي» الكامل.</div>
+    </div>
+  </div>
+  <div class="pv" id="pv-neon"></div>
+  <div class="opt-foot"><span>الخيار <b>١</b> — «نيون داكن»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار1</kbd></span></div>
+</section>
+
+<!-- ============ الخيار2 ============ -->
+<section class="opt" id="n2">
+  <div class="opt-head">
+    <span class="opt-num">٢</span>
+    <div>
+      <h2>زجاجي فاتح — Aurora Glass</h2>
+      <div class="opt-en">Light Glassmorphism · Aurora Gradients</div>
+      <div class="opt-desc">خلفية فاتحة بتدرجات شفق قطبي ملوّنة (بنفسجي/سماوي/وردي) خلف ألواح زجاجية ضبابية (Blur16px)، حواف بيضاء ناعمة وظلال عميقة — أسلوب SaaS الاحترافي الفاتح2026 مع إبقاء الجداول شبه معتمة لوضوح الأرقام.</div>
+    </div>
+  </div>
+  <div class="pv" id="pv-glass"></div>
+  <div class="opt-foot"><span>الخيار <b>٢</b> — «زجاجي فاتح»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار2</kbd></span></div>
+</section>
+
+<!-- ============ الخيار3 ============ -->
+<section class="opt" id="n3">
+  <div class="opt-head">
+    <span class="opt-num">٣</span>
+    <div>
+      <h2>هندري / HUD — Terminal Grid</h2>
+      <div class="opt-en">HUD · Dot-Grid · Sharp Corners</div>
+      <div class="opt-desc">خلفية فحمية بنقط شبكية، بطاقات بزوايا حادة مع علامات زوايا (Corner Ticks) بلون النعناعي السماوي، أرقام digitale بتباعد هندسي، وحواف رفيعة مضيئة — الطابع الهندسي المستوحى من لوحات التحكم (HUD).</div>
+    </div>
+  </div>
+  <div class="pv" id="pv-hud"></div>
+  <div class="opt-foot"><span>الخيار <b>٣</b> — «هندري / HUD»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار3</kbd></span></div>
+</section>
+
+<footer class="lab-foot">
+  المعرض تجريبي ولا يؤثر على واجهات المنظومة الحالية — بعد اختيارك يُنفَّذ التصميم كثيم خامس قابل للتبديل من قائمة الثيمات.
+</footer>
+
+<script>
+(function () {
+  var tpl = document.getElementById('demoTpl');
+  ['pv-neon', 'pv-glass', 'pv-hud'].forEach(function (id) {
+    document.getElementById(id).appendChild(tpl.content.cloneNode(true));
+  });
+})();
+</script>
+</body>
+</html>
