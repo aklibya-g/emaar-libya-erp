@@ -1277,6 +1277,7 @@ def attendance_report_pdf():
         absent_count = 0
         order_count = 0
         leave_count = 0
+        out_count = 0
         for i, d in enumerate(period_dates, 1):
             rec = emp_records.get(p.id, {}).get(d)
             if rec:
@@ -1290,12 +1291,13 @@ def attendance_report_pdf():
             elif s in ["leave", "annual_leave", "sick_leave", "emergency_leave",
                        "special_leave", "maternity_leave", "unpaid_leave",
                        "hajj_leave", "marriage_leave", "bereavement_leave"]: leave_count += 1
+            elif s == "outside": out_count += 1
         emp_name = p.full_name_ar or ""
         emp_num = p.driver_number if person_type == "drivers" else p.employee_number
         report_data.append({
             "name": emp_name, "number": emp_num or "",
             "days": days, "present": present_count, "absent": absent_count,
-            "order": order_count, "leave": leave_count,
+            "order": order_count, "leave": leave_count, "out": out_count,
         })
     type_label = "السائقين" if person_type == "drivers" else "الموظفين"
 
@@ -1345,6 +1347,7 @@ def attendance_report_pdf():
     purple = colors.HexColor("#7c3aed")
     blue_s = colors.HexColor("#2563eb")
     amber = colors.HexColor("#d97706")
+    amber_d = colors.HexColor("#b45309")
     slate = colors.HexColor("#64748b")
     bg_alt = colors.HexColor("#f1f5f9")
     line_c = colors.HexColor("#e2e8f0")
@@ -1355,6 +1358,7 @@ def attendance_report_pdf():
     tint_a = colors.HexColor("#fef2f2")
     tint_o = colors.HexColor("#f5f3ff")
     tint_l = colors.HexColor("#eff6ff")
+    tint_d = colors.HexColor("#fffbeb")
     wd_initial = {0: "ن", 1: "ث", 2: "ر", 3: "خ", 4: "ج", 5: "س", 6: "ح"}
 
     sc = {
@@ -1389,27 +1393,27 @@ def attendance_report_pdf():
 
     def draw_top_bar(y):
         c.setFillColor(bar_bg)
-        c.rect(0, page_h - 15*mm, page_w, 13*mm, fill=1, stroke=0)
+        c.rect(0, page_h - 12*mm, page_w, 10*mm, fill=1, stroke=0)
         c.setFillColor(navy)
-        c.setFont("ArBd", 18)
-        c.drawCentredString(page_w/2, page_h - 7.5*mm, ar("شركة اعمار ليبيا لنقل الركاب"))
-        c.setFont("Ar", 9)
+        c.setFont("ArBd", 14)
+        c.drawCentredString(page_w/2, page_h - 6.8*mm, ar("شركة اعمار ليبيا لنقل الركاب"))
+        c.setFont("Ar", 7.5)
         c.setFillColor(slate)
-        c.drawCentredString(page_w/2, page_h - 12.5*mm, ar("شركة اعمار ليبيا القابضة"))
+        c.drawCentredString(page_w/2, page_h - 10.2*mm, ar("شركة اعمار ليبيا القابضة"))
         c.setFillColor(colors.HexColor("#3b82f6"))
-        c.rect(0, page_h - 16*mm, page_w, 1*mm, fill=1, stroke=0)
-        return page_h - 28 * mm
+        c.rect(0, page_h - 12.7*mm, page_w, 0.7*mm, fill=1, stroke=0)
+        return page_h - 20 * mm
 
     def draw_title(y, cont=False):
         title = f"كشف الحضور والانصراف — {type_label} — {months_ar[month-1]} {year}"
         if cont:
             title += " (استمرار)"
         c.setFillColor(hdr_bg)
-        c.roundRect(margin, y - 4*mm, page_w - margin*2, 10*mm, 3, fill=1, stroke=0)
+        c.roundRect(margin, y - 3*mm, page_w - margin*2, 9*mm, 3, fill=1, stroke=0)
         c.setFillColor(navy)
-        c.setFont("ArBd", 12)
+        c.setFont("ArBd", 11)
         c.drawCentredString(page_w/2, y - 0.5*mm, ar(title))
-        return y - 14 * mm
+        return y - 12 * mm
 
     def draw_cols(y):
         x = page_w - margin - fixed_w
@@ -1438,12 +1442,13 @@ def attendance_report_pdf():
 
         sx = page_w - margin - fixed_w - total_days * col_w - stats_w
         sw = stats_w / 4
-        labels = [("الحضور", green), ("الغياب", red), ("أوامر", purple), ("إجازات", blue_s)]
+        # أعمدة مطابقة لجدول الطباعة: غ | أ | ج | عدد الايام (من اليمين لليسار)
+        labels = [("غ", red), ("أ", purple), ("ج", blue_s), ("عدد الايام", amber)]
         for i, (lbl, clr) in enumerate(reversed(labels)):
             c.setFillColor(clr)
             c.rect(sx + i*sw, y - hdr_h, sw, hdr_h, fill=1, stroke=0)
             c.setFillColor(white)
-            c.setFont("ArBd", 6.5)
+            c.setFont("ArBd", 4.5 if len(lbl) > 3 else 6.5)
             c.drawCentredString(sx + i*sw + sw/2, y - hdr_h + hdr_h/2 - 1.2*mm, ar(lbl))
 
         c.setStrokeColor(edge_c)
@@ -1456,7 +1461,7 @@ def attendance_report_pdf():
         c.line(margin, y - hdr_h, page_w - margin, y - hdr_h)
         return y - hdr_h
 
-    y = page_h - 8 * mm
+    y = page_h - 4 * mm
     y = draw_top_bar(y)
     y = draw_title(y)
     c.setStrokeColor(green)
@@ -1470,7 +1475,7 @@ def attendance_report_pdf():
     total_pages = 1
     yy = y_first
     for _ in range(len(report_data)):
-        if yy < 28 * mm:
+        if yy < 20 * mm:
             total_pages += 1
             yy = y_first
         yy -= row_h
@@ -1484,10 +1489,10 @@ def attendance_report_pdf():
     draw_footer()
 
     for idx, row in enumerate(report_data):
-        if y < 28 * mm:
+        if y < 20 * mm:
             c.showPage()
             page_no += 1
-            y = page_h - 8 * mm
+            y = page_h - 4 * mm
             y = draw_top_bar(y)
             y = draw_title(y, True)
             c.setStrokeColor(green)
@@ -1504,7 +1509,7 @@ def attendance_report_pdf():
             c.setFillColor(bg_alt)
             c.rect(margin, y - row_h, fixed_w + total_days*col_w + stats_w, row_h, fill=1, stroke=0)
 
-        for j, tint in enumerate([tint_l, tint_o, tint_a, tint_p]):
+        for j, tint in enumerate([tint_d, tint_l, tint_o, tint_a]):
             c.setFillColor(tint)
             c.rect(margin + j * sw, y - row_h, sw, row_h, fill=1, stroke=0)
 
@@ -1532,7 +1537,8 @@ def attendance_report_pdf():
             cy = y - row_h + (row_h - 4 * mm) / 2
             draw_chip(cx, cy, _get_status_short(st), clr)
 
-        for i, (val, clr) in enumerate([(row["present"], green), (row["absent"], red), (row["order"], purple), (row["leave"], blue_s)]):
+        days_val = max(total_days - row["absent"] - row.get("out", 0), 0)
+        for i, (val, clr) in enumerate([(row["absent"], red), (row["order"], purple), (row["leave"], blue_s), (days_val, amber_d)]):
             c.setFillColor(clr)
             c.setFont("Helvetica-Bold", 7.5)
             c.drawCentredString(sx + (3 - i)*sw + sw/2, y - row_h + 2.2*mm, str(val))
@@ -1548,11 +1554,36 @@ def attendance_report_pdf():
             c.line(bx, y, bx, y - row_h)
         y -= row_h
 
-    # كتلة الختام (إجماليات + مفتاح + توقيعات) — صفحة جديدة إن لم يتسع الحجم
+    # صف الإجماليات: كل رقم تحت عموده (غ | أ | ج | عدد الايام) — مطابق لتذييل جدول الطباعة
+    if report_data:
+        sw = stats_w / 4
+        sx = page_w - margin - fixed_w - total_days * col_w - stats_w
+        total_p = sum(r["present"] for r in report_data)
+        total_a = sum(r["absent"] for r in report_data)
+        total_o = sum(r["order"] for r in report_data)
+        total_l = sum(r["leave"] for r in report_data)
+        c.setFillColor(colors.HexColor("#e2e8f0"))
+        c.rect(margin, y - row_h, fixed_w + total_days * col_w + stats_w, row_h, fill=1, stroke=0)
+        c.setStrokeColor(edge_c)
+        c.setLineWidth(0.5)
+        c.line(margin, y, page_w - margin, y)
+        c.line(margin, y - row_h, page_w - margin, y - row_h)
+        c.setFillColor(navy)
+        c.setFont("ArBd", 6.5)
+        c.drawRightString(page_w - margin - 2 * mm, y - row_h + 2.1 * mm, ar("الاجمالي الكلي"))
+        for i, (val, clr) in enumerate([(total_a, red), (total_o, purple), (total_l, blue_s), (total_p, amber_d)]):
+            c.setFillColor(clr)
+            c.setFont("Helvetica-Bold", 7.5)
+            c.drawCentredString(sx + (3 - i) * sw + sw / 2, y - row_h + 2.2 * mm, str(val))
+        for bx in (margin, sx + stats_w, page_w - margin, page_w - margin - fixed_w + num_w):
+            c.line(bx, y, bx, y - row_h)
+        y -= row_h
+
+    # كتلة الختام (بيانات + مفتاح + توقيعات) — صفحة جديدة إن لم يتسع الحجم
     if y < 56 * mm:
         c.showPage()
         page_no += 1
-        y = page_h - 8 * mm
+        y = page_h - 4 * mm
         y = draw_top_bar(y)
         y = draw_title(y, True)
         c.setStrokeColor(green)
@@ -1567,27 +1598,6 @@ def attendance_report_pdf():
     c.line(margin, y, page_w - margin, y)
     y -= 5 * mm
 
-    c.setFillColor(hdr_bg)
-    c.roundRect(margin, y - 3*mm, page_w - margin*2, 8*mm, 2, fill=1, stroke=0)
-    c.setFillColor(navy)
-    c.setFont("ArBd", 8)
-    c.drawRightString(page_w - margin - 3*mm, y, ar("الاجمالي الكلي:"))
-    total_p = sum(r["present"] for r in report_data)
-    total_a = sum(r["absent"] for r in report_data)
-    total_o = sum(r["order"] for r in report_data)
-    total_l = sum(r["leave"] for r in report_data)
-    sx = page_w - margin - fixed_w - total_days * col_w - stats_w
-    sw = stats_w / 4
-    c.setStrokeColor(edge_c)
-    c.setLineWidth(0.4)
-    for bx in (margin, sx + stats_w, page_w - margin):
-        c.line(bx, y - 3*mm, bx, y + 5*mm)
-    for i, (val, clr) in enumerate([(total_p, green), (total_a, red), (total_o, purple), (total_l, blue_s)]):
-        c.setFillColor(clr)
-        c.setFont("Helvetica-Bold", 9)
-        c.drawCentredString(sx + (3 - i)*sw + sw/2, y, str(val))
-
-    y -= 8 * mm
     c.setFillColor(slate)
     c.setFont("Ar", 7)
     period_txt = f"{period_dates[0].strftime('%Y-%m-%d')} الى {period_dates[-1].strftime('%Y-%m-%d')}"
