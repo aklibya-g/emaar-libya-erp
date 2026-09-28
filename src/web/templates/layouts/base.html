@@ -306,6 +306,10 @@
                 <span class="theme-dot dark"></span>
                 <span>داكن</span>
               </button>
+              <button class="theme-option" data-theme="exec">
+                <span class="theme-dot exec"></span>
+                <span>نُخَلَّف</span>
+              </button>
             </div>
           </div>
           </div>
@@ -405,7 +409,7 @@
 
     // Theme Switcher
     (function() {
-      const allowedThemes = ['light', 'sky', 'pistachio', 'dark'];
+      const allowedThemes = ['light', 'sky', 'pistachio', 'dark', 'exec'];
       let savedTheme = localStorage.getItem('emaar-theme') || 'sky';
       if (allowedThemes.indexOf(savedTheme) === -1) { savedTheme = 'sky'; localStorage.setItem('emaar-theme', 'sky'); }
       document.documentElement.setAttribute('data-theme', savedTheme);
