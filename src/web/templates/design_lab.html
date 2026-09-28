@@ -3,31 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>معرض التصاميم المستقبلية | منظومة إعمار الذكية للنقل</title>
+<title>مختبر التصميم | منظومة إعمار الذكية للنقل</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <style>
 /* ================== واجهة المعرض (محايدة) ================== */
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: "IBM Plex Sans Arabic", "Inter", sans-serif; background:#0b0d12; color:#dfe4ee; min-height:100vh; padding:34px 26px 60px; }
+body { font-family: "IBM Plex Sans Arabic", "Inter", sans-serif; background:#0e1013; color:#dfe4ee; min-height:100vh; padding:34px 26px 60px; }
 .lab-head { max-width:1360px; margin:0 auto 30px; text-align:center; }
-.lab-head .lab-tag { display:inline-flex; align-items:center; gap:8px; padding:7px 16px; border-radius:999px; border:1px solid rgba(120,160,255,.35); background:rgba(90,120,255,.10); color:#9db7ff; font-size:12.5px; font-weight:700; letter-spacing:.4px; margin-bottom:14px; }
-.lab-head h1 { font-size:30px; font-weight:800; letter-spacing:-.5px; background:linear-gradient(120deg,#7dd3fc,#a78bfa 55%,#f0abfc); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.lab-head p { margin-top:10px; font-size:14px; color:#98a2b8; line-height:1.8; max-width:900px; margin-inline:auto; }
+.lab-head .lab-tag { display:inline-flex; align-items:center; gap:8px; padding:7px 16px; border-radius:999px; border:1px solid rgba(140,165,220,.30); background:rgba(120,150,210,.10); color:#a8bde6; font-size:12.5px; font-weight:700; letter-spacing:.4px; margin-bottom:14px; }
+.lab-head h1 { font-size:30px; font-weight:800; letter-spacing:-.5px; background:linear-gradient(120deg,#a9c0e8,#c3b7e6 55%,#e2c9d6); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.lab-head p { margin-top:10px; font-size:14px; color:#98a2b8; line-height:1.8; max-width:940px; margin-inline:auto; }
 .lab-head p b { color:#cbd5f5; }
 .opt { max-width:1360px; margin:0 auto 46px; }
 .opt-head { display:flex; align-items:center; gap:16px; margin-bottom:16px; }
 .opt-num { width:52px; height:52px; flex:0 0 52px; display:flex; align-items:center; justify-content:center; border-radius:15px; font-size:22px; font-weight:800; color:#fff; }
 .opt-head h2 { font-size:21px; font-weight:800; color:#f0f3fb; }
 .opt-head .opt-en { font-size:12.5px; color:#7c88a5; font-weight:600; letter-spacing:1.4px; text-transform:uppercase; margin-top:3px; }
-.opt-head .opt-desc { font-size:13.5px; color:#9aa5bd; margin-top:5px; line-height:1.7; max-width:960px; }
+.opt-head .opt-desc { font-size:13.5px; color:#9aa5bd; margin-top:5px; line-height:1.7; max-width:1000px; }
 .opt-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:13px 18px; border:1px dashed rgba(140,160,200,.35); border-radius:14px; background:rgba(255,255,255,.03); font-size:13.5px; color:#aab4cc; }
 .opt-foot b { color:#fff; }
 .opt-foot .hint { font-size:12.5px; color:#7c88a5; }
-.h1-num::after { content:attr(data-n); }
-#n1 .opt-num { background:linear-gradient(135deg,#22d3ee,#a855f7); box-shadow:0 6px 22px rgba(34,211,238,.35); }
-#n2 .opt-num { background:linear-gradient(135deg,#6366f1,#06b6d4); box-shadow:0 6px 22px rgba(99,102,241,.4); }
-#n3 .opt-num { background:linear-gradient(135deg,#2dd4bf,#4ade80); box-shadow:0 6px 22px rgba(45,212,191,.35); }
+#n1 .opt-num { background:linear-gradient(135deg,#12365f,#b8934a); box-shadow:0 6px 18px rgba(18,54,95,.35); }
+#n2 .opt-num { background:linear-gradient(135deg,#16181d,#2563eb); box-shadow:0 6px 18px rgba(37,99,235,.30); }
+#n3 .opt-num { background:linear-gradient(135deg,#2a2521,#d99a4e); box-shadow:0 6px 18px rgba(217,154,78,.28); }
+#n4 .opt-num { background:linear-gradient(135deg,#5f66b0,#7fb3d5); box-shadow:0 6px 18px rgba(95,102,176,.30); }
 .lab-foot { max-width:1360px; margin:10px auto 0; text-align:center; font-size:13px; color:#6d7791; }
 kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); border-radius:7px; padding:2px 10px; font-size:12.5px; color:#dbe4ff; }
 
@@ -37,7 +37,7 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
 .win * { font-family:inherit; }
 
 /* --- الشريط الجانبي --- */
-.s-side { width:212px; flex:0 0 212px; background:var(--p-side); border-left:1px solid var(--p-border2); padding:16px 13px; display:flex; flex-direction:column; gap:16px; position:relative; z-index:2; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.s-side { width:212px; flex:0 0 212px; background:var(--p-side); border-left:1px solid var(--p-border2); padding:16px 13px; display:flex; flex-direction:column; gap:16px; position:relative; z-index:2; }
 .s-logo { display:flex; align-items:center; gap:10px; padding:6px 6px 12px; border-bottom:1px solid var(--p-border2); }
 .s-logo-ic { width:38px; height:38px; flex:0 0 38px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:var(--p-grad); color:#fff; font-size:18px; box-shadow:var(--p-glow); }
 .s-logo b { display:block; font-size:13.5px; color:var(--p-t1); font-weight:800; }
@@ -57,7 +57,7 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
 
 /* --- المحتوى --- */
 .s-main { flex:1; min-width:0; display:flex; flex-direction:column; position:relative; z-index:1; }
-.s-topbar { height:56px; flex:0 0 56px; display:flex; align-items:center; gap:12px; padding:0 18px; background:var(--p-top); border-bottom:1px solid var(--p-border2); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); position:relative; z-index:3; }
+.s-topbar { height:56px; flex:0 0 56px; display:flex; align-items:center; gap:12px; padding:0 18px; background:var(--p-top); border-bottom:1px solid var(--p-border2); position:relative; z-index:3; }
 .s-search { flex:1; max-width:340px; display:flex; align-items:center; gap:9px; padding:9px 14px; border-radius:999px; background:var(--p-input); border:1px solid var(--p-border2); color:var(--p-t3); font-size:12.5px; }
 .s-search i { color:var(--p-acc); font-size:13px; }
 .s-topbar .s-sp { flex:1; }
@@ -86,19 +86,19 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
 
 /* --- بطاقات المؤشرات --- */
 .s-kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:13px; }
-.s-kpi { position:relative; padding:15px 16px; border-radius:var(--p-rcard); background:var(--p-card); border:1px solid var(--p-border2); box-shadow:var(--p-ksh, none); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); overflow:hidden; }
+.s-kpi { position:relative; padding:15px 16px; border-radius:var(--p-rcard); background:var(--p-card); border:1px solid var(--p-border2); box-shadow:var(--p-ksh, none); overflow:hidden; }
 .s-kpi .k-ic { position:absolute; top:14px; left:14px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:11px; font-size:16px; color:#fff; }
 .s-kpi .k-n { font-size:26px; font-weight:800; color:var(--p-t1); font-variant-numeric:tabular-nums; line-height:1.1; letter-spacing:-.5px; }
 .s-kpi .k-l { font-size:11.5px; color:var(--p-t3); margin-top:5px; font-weight:600; }
 .s-kpi .k-d { font-size:10.5px; font-weight:700; margin-top:7px; color:var(--p-ok); }
 .s-kpi:nth-child(1) .k-ic { background:var(--p-grad); box-shadow:var(--p-glow); }
-.s-kpi:nth-child(2) .k-ic { background:linear-gradient(135deg,#34d399,#059669); }
-.s-kpi:nth-child(3) .k-ic { background:linear-gradient(135deg,#f87171,#dc2626); }
-.s-kpi:nth-child(4) .k-ic { background:linear-gradient(135deg,#fbbf24,#d97706); }
+.s-kpi:nth-child(2) .k-ic { background:#3d8f6c; }
+.s-kpi:nth-child(3) .k-ic { background:#bb5a4e; }
+.s-kpi:nth-child(4) .k-ic { background:#c08a3e; }
 
 /* --- الصفحات السفلية --- */
 .s-row { display:grid; grid-template-columns:1.75fr 1fr; gap:13px; align-items:start; }
-.s-card { position:relative; padding:15px 16px; border-radius:var(--p-rcard); background:var(--p-card2); border:1px solid var(--p-border2); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:var(--p-csh, none); }
+.s-card { position:relative; padding:15px 16px; border-radius:var(--p-rcard); background:var(--p-card2); border:1px solid var(--p-border2); box-shadow:var(--p-csh, none); }
 .s-ct { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
 .s-ct b { font-size:13.8px; color:var(--p-t1); font-weight:800; }
 .s-ct .s-sub { font-size:11px; color:var(--p-t3); font-weight:600; }
@@ -123,95 +123,107 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
 .s-form .s-btns .s-btn { flex:1; justify-content:center; }
 .s-mini { display:flex; flex-wrap:wrap; gap:7px; padding-top:12px; border-top:1px dashed var(--p-border2); margin-top:2px; }
 
-/* ================== الخيار1: نيون داكن ================== */
-#pv-neon {
-  --p-bg:
-    repeating-linear-gradient(0deg, rgba(56,189,248,.045) 0 1px, transparent 1px 36px),
-    repeating-linear-gradient(90deg, rgba(56,189,248,.045) 0 1px, transparent 1px 36px),
-    radial-gradient(760px 420px at 88% -6%, rgba(34,211,238,.20), transparent 62%),
-    radial-gradient(700px 460px at 6% 108%, rgba(168,85,247,.22), transparent 60%),
-    #05070f;
-  --p-side: rgba(7,10,22,.78); --p-top: rgba(7,10,22,.66); --p-card: rgba(12,17,32,.66); --p-card2: rgba(10,14,27,.80);
-  --p-input: rgba(15,22,42,.85); --p-hov: rgba(34,211,238,.08); --p-onbg: rgba(34,211,238,.13); --p-onbd: rgba(34,211,238,.40);
-  --p-onsh: inset -3px 0 0 #22d3ee, 0 0 18px rgba(34,211,238,.18);
-  --p-border: rgba(34,211,238,.40); --p-border2: rgba(34,211,238,.17);
-  --p-thbg: rgba(34,211,238,.07); --p-zebra: rgba(34,211,238,.045);
-  --p-t1: #eaf6ff; --p-t2: #a9bad4; --p-t3: #6d7f9e;
-  --p-acc: #22d3ee; --p-acc2: #a855f7;
-  --p-ok: #34d399; --p-warn: #fbbf24; --p-bad: #f87171;
-  --p-grad: linear-gradient(135deg, #22d3ee 0%, #a855f7 100%);
-  --p-glow: 0 0 22px rgba(34,211,238,.30);
-  --p-ksh: 0 0 26px rgba(34,211,238,.10); --p-csh: 0 0 30px rgba(168,85,247,.10);
-  --p-rcard: 16px; --p-rnav: 11px; --p-rbtn: 12px; --p-rinp: 11px;
+/* ================== الخيار ١: نُخَلَّف / تنفيذي عاجي ================== */
+#pv-exec {
+  --p-bg: linear-gradient(180deg,#f8f5ef 0%,#f2eee6 100%);
+  --p-side: #fbf9f4; --p-top: rgba(251,249,244,.94); --p-card: #ffffff; --p-card2: #ffffff;
+  --p-input: #ffffff; --p-hov: rgba(18,54,95,.06); --p-onbg: rgba(18,54,95,.09); --p-onbd: rgba(18,54,95,.24);
+  --p-onsh: inset -3px 0 0 #12365f;
+  --p-border: rgba(184,147,74,.55); --p-border2: rgba(18,54,95,.13);
+  --p-thbg: rgba(18,54,95,.05); --p-zebra: rgba(18,54,95,.035);
+  --p-t1: #14243d; --p-t2: #46566f; --p-t3: #8a93a5;
+  --p-acc: #12365f; --p-acc2: #b8934a;
+  --p-ok: #2f7a58; --p-warn: #b07d18; --p-bad: #a8402f;
+  --p-grad: linear-gradient(135deg,#12365f 0%,#1c4f86 100%);
+  --p-glow: 0 2px 8px rgba(18,54,95,.22);
+  --p-ksh: 0 6px 18px rgba(18,54,95,.07); --p-csh: 0 6px 18px rgba(18,54,95,.06);
+  --p-rcard: 12px; --p-rnav: 10px; --p-rbtn: 10px; --p-rinp: 9px;
 }
-#pv-neon .s-kpi .k-n { text-shadow:0 0 22px rgba(34,211,238,.45); }
-#pv-neon .s-table th { color:#8fd7ea; }
-#pv-neon .s-card { border-color:rgba(168,85,247,.22); }
-#pv-neon .s-search { box-shadow:inset 0 0 0 1px rgba(34,211,238,.10); }
+#pv-exec .s-kpi .k-ic { box-shadow:none; }
+#pv-exec .s-kpi:nth-child(1) .k-ic { background:#12365f; }
+#pv-exec .s-kpi:nth-child(2) .k-ic { background:#2f7a58; }
+#pv-exec .s-kpi:nth-child(3) .k-ic { background:#a8402f; }
+#pv-exec .s-kpi:nth-child(4) .k-ic { background:#b8934a; }
+#pv-exec .s-search i { color:#b8934a; }
+#pv-exec .s-pill { color:#8a6a2f; border-color:rgba(184,147,74,.55); background:rgba(184,147,74,.14); }
+#pv-exec .s-nav a.on { font-weight:700; }
+#pv-exec .s-table th { color:#5a6577; }
 
-/* ================== الخيار2: زجاجي فاتح ================== */
-#pv-glass {
-  --p-bg:
-    radial-gradient(640px 420px at 90% -10%, rgba(139,92,246,.45), transparent 62%),
-    radial-gradient(620px 460px at 4% 108%, rgba(34,211,238,.42), transparent 60%),
-    radial-gradient(460px 340px at -8% 8%, rgba(244,114,182,.30), transparent 62%),
-    radial-gradient(420px 320px at 70% 115%, rgba(251,191,36,.24), transparent 60%),
-    linear-gradient(165deg, #eef1fb 0%, #e4e9fa 100%);
-  --p-side: rgba(255,255,255,.52); --p-top: rgba(255,255,255,.47); --p-card: rgba(255,255,255,.58); --p-card2: rgba(255,255,255,.93);
-  --p-input: rgba(255,255,255,.78); --p-hov: rgba(99,102,241,.08); --p-onbg: rgba(99,102,241,.12); --p-onbd: rgba(99,102,241,.30);
-  --p-onsh: inset -3px 0 0 #6366f1;
-  --p-border: rgba(255,255,255,.90); --p-border2: rgba(99,102,241,.16);
-  --p-thbg: rgba(99,102,241,.07); --p-zebra: rgba(99,102,241,.05);
-  --p-t1: #171b33; --p-t2: #434a72; --p-t3: #7a80a6;
-  --p-acc: #6366f1; --p-acc2: #06b6d4;
-  --p-ok: #059669; --p-warn: #d97706; --p-bad: #dc2626;
-  --p-grad: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
-  --p-glow: 0 8px 22px rgba(99,102,241,.35);
-  --p-ksh: 0 10px 30px rgba(76,84,140,.16); --p-csh: 0 10px 30px rgba(76,84,140,.14);
-  --p-rcard: 18px; --p-rnav: 12px; --p-rbtn: 12px; --p-rinp: 12px;
-}
-#pv-glass .s-side, #pv-glass .s-topbar, #pv-glass .s-kpi, #pv-glass .s-card, #pv-glass .s-search, #pv-glass .s-ic, #pv-glass .s-user {
-  backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
-}
-@supports not (backdrop-filter: blur(1px)) {
-  #pv-glass .s-side, #pv-glass .s-topbar, #pv-glass .s-kpi, #pv-glass .s-card { background:rgba(255,255,255,.92); }
-}
-#pv-glass .s-kpi .k-n { letter-spacing:-.8px; }
-
-/* ================== الخيار3: هندري / HUD ================== */
-#pv-hud {
-  --p-bg:
-    radial-gradient(rgba(45,212,191,.13) 1px, transparent 1.4px) 0 0 / 26px 26px,
-    linear-gradient(180deg, #070a0e 0%, #0a1016 100%);
-  --p-side: rgba(7,11,15,.94); --p-top: rgba(7,11,15,.82); --p-card: rgba(11,17,23,.94); --p-card2: rgba(9,14,19,.97);
-  --p-input: rgba(13,20,27,.92); --p-hov: rgba(45,212,191,.08); --p-onbg: rgba(45,212,191,.10); --p-onbd: rgba(45,212,191,.45);
-  --p-onsh: inset -3px 0 0 #2dd4bf;
-  --p-border: rgba(45,212,191,.45); --p-border2: rgba(45,212,191,.18);
-  --p-thbg: rgba(45,212,191,.07); --p-zebra: rgba(45,212,191,.045);
-  --p-t1: #dbf1ee; --p-t2: #93acac; --p-t3: #5f7a7d;
-  --p-acc: #2dd4bf; --p-acc2: #4ade80;
-  --p-ok: #4ade80; --p-warn: #facc15; --p-bad: #f87171;
-  --p-grad: linear-gradient(135deg, #2dd4bf 0%, #4ade80 100%);
-  --p-glow: 0 0 16px rgba(45,212,191,.30);
+/* ================== الخيار ٢: رفيع نظيف / Clean Line ================== */
+#pv-line {
+  --p-bg: #ffffff;
+  --p-side: #fafafa; --p-top: #ffffff; --p-card: #ffffff; --p-card2: #ffffff;
+  --p-input: #ffffff; --p-hov: #f2f4f7; --p-onbg: #edf3ff; --p-onbd: #d7e3ff;
+  --p-onsh: inset -3px 0 0 #2563eb;
+  --p-border: #2563eb; --p-border2: #e7e9ed;
+  --p-thbg: #f7f8fa; --p-zebra: #fafbfc;
+  --p-t1: #101214; --p-t2: #4a4f57; --p-t3: #9aa0a8;
+  --p-acc: #2563eb; --p-acc2: #2563eb;
+  --p-ok: #17803d; --p-warn: #a05a00; --p-bad: #c02626;
+  --p-grad: #16181d;
+  --p-glow: none;
   --p-ksh: none; --p-csh: none;
-  --p-rcard: 3px; --p-rnav: 3px; --p-rbtn: 3px; --p-rinp: 3px;
+  --p-rcard: 10px; --p-rnav: 8px; --p-rbtn: 8px; --p-rinp: 8px;
 }
-#pv-hud .s-card, #pv-hud .s-kpi { border-radius:0; }
-#pv-hud .s-card::before, #pv-hud .s-card::after,
-#pv-hud .s-kpi::before, #pv-hud .s-kpi::after { content:""; position:absolute; width:11px; height:11px; border:2px solid var(--p-acc); pointer-events:none; }
-#pv-hud .s-card::before, #pv-hud .s-kpi::before { top:-1px; left:-1px; border-right:0; border-bottom:0; }
-#pv-hud .s-card::after, #pv-hud .s-kpi::after { bottom:-1px; right:-1px; border-left:0; border-top:0; }
-#pv-hud .s-kpi .k-n { font-family:"Inter", monospace; letter-spacing:1px; text-shadow:0 0 16px rgba(45,212,191,.4); }
-#pv-hud .s-kpi .k-l, #pv-hud .s-nav .s-lbl, #pv-hud .s-table th { letter-spacing:1.3px; }
-#pv-hud .s-chip { border-radius:3px; }
-#pv-hud .s-chip::before { border-radius:1px; }
-#pv-hud .s-logo-ic, #pv-hud .s-ava, #pv-hud .s-table .t-ava, #pv-hud .s-kpi .k-ic { border-radius:3px; }
-#pv-hud .s-search { border-radius:3px; }
-#pv-hud .s-pill { border-radius:3px; }
-#pv-hud .s-table .t-num { font-family:"Inter", monospace; }
-#pv-hud .s-nav a.on { position:relative; }
-#pv-hud .s-nav a.on::after { content:"◀"; position:absolute; left:9px; font-size:9px; color:var(--p-acc); }
-#pv-hud .win { border-top:2px solid rgba(45,212,191,.5); }
+#pv-line .s-kpi:nth-child(1) .k-ic { background:#16181d; }
+#pv-line .s-kpi:nth-child(2) .k-ic { background:#2563eb; }
+#pv-line .s-kpi:nth-child(3) .k-ic { background:#a8564e; }
+#pv-line .s-kpi:nth-child(4) .k-ic { background:#97702f; }
+#pv-line .s-card, #pv-line .s-kpi, #pv-line .s-user { box-shadow:none; }
+#pv-line .s-search { border-radius:8px; }
+#pv-line .s-btn-p { box-shadow:none; }
+#pv-line .s-table th { color:#6b7078; }
+
+/* ================== الخيار ٣: كربون عنبري / Carbon Amber ================== */
+#pv-carbon {
+  --p-bg: linear-gradient(180deg,#151312 0%,#1a1715 100%);
+  --p-side: #191614; --p-top: rgba(21,19,18,.94); --p-card: #1f1c1a; --p-card2: #1d1a18;
+  --p-input: #25211d; --p-hov: rgba(217,154,78,.09); --p-onbg: rgba(217,154,78,.13); --p-onbd: rgba(217,154,78,.34);
+  --p-onsh: inset -3px 0 0 #d99a4e;
+  --p-border: rgba(217,154,78,.45); --p-border2: rgba(217,154,78,.14);
+  --p-thbg: rgba(217,154,78,.06); --p-zebra: rgba(217,154,78,.04);
+  --p-t1: #f2ece4; --p-t2: #b3a99c; --p-t3: #847a6f;
+  --p-acc: #d99a4e; --p-acc2: #c98a4a;
+  --p-ok: #7fae8f; --p-warn: #d9a441; --p-bad: #d1736a;
+  --p-grad: linear-gradient(135deg,#d99a4e 0%,#c08145 100%);
+  --p-glow: 0 2px 8px rgba(217,154,78,.25);
+  --p-ksh: none; --p-csh: none;
+  --p-rcard: 12px; --p-rnav: 10px; --p-rbtn: 10px; --p-rinp: 10px;
+}
+#pv-carbon .s-logo-ic, #pv-carbon .s-ava, #pv-carbon .s-table .t-ava,
+#pv-carbon .s-nav a .s-badge, #pv-carbon .s-btn-p { color:#1a1512; }
+#pv-carbon .s-kpi:nth-child(1) .k-ic { background:#d99a4e; color:#1a1512; box-shadow:none; }
+#pv-carbon .s-kpi:nth-child(2) .k-ic { background:#4f7a66; }
+#pv-carbon .s-kpi:nth-child(3) .k-ic { background:#a8503f; }
+#pv-carbon .s-kpi:nth-child(4) .k-ic { background:#8a6a34; }
+#pv-carbon .s-table th { color:#9a8f83; }
+#pv-carbon .s-btn-d { border-color:rgba(209,115,106,.5); color:#d1736a; }
+#pv-carbon .s-ic::after { border-color:#151312; }
+
+/* ================== الخيار ٤: باستيل هادئ / Soft Pastel ================== */
+#pv-pastel {
+  --p-bg: linear-gradient(180deg,#f8f7fd 0%,#f4f6fb 100%);
+  --p-side: #f3f2fb; --p-top: rgba(250,250,253,.94); --p-card: #ffffff; --p-card2: #ffffff;
+  --p-input: #f7f7fc; --p-hov: rgba(122,127,196,.10); --p-onbg: rgba(122,127,196,.14); --p-onbd: rgba(122,127,196,.30);
+  --p-onsh: inset -3px 0 0 #6b70b8;
+  --p-border: rgba(122,127,196,.5); --p-border2: rgba(122,127,196,.16);
+  --p-thbg: #f6f5fd; --p-zebra: #faf9fe;
+  --p-t1: #2c2b3f; --p-t2: #5b5a72; --p-t3: #9492ad;
+  --p-acc: #5f66b0; --p-acc2: #56879e;
+  --p-ok: #4e9076; --p-warn: #ab7f36; --p-bad: #b9635c;
+  --p-grad: linear-gradient(135deg,#5f66b0 0%,#56879e 100%);
+  --p-glow: 0 4px 12px rgba(95,102,176,.25);
+  --p-ksh: 0 8px 22px rgba(122,127,196,.12); --p-csh: 0 8px 22px rgba(122,127,196,.10);
+  --p-rcard: 20px; --p-rnav: 14px; --p-rbtn: 999px; --p-rinp: 14px;
+}
+#pv-pastel .s-kpi .k-ic { box-shadow:none; border-radius:14px; }
+#pv-pastel .s-kpi:nth-child(1) .k-ic { background:#5f66b0; }
+#pv-pastel .s-kpi:nth-child(2) .k-ic { background:#5d9078; }
+#pv-pastel .s-kpi:nth-child(3) .k-ic { background:#b06a62; }
+#pv-pastel .s-kpi:nth-child(4) .k-ic { background:#a5854a; }
+#pv-pastel .s-logo-ic, #pv-pastel .s-ava, #pv-pastel .s-table .t-ava, #pv-pastel .s-ic { border-radius:14px; }
+#pv-pastel .s-search { border-radius:999px; }
+#pv-pastel .s-table th { color:#7d7b99; }
 
 @media (max-width: 900px) {
   .s-row { grid-template-columns:1fr; }
@@ -223,9 +235,9 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
 <body>
 
 <header class="lab-head">
-  <div class="lab-tag"><i class="bi bi-stars"></i> مختبر التصميم — بحث اتجاهات2026</div>
-  <h1>معرض تصاميم المنظومة المستقبلية</h1>
-  <p>ثلاثة اتجاهات إبداعية مبنية على أحدث اتجاهات واجهات2026 (Glassmorphism / Neon Dark / HUD Grid) — نفس المكوّنات تماماً في الخيارات الثلاثة (قائمة جانبية + شريط علوي + مؤشرات + جدول + نماذج) لمقارنة عادلة.<br>عندما تختار، أضيفه كـ<b>ثيم خامس قابل للتبديل</b> من قائمة الثيمات في أعلى المنظومة دون إلغاء أي ثيم حالي.</p>
+  <div class="lab-tag"><i class="bi bi-stars"></i> مختبر التصميم — الجولة الثانية بعد ملاحظاتك</div>
+  <h1>معرض تصاميم المنظومة — أربعة اتجاهات هادئة</h1>
+  <p>بناءً على ملاحظتك (<b>ألوان مشبعة ومظهر «ألعاب» وليس منظومة</b>) أعدت البناء بأربعة اتجاهات رصينة: <b>بلا نيون ولا توهج ولا زوايا هندرية ولا شبكة نقاط</b> — ألوان مطفأة، حدود نظيفة، وطابع نظام عمل إداري.<br>نفس المكوّنات تماماً في الخيارات الأربعة (قائمة جانبية + شريط علوي + مؤشرات + جدول + نماذج) لمقارنة عادلة. عندما تختار، أضيفه كـ<b>ثيم خامس قابل للتبديل</b> من قائمة الثيمات في أعلى المنظومة دون إلغاء أي ثيم حالي.</p>
 </header>
 
 <template id="demoTpl">
@@ -254,14 +266,14 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
         <div class="s-search"><i class="bi bi-search"></i>بحث عام في المنظومة...</div>
         <span class="s-sp"></span>
         <span class="s-ic"><i class="bi bi-bell"></i></span>
-        <span class="s-pill">v2.38</span>
+        <span class="s-pill">v{{ app_version }}</span>
         <span class="s-ava">أ</span>
       </div>
       <div class="s-body">
         <div class="s-hero-t">
           <div>
             <h3>لوحة التحكم</h3>
-            <p>نظرة عامة على أداء المنظومة — الثلاثاء 2026-09-28</p>
+            <p>نظرة عامة على أداء المنظومة — الثلاثاء 2026-09-29</p>
           </div>
           <div class="s-actions">
             <button class="s-btn s-btn-p"><i class="bi bi-plus-lg"></i> تقرير جديد</button>
@@ -276,7 +288,7 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
           </div>
           <div class="s-kpi">
             <span class="k-ic"><i class="bi bi-person-check-fill"></i></span>
-            <div class="k-n">21</div><div class="k-l">سائق نشط</div><div class="k-d">▲95% جاهزية</div>
+            <div class="k-n">21</div><div class="k-l">سائق نشط</div><div class="k-d">▲ 95% جاهزية</div>
           </div>
           <div class="s-kpi">
             <span class="k-ic"><i class="bi bi-card-image"></i></span>
@@ -284,7 +296,7 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
           </div>
           <div class="s-kpi">
             <span class="k-ic"><i class="bi bi-hourglass-split"></i></span>
-            <div class="k-n">3</div><div class="k-l">تنتهي خلال30 يوم</div><div class="k-d" style="color:var(--p-warn)">■ متابعة قريباً</div>
+            <div class="k-n">3</div><div class="k-l">تنتهي خلال 30 يوم</div><div class="k-d" style="color:var(--p-warn)">■ متابعة قريباً</div>
           </div>
         </div>
 
@@ -302,7 +314,7 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
 
         <div class="s-row">
           <div class="s-card">
-            <div class="s-ct"><b>سجل السائقين</b><span class="s-sub">عرض4 من أصل22</span></div>
+            <div class="s-ct"><b>سجل السائقين</b><span class="s-sub">عرض 4 من أصل 22</span></div>
             <table class="s-table">
               <thead><tr><th>#</th><th>السائق</th><th>الهاتف</th><th>مقر الخدمة</th><th>الحالة</th></tr></thead>
               <tbody>
@@ -350,9 +362,9 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
               </div>
             </div>
             <div class="s-mini">
-              <span class="s-chip s-chip-ok">رخص سارية94 يوم</span>
-              <span class="s-chip s-chip-warn">تنتهي خلال2 يوم</span>
-              <span class="s-chip s-chip-bad">منتهية منذ21 يوم</span>
+              <span class="s-chip s-chip-ok">رخص سارية 94 يوم</span>
+              <span class="s-chip s-chip-warn">تنتهي خلال 2 يوم</span>
+              <span class="s-chip s-chip-bad">منتهية منذ 21 يوم</span>
             </div>
           </div>
         </div>
@@ -361,46 +373,60 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
   </div>
 </template>
 
-<!-- ============ الخيار1 ============ -->
+<!-- ============ الخيار ١ ============ -->
 <section class="opt" id="n1">
   <div class="opt-head">
     <span class="opt-num">١</span>
     <div>
-      <h2>نيون داكن — Nebula Neon</h2>
-      <div class="opt-en">Dark Sci-Fi · Glass + Neon Glow</div>
-      <div class="opt-desc">فضاء داكن نيلي مع شبكة خطوط خفيفة وتوهّجَي سماوي/بنفسجي، بطاقات زجاجية داكنة بحواف مضيئة (Glow)، أرقام متوهّجة، وشريط جانبي نابض بالحياة — الطابع «سكاي-فاي» الكامل.</div>
+      <h2>نُخَلَّف — تنفيذي عاجي</h2>
+      <div class="opt-en">Executive Ivory · Navy + Gold</div>
+      <div class="opt-desc">خلفية عاجية دافئة وبطاقات بيضاء ناصعة، عناوين وأزرار أساسية بالكحلي الرسمي مع لمسات ذهبية للتمييز فقط، ظلال خفيفة جدًّا وحواف 10–12px — الطابع الرصين لبنوك وشركات النقل الرسمية، وهو الأقرب لطابع «إعمار» الحالي.</div>
     </div>
   </div>
-  <div class="pv" id="pv-neon"></div>
-  <div class="opt-foot"><span>الخيار <b>١</b> — «نيون داكن»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار1</kbd></span></div>
+  <div class="pv" id="pv-exec"></div>
+  <div class="opt-foot"><span>الخيار <b>١</b> — «نُخَلَّف»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار1</kbd></span></div>
 </section>
 
-<!-- ============ الخيار2 ============ -->
+<!-- ============ الخيار ٢ ============ -->
 <section class="opt" id="n2">
   <div class="opt-head">
     <span class="opt-num">٢</span>
     <div>
-      <h2>زجاجي فاتح — Aurora Glass</h2>
-      <div class="opt-en">Light Glassmorphism · Aurora Gradients</div>
-      <div class="opt-desc">خلفية فاتحة بتدرجات شفق قطبي ملوّنة (بنفسجي/سماوي/وردي) خلف ألواح زجاجية ضبابية (Blur16px)، حواف بيضاء ناعمة وظلال عميقة — أسلوب SaaS الاحترافي الفاتح2026 مع إبقاء الجداول شبه معتمة لوضوح الأرقام.</div>
+      <h2>رفيع نظيف — Clean Line</h2>
+      <div class="opt-en">Minimal · Linear / Vercel Style</div>
+      <div class="opt-desc">أبيض نقي ورمادي محايد مع أزرق هادئ كلون تمييز وحيد، حدود 1px وظلال معدومة تقريباً، أيقونات مطفأة وأزرار أساسية سوداء ومساحات واسعة — الطابع الهادئ المحكم لواجهات Linear / Vercel الحديثة، بقراءة ممتازة للأرقام.</div>
     </div>
   </div>
-  <div class="pv" id="pv-glass"></div>
-  <div class="opt-foot"><span>الخيار <b>٢</b> — «زجاجي فاتح»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار2</kbd></span></div>
+  <div class="pv" id="pv-line"></div>
+  <div class="opt-foot"><span>الخيار <b>٢</b> — «رفيع نظيف»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار2</kbd></span></div>
 </section>
 
-<!-- ============ الخيار3 ============ -->
+<!-- ============ الخيار ٣ ============ -->
 <section class="opt" id="n3">
   <div class="opt-head">
     <span class="opt-num">٣</span>
     <div>
-      <h2>هندري / HUD — Terminal Grid</h2>
-      <div class="opt-en">HUD · Dot-Grid · Sharp Corners</div>
-      <div class="opt-desc">خلفية فحمية بنقط شبكية، بطاقات بزوايا حادة مع علامات زوايا (Corner Ticks) بلون النعناعي السماوي، أرقام digitale بتباعد هندسي، وحواف رفيعة مضيئة — الطابع الهندسي المستوحى من لوحات التحكم (HUD).</div>
+      <h2>كربون عنبري — Carbon Amber</h2>
+      <div class="opt-en">Warm Dark · Amber Accent Only</div>
+      <div class="opt-desc">وضع ليلي داكن دافئ (كربون) بألوان مطفأة بالكامل، العنبري وحده هو لون التفاعل والتمييز وبقية الشاشة محايد — فخامة هادئة بلا نيون ولا ألوان صاخبة، مناسب للعمل المسائي وللشاشات الطويلة.</div>
     </div>
   </div>
-  <div class="pv" id="pv-hud"></div>
-  <div class="opt-foot"><span>الخيار <b>٣</b> — «هندري / HUD»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار3</kbd></span></div>
+  <div class="pv" id="pv-carbon"></div>
+  <div class="opt-foot"><span>الخيار <b>٣</b> — «كربون عنبري»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار3</kbd></span></div>
+</section>
+
+<!-- ============ الخيار ٤ ============ -->
+<section class="opt" id="n4">
+  <div class="opt-head">
+    <span class="opt-num">٤</span>
+    <div>
+      <h2>باستيل هادئ — Soft Pastel</h2>
+      <div class="opt-en">Material 3 · Soft Pastel</div>
+      <div class="opt-desc">خلفية بيضاء مائلة للبنفسجي الخفيف، بطاقات ناعمة بحواف كبيرة (20px) وأزرار مستديرة وظلال خفيفة جداً، ودرجات باستيل مطفأة (لافندر/أخضر مائي) — الطابع الودود والحديث لـMaterial You دون فوضى الألوان.</div>
+    </div>
+  </div>
+  <div class="pv" id="pv-pastel"></div>
+  <div class="opt-foot"><span>الخيار <b>٤</b> — «باستيل هادئ»</span><span class="hint">اكتب لي مثلاً: <kbd>الخيار4</kbd></span></div>
 </section>
 
 <footer class="lab-foot">
@@ -410,7 +436,7 @@ kbd { font-family:inherit; background:rgba(255,255,255,.08); border:1px solid rg
 <script>
 (function () {
   var tpl = document.getElementById('demoTpl');
-  ['pv-neon', 'pv-glass', 'pv-hud'].forEach(function (id) {
+  ['pv-exec', 'pv-line', 'pv-carbon', 'pv-pastel'].forEach(function (id) {
     document.getElementById(id).appendChild(tpl.content.cloneNode(true));
   });
 })();

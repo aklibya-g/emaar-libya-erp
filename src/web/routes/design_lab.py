@@ -1,4 +1,4 @@
-"""معرض التصاميم المستقبلية: عرض ثلاثة اتجاهات لاختيار ثيم جديد للمنظومة."""
+"""معرض التصاميم: عرض أربعة اتجاهات هادئة لاختيار ثيم جديد للمنظوم."""
 from __future__ import annotations
 
 from flask import Blueprint, render_template
