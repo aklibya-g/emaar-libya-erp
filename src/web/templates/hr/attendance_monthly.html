@@ -270,6 +270,8 @@
     .att-month-table thead th:first-child { min-width: 90px; }
     .att-month-table tbody td { position: static !important; padding: 2px 2px; border-bottom: 1px solid #cbd5e1; }
     .att-month-table tfoot td { padding: 2px 2px; border-top: 1.5px solid #1e293b; }
+    /* خانة مجموع «عدد الايام» تُخفى في الطباعة فقط (يبقى المجموع على الشاشة) */
+    .att-month-table tfoot td.att-total-days { display: none !important; }
     .att-month-table tbody td:first-child { position: static !important; white-space: normal !important; font-size: 9px; }
     .att-badge { width: 16px; height: 16px; font-size: 8px; border-radius: 4px; border-width: 1px; }
     .att-summary-cell { font-size: 9px; }
@@ -499,7 +501,7 @@
             <td style="color:#e11d48" title="ايام الغياب">{{ summary.absent | default(0) }}</td>
             <td style="color:#7c3aed" title="اوامر العمل">{{ summary.order | default(0) }}</td>
             <td style="color:#2563eb" title="ايام الإجازات">{{ summary.leave | default(0) }}</td>
-            <td style="background:#fffbeb;color:#b45309" title="ايام الحضور">{{ summary.present | default(0) }}</td>
+            <td class="att-total-days" style="background:#fffbeb;color:#b45309" title="ايام الحضور">{{ summary.present | default(0) }}</td>
           </tr>
         </tfoot>
       </table>

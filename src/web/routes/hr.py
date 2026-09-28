@@ -1665,12 +1665,10 @@ def attendance_report_pdf():
             c.line(bx, y, bx, y - row_h)
         y -= row_h
 
-    # صف الإجماليات: كل رقم تحت عموده (غ | أ | ج | عدد الايام) — مطابق لتذييل جدول الطباعة
+    # صف الإجماليات: (غ | أ | ج) — بدون خانة «عدد الايام» في المجموع (طلب المستخدم إخفاءها)
     if report_data:
         sw = stats_w / 4
         sx = page_w - margin - fixed_w - total_days * col_w - stats_w
-        # الإجمالي = مجموع الصفوف أعلاه (30 - الغياب - خارج النطاق لكل فرد) — الإجازات لا تُخصم
-        total_p = sum(max(calc_days - r["absent"] - r.get("out", 0), 0) for r in report_data)
         total_a = sum(r["absent"] for r in report_data)
         total_o = sum(r["order"] for r in report_data)
         total_l = sum(r["leave"] for r in report_data)
@@ -1683,7 +1681,7 @@ def attendance_report_pdf():
         c.setFillColor(navy)
         c.setFont("ArBd", 6.5)
         c.drawRightString(page_w - margin - 2 * mm, y - row_h + 2.1 * mm, ar("الاجمالي الكلي"))
-        for i, (val, clr) in enumerate([(total_a, red), (total_o, purple), (total_l, blue_s), (total_p, amber_d)]):
+        for i, (val, clr) in enumerate([(total_a, red), (total_o, purple), (total_l, blue_s)]):
             c.setFillColor(clr)
             c.setFont("Helvetica-Bold", 7.5)
             c.drawCentredString(sx + (3 - i) * sw + sw / 2, y - row_h + 2.2 * mm, str(val))
