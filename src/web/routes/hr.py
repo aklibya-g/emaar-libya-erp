@@ -396,102 +396,30 @@ def attendance_daily():
     )
 
 
-def _date_range(p_start, p_end):
-    """قائمة كل الأيام من البداية إلى النهاية (شاملًا)."""
+def _attendance_period(year, month, start_day, end_day):
+    """تواريخ فترة الحضور من إعدادات بداية/نهاية الكشف.
+
+    إذا كانت البداية <= النهاية تنتهي الفترة في الشهر نفسه (مثال: 1 -> 30)،
+    وإلا تتجاوز إلى الشهر التالي (مثال: 26 -> 25).
+    """
     from datetime import timedelta
+    import calendar
+    last = calendar.monthrange(year, month)[1]
+    sd = max(1, min(int(start_day), last))
+    ed = max(1, min(int(end_day), last))
+    p_start = date(year, month, sd)
+    if sd <= ed:
+        p_end = date(year, month, ed)
+    else:
+        ny, nm = (year + 1, 1) if month == 12 else (year, month + 1)
+        ed2 = max(1, min(int(end_day), calendar.monthrange(ny, nm)[1]))
+        p_end = date(ny, nm, ed2)
     dates = []
     cur = p_start
     while cur <= p_end:
         dates.append(cur)
         cur += timedelta(days=1)
-    return dates
-
-
-def _attendance_period(year, month, start_day, end_day):
-    """تواريخ الفترة الافتراضية من إعدادات بداية/نهاية الكشف.
-
-    إذا كانت البداية = 1 تنتهي الفترة في الشهر نفسه (مثال: 1 -> 30)،
-    وإلا تنتهي في الشهر التالي (مثال: 25 -> 26 من الشهر الذي يليه).
-    """
-    import calendar
-    last = calendar.monthrange(year, month)[1]
-    sd = max(1, min(int(start_day), last))
-    p_start = date(year, month, sd)
-    if sd <= 1:
-        ed = max(1, min(int(end_day), last))
-        p_end = date(year, month, ed)
-    else:
-        ny, nm = (year + 1, 1) if month == 12 else (year, month + 1)
-        ed = max(1, min(int(end_day), calendar.monthrange(ny, nm)[1]))
-        p_end = date(ny, nm, ed)
-    return p_start, p_end, _date_range(p_start, p_end)
-
-
-def _explicit_period(from_day, from_month, to_day, to_month, year):
-    """فترة صريحة (يوم + شهر) يحددها المستخدم من شريط «من/إلى» في الرابط.
-
-    ترجع (بداية، نهاية، التواريخ) أو None إذا كانت غير صالحة:
-    قيم خارج النطاق، النهاية قبل البداية، أو أطول من 62 يوماً.
-    """
-    import calendar
-    try:
-        fd, fm, td, tm = int(from_day), int(from_month), int(to_day), int(to_month)
-    except (TypeError, ValueError):
-        return None
-    if not (1 <= fm <= 12 and 1 <= tm <= 12 and 1 <= fd <= 31 and 1 <= td <= 31):
-        return None
-    y1 = int(year)
-    y2 = y1 + 1 if (tm, td) < (fm, fd) else y1
-    fd = min(fd, calendar.monthrange(y1, fm)[1])
-    td = min(td, calendar.monthrange(y2, tm)[1])
-    p_start = date(y1, fm, fd)
-    p_end = date(y2, tm, td)
-    if p_end < p_start or (p_end - p_start).days + 1 > 62:
-        return None
-    return p_start, p_end, _date_range(p_start, p_end)
-
-
-def _within_month_period(year, month, start_day, end_day):
-    """فترة داخل الشهر نفسه من معاملي start_day/end_day (رابط كشف الحضور)."""
-    import calendar
-    if start_day is None or end_day is None or str(start_day).strip() == "" or str(end_day).strip() == "":
-        return None
-    try:
-        sd, ed = int(start_day), int(end_day)
-    except (TypeError, ValueError):
-        return None
-    month_len = calendar.monthrange(year, month)[1]
-    sd = max(1, min(sd, month_len))
-    ed = max(1, min(ed, 30, month_len))
-    if sd > ed:
-        return None
-    p_start, p_end = date(year, month, sd), date(year, month, ed)
-    return p_start, p_end, _date_range(p_start, p_end)
-
-
-def _period_segments(period_dates, months_ar):
-    """تقسيم الفترة إلى شهور متتالية لرأس الجدول: [{y, m, label, count}]."""
-    segments = []
-    for d in period_dates:
-        if segments and segments[-1]["y"] == d.year and segments[-1]["m"] == d.month:
-            segments[-1]["count"] += 1
-        else:
-            segments.append({"y": d.year, "m": d.month, "count": 1,
-                             "label": months_ar[d.month - 1]})
-    if period_dates[0].year != period_dates[-1].year:
-        for seg in segments:
-            seg["label"] = f"{seg['label']} {seg['y']}"
-    return segments
-
-
-def _period_title(segments, period_dates):
-    """عنوان الفترة للطباعة/PDF: «سبتمبر 2026» أو «سبتمبر - أكتوبر 2026»."""
-    if len(segments) == 1:
-        return f"{segments[0]['label']} {period_dates[0].year}"
-    title = f"{segments[0]['label']} - {segments[-1]['label']}"
-    if period_dates[0].year == period_dates[-1].year:
-        title += f" {period_dates[0].year}"
-    return title
+    return p_start, p_end, dates
 
 
 @hr_bp.route("/attendance/monthly")
@@ -513,22 +441,11 @@ def attendance_monthly():
 
     start_day = int(settings.get("start_day", "26"))
     end_day = int(settings.get("end_day", "25"))
-    # فترة صريحة من شريط «من/إلى» فوق الجدول (تُمرَّر في الرابط لكل عرض)
-    # — وإلا الفترة الافتراضية من الإعدادات (البداية = 1 في الشهر نفسه،
-    # وإلا النهاية في الشهر الذي يليه)
-    period = _explicit_period(
-        request.args.get("from_day", ""), request.args.get("from_month", ""),
-        request.args.get("to_day", ""), request.args.get("to_month", ""), year)
-    if period is None:
-        period = _attendance_period(year, month, start_day, end_day)
-    period_start, period_end, period_dates = period
-    # «عدد الايام» في الشاشة = قاعدة التقرير نفسها في PDF (30 يوماً ثابتة)
-    total_days = int(settings.get("total_days", "30"))
+    period_start, period_end, period_dates = _attendance_period(year, month, start_day, end_day)
+    total_days = len(period_dates)
 
     months_ar = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
                  "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
-    period_segments = _period_segments(period_dates, months_ar)
-    period_title = _period_title(period_segments, period_dates)
 
     if person_type == "drivers":
         from src.core.models.base_models import Driver
@@ -718,8 +635,6 @@ def attendance_monthly():
         contract_types=[c.strip() for c in contract_filter.split(",") if c.strip()] if contract_filter and contract_filter != "all" else [],
         settings=settings,
         period_dates=period_dates,
-        period_segments=period_segments,
-        period_title=period_title,
         approval=approval,
         print_date=date.today(),
     )
@@ -1321,21 +1236,10 @@ def attendance_report_pdf():
         settings[row[0]] = row[1]
     start_day = int(settings.get("start_day", "26"))
     end_day_setting = int(settings.get("end_day", "25"))
-    # أولوية الفترة: معاملات شريط «من/إلى» في الكشف الشهري، ثم start_day/end_day
-    # من رابط كشف الحضور (داخل الشهر نفسه)، ثم الإعدادات الافتراضية
-    period = _explicit_period(
-        request.args.get("from_day", ""), request.args.get("from_month", ""),
-        request.args.get("to_day", ""), request.args.get("to_month", ""), year)
-    if period is None:
-        period = _within_month_period(year, month,
-                                      request.args.get("start_day", ""),
-                                      request.args.get("end_day", ""))
-    if period is None:
-        period = _attendance_period(year, month, start_day, end_day_setting)
-    period_start, period_end, period_dates = period
+    period_start, period_end, period_dates = _attendance_period(year, month, start_day, end_day_setting)
     total_days = len(period_dates)
     # قاعدة التقرير: كل شهر 30 يوماً لحساب أيام الحضور (بغض النظر عن طول الفترة المعروضة)
-    calc_days = int(settings.get("total_days", "30"))
+    calc_days = 30
 
     approval = session.query(AttendanceApproval).filter(
         AttendanceApproval.year == year,
@@ -1345,8 +1249,6 @@ def attendance_report_pdf():
 
     months_ar = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
                  "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
-    period_segments = _period_segments(period_dates, months_ar)
-    period_title = _period_title(period_segments, period_dates)
 
     if person_type == "drivers":
         from src.core.models.base_models import Driver
@@ -1565,7 +1467,7 @@ def attendance_report_pdf():
         return page_h - 20 * mm
 
     def draw_title(y, cont=False):
-        title = f"كشف الحضور والانصراف — {type_label} — {period_title}"
+        title = f"كشف الحضور والانصراف — {type_label} — {months_ar[month-1]} {year}"
         if cont:
             title += " (استمرار)"
         c.setFillColor(hdr_bg)
@@ -1576,18 +1478,14 @@ def attendance_report_pdf():
         return y - 12 * mm
 
     def draw_cols(y):
-        # صف أسماء الشهور فوق أرقام الأيام (للفترة العابرة لشهر أو سنة)
-        seg_h = 4 * mm
-        full_h = seg_h + hdr_h
-        yb = y - seg_h
         x = page_w - margin - fixed_w
         c.setFillColor(hdr_bg)
-        c.roundRect(x, y - full_h, name_w + num_w, full_h, 2, fill=1, stroke=0)
+        c.roundRect(x, y - hdr_h, name_w + num_w, hdr_h, 2, fill=1, stroke=0)
         c.setFillColor(navy)
         c.setFont("ArBd", 7)
         name_lbl = ar("اسم السائق" if person_type == "drivers" else "اسم الموظف")
-        c.drawCentredString(x + num_w + name_w/2, y - full_h + full_h/2 - 1.2*mm, name_lbl)
-        c.drawCentredString(x + num_w/2, y - full_h + full_h/2 - 1.2*mm, ar("الرقم"))
+        c.drawCentredString(x + num_w + name_w/2, y - hdr_h + hdr_h/2 - 1.2*mm, name_lbl)
+        c.drawCentredString(x + num_w/2, y - hdr_h + hdr_h/2 - 1.2*mm, ar("الرقم"))
 
         for i in range(total_days):
             dx = page_w - margin - fixed_w - (i + 1) * col_w
@@ -1596,27 +1494,13 @@ def attendance_report_pdf():
                 c.setFillColor(colors.HexColor("#fef2f2"))
             else:
                 c.setFillColor(hdr_bg_alt if i % 2 == 0 else hdr_bg)
-            c.rect(dx, yb - hdr_h, col_w, hdr_h, fill=1, stroke=0)
+            c.rect(dx, y - hdr_h, col_w, hdr_h, fill=1, stroke=0)
             c.setFillColor(red if weekend else navy)
             c.setFont("Helvetica-Bold", 6.5)
-            c.drawCentredString(dx + col_w/2, yb - hdr_h + 4.6*mm, str(period_dates[i].day))
+            c.drawCentredString(dx + col_w/2, y - hdr_h + 4.6*mm, str(period_dates[i].day))
             c.setFont("ArBd", 4.5)
             c.setFillColor(red if weekend else slate)
-            c.drawCentredString(dx + col_w/2, yb - hdr_h + 1.3*mm, wd_initial[period_dates[i].weekday()])
-
-        # شهرات الفترة فوق أرقام الأيام (كل شهر بعرض أعمدته)
-        seg_x = page_w - margin - fixed_w
-        c.setStrokeColor(white)
-        c.setLineWidth(0.4)
-        for seg in reversed(period_segments):
-            seg_w = seg["count"] * col_w
-            seg_x -= seg_w
-            c.setFillColor(navy)
-            c.rect(seg_x, y - seg_h, seg_w, seg_h, fill=1, stroke=0)
-            c.setFillColor(white)
-            c.setFont("ArBd", 5.5)
-            c.drawCentredString(seg_x + seg_w/2, y - seg_h + 1.3*mm, ar(seg["label"]))
-            c.line(seg_x, y - seg_h, seg_x, y)
+            c.drawCentredString(dx + col_w/2, y - hdr_h + 1.3*mm, wd_initial[period_dates[i].weekday()])
 
         sx = page_w - margin - fixed_w - total_days * col_w - stats_w
         sw = stats_w / 4
@@ -1624,21 +1508,20 @@ def attendance_report_pdf():
         labels = [("غ", red), ("أ", purple), ("ج", blue_s), ("عدد الايام", amber)]
         for i, (lbl, clr) in enumerate(reversed(labels)):
             c.setFillColor(clr)
-            c.rect(sx + i*sw, y - full_h, sw, full_h, fill=1, stroke=0)
+            c.rect(sx + i*sw, y - hdr_h, sw, hdr_h, fill=1, stroke=0)
             c.setFillColor(white)
             c.setFont("ArBd", 4.5 if len(lbl) > 3 else 6.5)
-            c.drawCentredString(sx + i*sw + sw/2, y - full_h + full_h/2 - 1.2*mm, ar(lbl))
+            c.drawCentredString(sx + i*sw + sw/2, y - hdr_h + hdr_h/2 - 1.2*mm, ar(lbl))
 
         c.setStrokeColor(edge_c)
         c.setLineWidth(0.4)
-        c.line(x + num_w, y - full_h, x + num_w, y)
+        c.line(x + num_w, y - hdr_h, x + num_w, y)
         for bx in (margin, sx + stats_w, page_w - margin):
-            c.line(bx, y - full_h, bx, y)
-        c.line(margin, yb, page_w - margin, yb)
+            c.line(bx, y - hdr_h, bx, y)
         c.setStrokeColor(edge_c)
         c.setLineWidth(0.6)
-        c.line(margin, y - full_h, page_w - margin, y - full_h)
-        return y - full_h
+        c.line(margin, y - hdr_h, page_w - margin, y - hdr_h)
+        return y - hdr_h
 
     y = page_h - 4 * mm
     y = draw_top_bar(y)
