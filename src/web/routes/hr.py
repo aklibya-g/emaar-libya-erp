@@ -1233,6 +1233,8 @@ def attendance_report_pdf():
     end_day_setting = int(settings.get("end_day", "25"))
     period_start, period_end, period_dates = _attendance_period(year, month, start_day, end_day_setting)
     total_days = len(period_dates)
+    # قاعدة التقرير: كل شهر 30 يوماً لحساب أيام الحضور (بغض النظر عن طول الفترة المعروضة)
+    calc_days = 30
 
     approval = session.query(AttendanceApproval).filter(
         AttendanceApproval.year == year,
@@ -1259,16 +1261,61 @@ def attendance_report_pdf():
             employees_q = employees_q.filter(Employee.department_id == department_id)
         persons = employees_q.order_by(Employee.full_name_ar).all()
 
-    q = session.query(AttendanceRecord).filter(
-        AttendanceRecord.record_date >= period_start,
-        AttendanceRecord.record_date <= period_end,
-    )
-    records = q.all()
+    # السجلات: الموظفون من جدول الحضور، والسائقون من جدول سجلات السائقين مع نوافذ الحضور
+    # (من تاريخ المباشرة إلى الإيقاف) — مطابقة تماماً للكشف الشهري على الشاشة
     emp_records = {}
-    for r in records:
-        if r.employee_id not in emp_records:
-            emp_records[r.employee_id] = {}
-        emp_records[r.employee_id][r.record_date] = r.status
+    driver_records = {}
+    driver_windows = {}
+    if person_type == "drivers":
+        from src.core.models.hr_models import DriverAttendanceRecord
+        from src.core.models.vehicle_models import DriverSuspension
+
+        for r in session.query(DriverAttendanceRecord).filter(
+            DriverAttendanceRecord.record_date >= period_start,
+            DriverAttendanceRecord.record_date <= period_end,
+        ).all():
+            driver_records.setdefault(r.driver_id, {})[r.record_date] = r.status
+
+        ev_map = {}
+        drv_ids = [p.id for p in persons]
+        if drv_ids:
+            ev_rows = (
+                session.query(DriverSuspension)
+                .filter(DriverSuspension.driver_id.in_(drv_ids))
+                .order_by(DriverSuspension.suspension_date.asc(), DriverSuspension.created_at.asc())
+                .all()
+            )
+            for ev in ev_rows:
+                ev_map.setdefault(ev.driver_id, []).append((ev.suspension_date, ev.status))
+        for p in persons:
+            wins = []
+            open_from = p.join_date or date.min
+            for ev_date, ev_status in ev_map.get(p.id, []):
+                if p.join_date and ev_date < p.join_date:
+                    continue
+                if ev_status == "inactive":
+                    if open_from is not None and ev_date > open_from:
+                        wins.append((open_from, ev_date))
+                        open_from = None
+                else:
+                    if open_from is None:
+                        open_from = ev_date
+            if open_from is not None:
+                wins.append((open_from, None))
+            if not wins:
+                wins = [(p.join_date or date.min, None)] if p.status == "active" else []
+            driver_windows[p.id] = wins
+        persons = [
+            p for p in persons
+            if any(s0 <= period_end and (e0 is None or period_start < e0)
+                   for s0, e0 in driver_windows[p.id])
+        ]
+    else:
+        for r in session.query(AttendanceRecord).filter(
+            AttendanceRecord.record_date >= period_start,
+            AttendanceRecord.record_date <= period_end,
+        ).all():
+            emp_records.setdefault(r.employee_id, {})[r.record_date] = r.status
 
     report_data = []
     for p in persons:
@@ -1279,12 +1326,16 @@ def attendance_report_pdf():
         leave_count = 0
         out_count = 0
         for i, d in enumerate(period_dates, 1):
-            rec = emp_records.get(p.id, {}).get(d)
-            if rec:
-                days[str(i)] = rec
+            if person_type == "drivers":
+                if not any(s0 <= d and (e0 is None or d < e0)
+                           for s0, e0 in driver_windows.get(p.id, [])):
+                    days[str(i)] = "outside"
+                    out_count += 1
+                    continue
+                s = driver_records.get(p.id, {}).get(d) or "present"
             else:
-                days[str(i)] = "present"
-            s = days[str(i)]
+                s = emp_records.get(p.id, {}).get(d) or "present"
+            days[str(i)] = s
             if s == "present": present_count += 1
             elif s in ["absent", "absent_unexcused"]: absent_count += 1
             elif s == "order": order_count += 1
@@ -1301,6 +1352,7 @@ def attendance_report_pdf():
         })
     type_label = "السائقين" if person_type == "drivers" else "الموظفين"
 
+    import re
     import arabic_reshaper
     from bidi.algorithm import get_display
 
@@ -1310,6 +1362,9 @@ def attendance_report_pdf():
             return t
         reshaped = arabic_reshaper.reshape(t)
         return get_display(reshaped)
+
+    # «شهر» (حرفان) تحتاج تشكيل واتجاهاً كاملين بخلاف الرموز المفردة
+    MONTH_TXT = get_display(arabic_reshaper.reshape("شهر"))
 
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.units import mm
@@ -1518,17 +1573,41 @@ def attendance_report_pdf():
         c.line(margin, y - row_h, margin + fixed_w + total_days*col_w + stats_w, y - row_h)
 
         x = page_w - margin
+        # اسم الموظف bigger than the rest (9pt) — قصّ/تقليص تلقائي ليبقى داخل العمود دون تغيير الأبعاد
+        # (إزالة الرموز غير المدعومة في الخط مثل ♚ التي تظهر مربعات سوداء)
+        nm = re.sub(r"[^0-9A-Za-z\u0600-\u06FF\u0750-\u077F\s\-_().,']", "", row["name"] or "")
+        name_size = 9.0
+        name_avail = name_w - 2.5 * mm
+        while c.stringWidth(ar(nm), "Ar", name_size) > name_avail and len(nm) > 6:
+            nm = nm[:-1]
+        while name_size > 8.0 and c.stringWidth(ar(nm), "Ar", name_size) > name_avail:
+            name_size -= 0.5
         c.setFillColor(navy)
-        c.setFont("Ar", 6.5)
-        name_text = ar(row["name"][:22])
-        c.drawRightString(x - 2*mm, y - row_h + 2.1*mm, name_text)
-        c.setFont("Helvetica", 5.5)
+        c.setFont("Ar", name_size)
+        c.drawRightString(x - 2*mm, y - row_h + 2.1*mm, ar(nm))
+        # الرقم الوظيفي bigger as well مع تقليص تلقائي ليطابق عرض عمود الرقم
+        # (الأرقام العربية تُرسم بخط «Ar» لأن Helvetica يعرضها مربعات)
+        num_raw = (row["number"] or "")[:12]
+        if any("\u0600" <= ch <= "\u06FF" for ch in num_raw):
+            num_font, num_draw = "Ar", ar(num_raw)
+        else:
+            num_font, num_draw = "Helvetica", num_raw
+        num_size = 8.0
+        num_avail = num_w - 1.5 * mm
+        while num_size > 5.5 and c.stringWidth(num_draw, num_font, num_size) > num_avail:
+            num_size -= 0.5
+        c.setFont(num_font, num_size)
         c.setFillColor(slate)
-        c.drawCentredString(x - name_w - num_w/2, y - row_h + 2.1*mm, row["number"][:12])
+        c.drawCentredString(x - name_w - num_w/2, y - row_h + 2.1*mm, num_draw)
 
         for i in range(1, total_days + 1):
             st = row["days"].get(str(i), "present")
             dx = page_w - margin - fixed_w - i * col_w
+            if st == "outside":
+                # خارج فترة العمل (قبل المباشرة/أثناء الإيقاف) — خلية فارغة بنفس لون الشاشة (.att-out)
+                c.setFillColor(bg_alt)
+                c.rect(dx, y - row_h, col_w, row_h, fill=1, stroke=0)
+                continue
             if period_dates[i-1].weekday() >= 5:
                 c.setFillColor(colors.HexColor("#fef2f2"))
                 c.rect(dx, y - row_h, col_w, row_h, fill=1, stroke=0)
@@ -1537,11 +1616,17 @@ def attendance_report_pdf():
             cy = y - row_h + (row_h - 4 * mm) / 2
             draw_chip(cx, cy, _get_status_short(st), clr)
 
-        days_val = max(total_days - row["absent"] - row.get("out", 0), 0)
+        # قاعدة التقرير:30 يوماً - أيام الغياب - أيام خارج النطاق (الإجازات لا تُخصم) — وإذا بلغت 30 تُكتب «شهر»
+        days_val = max(calc_days - row["absent"] - row.get("out", 0), 0)
         for i, (val, clr) in enumerate([(row["absent"], red), (row["order"], purple), (row["leave"], blue_s), (days_val, amber_d)]):
             c.setFillColor(clr)
-            c.setFont("Helvetica-Bold", 7.5)
-            c.drawCentredString(sx + (3 - i)*sw + sw/2, y - row_h + 2.2*mm, str(val))
+            cx_st = sx + (3 - i)*sw + sw/2
+            if i == 3 and days_val >= calc_days:
+                c.setFont("ArBd", 7)
+                c.drawCentredString(cx_st, y - row_h + 2.0*mm, MONTH_TXT)
+            else:
+                c.setFont("Helvetica-Bold", 7.5)
+                c.drawCentredString(cx_st, y - row_h + 2.2*mm, str(val))
 
         c.setStrokeColor(grid_c)
         c.setLineWidth(0.3)
@@ -1558,7 +1643,8 @@ def attendance_report_pdf():
     if report_data:
         sw = stats_w / 4
         sx = page_w - margin - fixed_w - total_days * col_w - stats_w
-        total_p = sum(r["present"] for r in report_data)
+        # الإجمالي = مجموع الصفوف أعلاه (30 - الغياب - خارج النطاق لكل فرد) — الإجازات لا تُخصم
+        total_p = sum(max(calc_days - r["absent"] - r.get("out", 0), 0) for r in report_data)
         total_a = sum(r["absent"] for r in report_data)
         total_o = sum(r["order"] for r in report_data)
         total_l = sum(r["leave"] for r in report_data)
@@ -1658,6 +1744,10 @@ def attendance_report_pdf():
     response = make_response(buf.getvalue())
     response.headers["Content-Type"] = "application/pdf"
     response.headers["Content-Disposition"] = f"attachment; filename=attendance_{year}_{month}.pdf"
+    # منع كاش المتصفح: حتى لا يعيد تنزيل الملف القديم لنفس الرابط بعد أي تعديل
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
     return response
 
 
