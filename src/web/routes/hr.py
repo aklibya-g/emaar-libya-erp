@@ -437,6 +437,7 @@ def attendance_monthly():
     department_id = request.args.get("department_id", "").strip()
     person_type = request.args.get("type", "employees")
     contract_filter = request.args.get("contract", "all")
+    location = request.args.get("location", "").strip()
 
     start_day = int(settings.get("start_day", "26"))
     end_day = int(settings.get("end_day", "25"))
@@ -455,8 +456,10 @@ def attendance_monthly():
             contract_types_list = [c.strip() for c in contract_filter.split(",") if c.strip()]
             if contract_types_list:
                 ar_to_en = {"موسمي": "seasonal", "احتياطي": "reserve", "احتياط": "reserve", "ركوبة عامة": "public_transport", "ايجار لغرض التمليك": "rent_to_own"}
-                mapped = [ar_to_en.get(c, c) for c in contract_types_list]
+                mapped = list({*contract_types_list, *[ar_to_en.get(c, c) for c in contract_types_list]})
                 q = q.filter(Driver.contract_type.in_(mapped))
+        if location:
+            q = q.filter(Driver.work_location == location)
         persons = q.order_by(Driver.full_name_ar).all()
     else:
         employees_q = session.query(Employee).filter(
@@ -619,6 +622,7 @@ def attendance_monthly():
         selected_month=month,
         selected_year=year,
         selected_department=department_id,
+        selected_location=location,
         year_range=range(date.today().year - 2, date.today().year + 2),
         months=months_ar,
         total_days=total_days,
@@ -1224,6 +1228,7 @@ def attendance_report_pdf():
     department_id = request.args.get("department_id", "").strip()
     person_type = request.args.get("person_type", "employees")
     contract_filter = request.args.get("contract", "all")
+    location = request.args.get("location", "").strip()
 
     settings = {}
     rows = session.execute(text("SELECT setting_key, setting_value FROM attendance_settings")).fetchall()
@@ -1252,8 +1257,10 @@ def attendance_report_pdf():
             contract_types_list = [c.strip() for c in contract_filter.split(",") if c.strip()]
             if contract_types_list:
                 ar_to_en = {"موسمي": "seasonal", "احتياطي": "reserve", "احتياط": "reserve", "ركوبة عامة": "public_transport", "ايجار لغرض التمليك": "rent_to_own"}
-                mapped = [ar_to_en.get(c, c) for c in contract_types_list]
+                mapped = list({*contract_types_list, *[ar_to_en.get(c, c) for c in contract_types_list]})
                 q = q.filter(Driver.contract_type.in_(mapped))
+        if location:
+            q = q.filter(Driver.work_location == location)
         persons = q.order_by(Driver.full_name_ar).all()
     else:
         employees_q = session.query(Employee).filter(Employee.is_deleted == False, Employee.status == "active")

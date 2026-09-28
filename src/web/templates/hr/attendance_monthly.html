@@ -337,16 +337,19 @@
           </a>
         </div>
       </div>
+      {% if person_type == 'employees' %}
       <div class="col-md-3">
         <label>القسم / النوع</label>
-        {% if person_type == 'employees' %}
         <select id="deptFilter" class="att-filter-select" onchange="applyFilters()">
           <option value="">جميع الأقسام</option>
           {% for dept in departments %}
           <option value="{{ dept.id }}" {% if selected_department == dept.id %}selected{% endif %}>{{ dept.name_ar }}</option>
           {% endfor %}
         </select>
-        {% else %}
+      </div>
+      {% else %}
+      <div class="col-md-3">
+        <label>نوع العقد</label>
         <div style="position:relative;display:inline-block;width:100%" id="ddWrap">
           <button type="button" id="ddBtn" onclick="toggleDD()" style="width:100%;text-align:right;display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:var(--slate-light);cursor:pointer;transition:all 0.2s">
             <span id="ddLabel">جميع الانواع</span>
@@ -354,14 +357,23 @@
           </button>
           <div id="ddPanel" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:10000;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);padding:8px;margin-top:4px;min-width:280px;width:max-content"></div>
         </div>
-        {% endif %}
       </div>
+      <div class="col-md-2">
+        <label>مقر العمل</label>
+        <select id="locationFilter" class="att-filter-select" onchange="applyContractFilter()">
+          <option value="">جميع المقرات</option>
+          {% for value, label in driver_work_places %}
+          <option value="{{ value }}" {% if selected_location == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
     </div>
     <div class="att-actions">
       <button id="lockBtn" onclick="toggleLock()" class="att-action-btn success">
         <i class="bi bi-unlock"></i><span id="lockLabel">قفل التعديل</span>
       </button>
-      <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, month=selected_month, person_type=person_type, department_id=selected_department, contract=contract_filter) }}" class="att-action-btn danger">
+      <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, month=selected_month, person_type=person_type, department_id=selected_department, contract=contract_filter, location=selected_location) }}" class="att-action-btn danger">
         <i class="bi bi-file-pdf"></i>PDF
       </a>
       <button onclick="window.print()" class="att-action-btn">
@@ -671,6 +683,9 @@ function applyFilters() {
   var url='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type={{ person_type }}';
   {% if person_type=='employees' %}
   var d=document.getElementById('deptFilter').value; if(d) url+='&department_id='+d;
+  {% else %}
+  {% if contract_filter and contract_filter != 'all' %}url+='&contract='+encodeURIComponent({{ contract_filter|tojson }});{% endif %}
+  var lc=document.getElementById('locationFilter'); if(lc&&lc.value)url+='&location='+encodeURIComponent(lc.value);
   {% endif %}
   window.location.href=url;
 }
@@ -685,18 +700,19 @@ function applyContractFilter() {
   document.querySelectorAll('.dd-cb').forEach(function(cb){if(cb.dataset.val!=='all'&&cb.checked)sel.push(cb.dataset.val);});
   var m=document.getElementById('monthSelect').value,y=document.getElementById('yearSelect').value;
   var url='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type=drivers';
-  if(sel.length)url+='&contract='+sel.join(',');
+  if(sel.length)url+='&contract='+sel.map(encodeURIComponent).join(',');
+  var lc=document.getElementById('locationFilter'); if(lc&&lc.value)url+='&location='+encodeURIComponent(lc.value);
   window.location.href=url;
 }
 
 document.addEventListener('DOMContentLoaded', function() {
   initLock();
-  var items=[{val:'all',label:'جميع الانواع'},{val:'موسمي',label:'موسمي'},{val:'موسمي-درنة',label:'موسمي-درنة'},{val:'احتياطي',label:'احتياطي'},{val:'ركوبة عامة',label:'ركوبة عامة'},{val:'ايجار لغرض التمليك',label:'ايجار لغرض التمليك'}];
+  var items=[{val:'all',label:'جميع الانواع'}{% for v, l in driver_contract_types %},{val:{{ v|tojson }},label:{{ l|tojson }}}{% endfor %}];
   var saved={{ contract_types|tojson }}, panel=document.getElementById('ddPanel');
   if(panel){
     var html='';
     items.forEach(function(it){
-      var chk=(it.val==='all'&&!saved.length)||saved.indexOf(it.val)!==-1;
+      var chk=(it.val==='all'&&!saved.length)||saved.indexOf(it.val)!==-1||saved.indexOf(it.label)!==-1;
       html+='<label style="display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;font-size:12px;border-radius:6px;transition:background 0.15s;white-space:nowrap" onmouseover="this.style.background=\'#f1f5f9\'" onmouseout="this.style.background=\'transparent\'">';
       html+='<input type="checkbox" class="dd-cb" data-val="'+it.val+'" '+(chk?'checked':'')+' style="cursor:pointer;width:15px;height:15px;accent-color:var(--primary)">';
       html+='<span>'+it.label+'</span></label>';
