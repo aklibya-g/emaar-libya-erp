@@ -261,7 +261,7 @@
           {% set approval_n = pending_driver_approvals if current_user.is_admin else (movement_pending_drivers|default(0)) %}
           {% set approval_rj = movement_rejected_drivers|default(0) if not current_user.is_admin else 0 %}
           <a href="{{ url_for('drivers.drivers_list', approval='pending') }}" class="topbar-notification text-decoration-none" title="اعتماد/رفض السائقين — دخول مباشر">
-            <i class="bi bi-patch-check" style="font-size:17px;color:{{ '#dc2626' if approval_rj > 0 and approval_n == 0 else '#f59e0b' if approval_n > 0 else '#64748b' }}"></i>
+            <i class="bi bi-patch-check" style="font-size:17px;color:{{ 'var(--accent-red,#dc2626)' if approval_rj > 0 and approval_n == 0 else 'var(--accent-yellow,#f59e0b)' if approval_n > 0 else 'var(--text-muted,#64748b)' }}"></i>
             {% if approval_n %}
             <span class="tb-badge bg-warning text-dark">{{ approval_n }}</span>
             {% elif approval_rj %}
@@ -270,10 +270,10 @@
           </a>
           {% endif %}
           <button type="button" id="alertSoundToggle" class="topbar-notification text-decoration-none" title="صوت التنبيهات: مفعل — اضغط للإيقاف">
-            <i class="bi bi-volume-up-fill" id="alertSoundIcon" style="font-size:17px;color:#059669"></i>
+            <i class="bi bi-volume-up-fill" id="alertSoundIcon" style="font-size:17px;color:var(--accent-green,#059669)"></i>
           </button>
           <button type="button" id="arabicModeToggle" class="topbar-notification text-decoration-none" title="وضع الكتابة العربية: مفعل — اضغط للإيقاف">
-            <span id="arabicModeLabel" style="font-size:15px;font-weight:800;color:#059669;">ع</span>
+            <span id="arabicModeLabel" style="font-size:15px;font-weight:800;color:var(--accent-green,#059669);">ع</span>
           </button>
           <button type="button" id="arabicConvertBtn" class="topbar-notification text-decoration-none" title="تحويل النص من الإنجليزية إلى عربي">
             <span style="font-size:17px;color:var(--text-color);">&#8646;</span>
@@ -308,7 +308,7 @@
               </button>
               <button class="theme-option" data-theme="exec">
                 <span class="theme-dot exec"></span>
-                <span>نُخَلَّف</span>
+                <span>الذهبي</span>
               </button>
             </div>
           </div>
@@ -344,23 +344,23 @@
       {% endwith %}
 
       <!-- Global alert toast + sound -->
-      <div id="alertToast" style="display:none;position:fixed;top:110px;left:50%;transform:translateX(-50%);z-index:99999;min-width:340px;max-width:520px;border-radius:16px;padding:16px 22px;box-shadow:0 12px 40px rgba(0,0,0,0.28);border:2px solid #f59e0b;background:linear-gradient(135deg,#fffbeb,#fef3c7);animation:alertSlideIn 0.4s ease;color:#92400e;">
+      <div id="alertToast" style="display:none;position:fixed;top:110px;left:50%;transform:translateX(-50%);z-index:99999;min-width:340px;max-width:520px;border-radius:16px;padding:16px 22px;box-shadow:0 12px 40px rgba(0,0,0,0.28);border:2px solid var(--warm-border,#f59e0b);background:var(--warm-bg,linear-gradient(135deg,#fffbeb,#fef3c7));animation:alertSlideIn 0.4s ease;color:var(--warm-ink,#92400e);">
         <div style="display:flex;align-items:center;gap:14px;">
-          <div id="alertToastIcon" style="width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#f97316);display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:alertPulse 1s ease infinite;">
+          <div id="alertToastIcon" style="width:46px;height:46px;border-radius:12px;background:var(--warm-chip,linear-gradient(135deg,#f59e0b,#f97316));display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:alertPulse 1s ease infinite;">
             <i class="bi bi-bell-fill" style="color:#fff;font-size:22px"></i>
           </div>
           <div style="flex:1;min-width:0;">
             <div id="alertToastTitle" style="font-weight:800;font-size:14px;margin-bottom:2px;">تنبيه جديد</div>
-            <div id="alertToastMsg" style="font-size:13px;color:#a16207;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+            <div id="alertToastMsg" style="font-size:13px;color:var(--warm-sub,#a16207);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
           </div>
-          <button type="button" onclick="document.getElementById('alertToast').style.display='none'" style="background:none;border:none;color:#b45309;font-size:18px;cursor:pointer;padding:0 4px;" title="إغلاق">&times;</button>
+          <button type="button" onclick="document.getElementById('alertToast').style.display='none'" style="background:none;border:none;color:var(--warm-deep,#b45309);font-size:18px;cursor:pointer;padding:0 4px;" title="إغلاق">&times;</button>
         </div>
-        <a id="alertToastLink" href="#" style="display:inline-block;margin-top:10px;margin-right:60px;font-size:12px;font-weight:700;color:#b45309;text-decoration:underline;">عرض التفاصيل</a>
+        <a id="alertToastLink" href="#" style="display:inline-block;margin-top:10px;margin-right:60px;font-size:12px;font-weight:700;color:var(--warm-deep,#b45309);text-decoration:underline;">عرض التفاصيل</a>
       </div>
       <style>
         @keyframes alertSlideIn { from { opacity:0; transform:translateX(-50%) translateY(-24px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
-        @keyframes alertPulse { 0%,100% { transform:scale(1); box-shadow:0 0 0 0 rgba(245,158,11,0.5); } 50% { transform:scale(1.08); box-shadow:0 0 0 12px rgba(245,158,11,0); } }
-        @keyframes bannerGlow { 0%,100% { box-shadow:0 0 0 0 rgba(245,158,11,0.35); } 50% { box-shadow:0 0 18px 4px rgba(245,158,11,0.45); } }
+        @keyframes alertPulse { 0%,100% { transform:scale(1); box-shadow:0 0 0 0 rgba(var(--warm-rgb,245,158,11),0.5); } 50% { transform:scale(1.08); box-shadow:0 0 0 12px rgba(var(--warm-rgb,245,158,11),0); } }
+        @keyframes bannerGlow { 0%,100% { box-shadow:0 0 0 0 rgba(var(--warm-rgb,245,158,11),0.35); } 50% { box-shadow:0 0 18px 4px rgba(var(--warm-rgb,245,158,11),0.45); } }
         .approval-banner-glow { animation: bannerGlow 2s ease infinite; }
       </style>
 
@@ -617,11 +617,11 @@
         if (!btn || !icon) return;
         if (isSoundOn()) {
           icon.className = 'bi bi-volume-up-fill';
-          icon.style.color = '#059669';
+          icon.style.color = 'var(--accent-green,#059669)';
           btn.title = 'صوت التنبيهات: مفعل — اضغط للإيقاف';
         } else {
           icon.className = 'bi bi-volume-mute-fill';
-          icon.style.color = '#94a3b8';
+          icon.style.color = 'var(--text-muted,#94a3b8)';
           btn.title = 'صوت التنبيهات: مُوقف — اضغط للتشغيل';
         }
       }
@@ -669,17 +669,17 @@
         else { link.style.display = 'none'; }
         var danger = (type || '').indexOf('reject') >= 0;
         if (danger) {
-          toast.style.borderColor = '#ef4444';
-          toast.style.background = 'linear-gradient(135deg,#fef2f2,#fee2e2)';
-          toast.style.color = '#991b1b';
-          document.getElementById('alertToastIcon').style.background = 'linear-gradient(135deg,#ef4444,#dc2626)';
-          document.getElementById('alertToastMsg').style.color = '#b91c1c';
+          toast.style.borderColor = 'var(--bad-border,#ef4444)';
+          toast.style.background = 'var(--bad-bg,linear-gradient(135deg,#fef2f2,#fee2e2))';
+          toast.style.color = 'var(--bad-ink,#991b1b)';
+          document.getElementById('alertToastIcon').style.background = 'var(--bad-chip,linear-gradient(135deg,#ef4444,#dc2626))';
+          document.getElementById('alertToastMsg').style.color = 'var(--bad-sub,#b91c1c)';
         } else {
-          toast.style.borderColor = '#f59e0b';
-          toast.style.background = 'linear-gradient(135deg,#fffbeb,#fef3c7)';
-          toast.style.color = '#92400e';
-          document.getElementById('alertToastIcon').style.background = 'linear-gradient(135deg,#f59e0b,#f97316)';
-          document.getElementById('alertToastMsg').style.color = '#a16207';
+          toast.style.borderColor = 'var(--warm-border,#f59e0b)';
+          toast.style.background = 'var(--warm-bg,linear-gradient(135deg,#fffbeb,#fef3c7))';
+          toast.style.color = 'var(--warm-ink,#92400e)';
+          document.getElementById('alertToastIcon').style.background = 'var(--warm-chip,linear-gradient(135deg,#f59e0b,#f97316))';
+          document.getElementById('alertToastMsg').style.color = 'var(--warm-sub,#a16207)';
         }
         toast.style.display = 'block';
         if (toastHideTimer) clearTimeout(toastHideTimer);

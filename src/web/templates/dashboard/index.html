@@ -2,7 +2,7 @@
 {% block title %}لوحة التحكم | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 {% block content %}
 <style>
-  .welcome-banner { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #06b6d4 100%); border-radius: 16px; padding: 28px 32px; color: #fff; margin-bottom: 24px; position: relative; overflow: hidden; }
+  .welcome-banner { background: var(--brand-hero, linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #06b6d4 100%)); border-radius: 16px; padding: 28px 32px; color: #fff; margin-bottom: 24px; position: relative; overflow: hidden; }
   .welcome-banner::before { content: ''; position: absolute; top: -50%; right: -20%; width: 300px; height: 300px; background: rgba(255,255,255,0.05); border-radius: 50%; }
   .welcome-banner::after { content: ''; position: absolute; bottom: -60%; left: -10%; width: 250px; height: 250px; background: rgba(255,255,255,0.05); border-radius: 50%; }
   .welcome-banner h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; position: relative; z-index: 1; }
@@ -30,17 +30,17 @@
   .section-header a { font-size: 12px; }
 
   .corr-table { border-collapse: separate; border-spacing: 0; }
-  .corr-table thead th { background: #f8fafc; color: var(--text-secondary, #64748b); padding: 10px 14px; font-size: 11px; font-weight: 600; text-align: right; border-bottom: 1px solid var(--border-color, #e2e8f0); }
+  .corr-table thead th { background: var(--bg-input, #f8fafc); color: var(--text-secondary, #64748b); padding: 10px 14px; font-size: 11px; font-weight: 600; text-align: right; border-bottom: 1px solid var(--border-color, #e2e8f0); }
   .corr-table tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border-color, #f1f5f9); font-size: 12px; }
   .corr-table tbody tr:hover { background: var(--hover-bg, #f8fafc); }
   .corr-table tbody tr:last-child td { border-bottom: none; }
-  .corr-ref { font-weight: 600; color: #1e40af; text-decoration: none; }
+  .corr-ref { font-weight: 600; color: var(--tone-ink, #1e40af); text-decoration: none; }
   .corr-ref:hover { text-decoration: underline; }
 
   .monthly-bar { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-color, #f1f5f9); }
   .monthly-bar:last-child { border-bottom: none; }
   .monthly-bar .m-name { font-size: 12px; color: var(--text-secondary, #64748b); width: 70px; flex-shrink: 0; }
-  .monthly-bar .m-track { flex: 1; height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+  .monthly-bar .m-track { flex: 1; height: 8px; background: var(--bg-hover, #f1f5f9); border-radius: 4px; overflow: hidden; }
   .monthly-bar .m-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
   .monthly-bar .m-count { font-size: 12px; font-weight: 700; width: 30px; text-align: left; }
 
@@ -62,20 +62,20 @@
   {% if work_order_alerts %}
   <div style="flex:2 1 460px;min-width:300px;">
     <div class="section-header mb-3">
-      <h5><i class="bi bi-clipboard-check-fill me-2" style="color:#f59e0b"></i>اوامر تشغيل بانتظار الاعتماد <span style="background:#fef3c7;color:#92400e;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700;">{{ work_order_alerts|length }}</span></h5>
+      <h5><i class="bi bi-clipboard-check-fill me-2" style="color:var(--tone-amber,#f59e0b)"></i>اوامر تشغيل بانتظار الاعتماد <span style="background:var(--warm-pill,#fef3c7);color:var(--warm-ink,#92400e);padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700;">{{ work_order_alerts|length }}</span></h5>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;">
       {% for wo in work_order_alerts %}
       <a href="{{ url_for('marketing.work_order_detail', order_id=wo.id) }}" class="text-decoration-none" style="flex:0 0 auto;">
-        <div style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fde68a;border-radius:12px;padding:12px 18px;display:flex;align-items:center;gap:12px;transition:all 0.2s;cursor:pointer;min-width:280px;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 15px rgba(245,158,11,0.15)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-          <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#f97316);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <div style="background:var(--warm-bg,linear-gradient(135deg,#fffbeb,#fef3c7));border:1px solid var(--warm-border-soft,#fde68a);border-radius:12px;padding:12px 18px;display:flex;align-items:center;gap:12px;transition:all 0.2s;cursor:pointer;min-width:280px;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 15px rgba(245,158,11,0.15)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+          <div style="width:40px;height:40px;border-radius:10px;background:var(--warm-chip,linear-gradient(135deg,#f59e0b,#f97316));display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             <i class="bi bi-clipboard-data" style="font-size:18px;color:#fff;"></i>
           </div>
           <div style="flex:1;">
-            <div style="font-size:13px;font-weight:700;color:#92400e;margin-bottom:2px;">أمر تشغيل رقم {{ wo.order_number }}</div>
-            <div style="font-size:11px;color:#a16207;">بانتظار: {{ wo.needed }}</div>
+            <div style="font-size:13px;font-weight:700;color:var(--warm-ink,#92400e);margin-bottom:2px;">أمر تشغيل رقم {{ wo.order_number }}</div>
+            <div style="font-size:11px;color:var(--warm-sub,#a16207);">بانتظار: {{ wo.needed }}</div>
           </div>
-          <i class="bi bi-arrow-left" style="color:#d97706;font-size:14px;"></i>
+          <i class="bi bi-arrow-left" style="color:var(--warm-arrow,#d97706);font-size:14px;"></i>
         </div>
       </a>
       {% endfor %}
@@ -86,48 +86,48 @@
   <div style="flex:1 1 340px;min-width:280px;">
     <div class="section-header mb-3">
       {% if current_user.is_admin %}
-      <h5><i class="bi bi-person-badge me-2" style="color:#f59e0b"></i>سائقين بانتظار الاعتماد <span style="background:#fef3c7;color:#92400e;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700;">{{ pending_driver_approvals }}</span></h5>
+      <h5><i class="bi bi-person-badge me-2" style="color:var(--tone-amber,#f59e0b)"></i>سائقين بانتظار الاعتماد <span style="background:var(--warm-pill,#fef3c7);color:var(--warm-ink,#92400e);padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700;">{{ pending_driver_approvals }}</span></h5>
       {% else %}
-      <h5><i class="bi bi-send-check me-2" style="color:#2563eb"></i>حالة سائقي إدارة الحركة</h5>
+      <h5><i class="bi bi-send-check me-2" style="color:var(--tone-blue,#3b82f6)"></i>حالة سائقي إدارة الحركة</h5>
       {% endif %}
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;">
       {% if current_user.is_admin and pending_driver_approvals %}
       <a href="{{ url_for('drivers.drivers_list', approval='pending') }}" class="text-decoration-none" style="flex:0 0 auto;">
-        <div class="approval-banner-glow" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #f59e0b;border-radius:14px;padding:16px 24px;display:flex;align-items:center;gap:12px;transition:all 0.2s;min-width:340px;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
-          <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#f97316);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <div class="approval-banner-glow" style="background:var(--warm-bg,linear-gradient(135deg,#fffbeb,#fef3c7));border:2px solid var(--warm-border,#f59e0b);border-radius:14px;padding:16px 24px;display:flex;align-items:center;gap:12px;transition:all 0.2s;min-width:340px;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+          <div style="width:48px;height:48px;border-radius:12px;background:var(--warm-chip,linear-gradient(135deg,#f59e0b,#f97316));display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             <i class="bi bi-person-plus-fill" style="font-size:22px;color:#fff;"></i>
           </div>
           <div style="flex:1;">
-            <div style="font-size:14px;font-weight:800;color:#92400e;margin-bottom:2px;">تنبيه: يوجد {{ pending_driver_approvals }} سائق بانتظار اعتمادك</div>
-            <div style="font-size:12px;color:#a16207;">من إدارة الحركة — برجاء الاعتماد أو الرفض</div>
+            <div style="font-size:14px;font-weight:800;color:var(--warm-ink,#92400e);margin-bottom:2px;">تنبيه: يوجد {{ pending_driver_approvals }} سائق بانتظار اعتمادك</div>
+            <div style="font-size:12px;color:var(--warm-sub,#a16207);">من إدارة الحركة — برجاء الاعتماد أو الرفض</div>
           </div>
-          <i class="bi bi-arrow-left" style="color:#d97706;font-size:16px;"></i>
+          <i class="bi bi-arrow-left" style="color:var(--warm-arrow,#d97706);font-size:16px;"></i>
         </div>
       </a>
       {% elif is_movement|default(false) %}
       {% if movement_pending_drivers %}
       <a href="{{ url_for('drivers.drivers_list', approval='pending') }}" class="text-decoration-none" style="flex:0 0 auto;">
-        <div class="approval-banner-glow" style="background:linear-gradient(135deg,#eff6ff,#dbeafe);border:2px solid #3b82f6;border-radius:14px;padding:16px 24px;display:flex;align-items:center;gap:12px;min-width:300px;">
-          <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <div class="approval-banner-glow" style="background:var(--info-bg,linear-gradient(135deg,#eff6ff,#dbeafe));border:2px solid var(--info-border,#3b82f6);border-radius:14px;padding:16px 24px;display:flex;align-items:center;gap:12px;min-width:300px;">
+          <div style="width:48px;height:48px;border-radius:12px;background:var(--info-chip,linear-gradient(135deg,#3b82f6,#2563eb));display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             <i class="bi bi-hourglass-split" style="font-size:22px;color:#fff;"></i>
           </div>
           <div>
-            <div style="font-size:14px;font-weight:800;color:#1e40af;margin-bottom:2px;">{{ movement_pending_drivers }} سائق قمت بإرساله بانتظار اعتماد المدير</div>
-            <div style="font-size:12px;color:#1d4ed8;">تم الإرسال لقسم الحركة ↔ المدير التنفيذي</div>
+            <div style="font-size:14px;font-weight:800;color:var(--info-ink,#1e40af);margin-bottom:2px;">{{ movement_pending_drivers }} سائق قمت بإرساله بانتظار اعتماد المدير</div>
+            <div style="font-size:12px;color:var(--info-sub,#1d4ed8);">تم الإرسال لقسم الحركة ↔ المدير التنفيذي</div>
           </div>
         </div>
       </a>
       {% endif %}
       {% if movement_rejected_drivers %}
       <a href="{{ url_for('drivers.drivers_list', approval='rejected') }}" class="text-decoration-none" style="flex:0 0 auto;">
-        <div class="approval-banner-glow" style="background:linear-gradient(135deg,#fef2f2,#fee2e2);border:2px solid #ef4444;border-radius:14px;padding:16px 24px;display:flex;align-items:center;gap:12px;min-width:280px;">
-          <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#ef4444,#dc2626);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <div class="approval-banner-glow" style="background:var(--bad-bg,linear-gradient(135deg,#fef2f2,#fee2e2));border:2px solid var(--bad-border,#ef4444);border-radius:14px;padding:16px 24px;display:flex;align-items:center;gap:12px;min-width:280px;">
+          <div style="width:48px;height:48px;border-radius:12px;background:var(--bad-chip,linear-gradient(135deg,#ef4444,#dc2626));display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             <i class="bi bi-x-octagon-fill" style="font-size:22px;color:#fff;"></i>
           </div>
           <div>
-            <div style="font-size:14px;font-weight:800;color:#991b1b;margin-bottom:2px;">{{ movement_rejected_drivers }} سائق مرفوض — يتطلب مراجعة</div>
-            <div style="font-size:12px;color:#b91c1c;">راجع سبب الرفض ثم أعد الإرسال</div>
+            <div style="font-size:14px;font-weight:800;color:var(--bad-ink,#991b1b);margin-bottom:2px;">{{ movement_rejected_drivers }} سائق مرفوض — يتطلب مراجعة</div>
+            <div style="font-size:12px;color:var(--bad-sub,#b91c1c);">راجع سبب الرفض ثم أعد الإرسال</div>
           </div>
         </div>
       </a>
@@ -153,38 +153,38 @@
 <!-- Main Stats -->
 <div class="dash-stats">
   <a href="{{ url_for('employees.employees_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(59,130,246,0.1);color:#3b82f6"><i class="bi bi-people-fill"></i></div>
-    <div class="number" style="color:#3b82f6">{{ employee_count }}</div>
+    <div class="icon-wrap" style="background:var(--tone-blue-soft,rgba(59,130,246,0.1));color:var(--tone-blue,#3b82f6)"><i class="bi bi-people-fill"></i></div>
+    <div class="number" style="color:var(--tone-blue,#3b82f6)">{{ employee_count }}</div>
     <div class="label">الموظفين</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('driver_hr.driver_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(16,185,129,0.1);color:#10b981"><i class="bi bi-truck"></i></div>
-    <div class="number" style="color:#10b981">{{ driver_count }}</div>
+    <div class="icon-wrap" style="background:var(--tone-green-soft,rgba(16,185,129,0.1));color:var(--tone-green,#10b981)"><i class="bi bi-truck"></i></div>
+    <div class="number" style="color:var(--tone-green,#10b981)">{{ driver_count }}</div>
     <div class="label">السائقين</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('customers.customers_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(245,158,11,0.1);color:#f59e0b"><i class="bi bi-person-badge"></i></div>
-    <div class="number" style="color:#f59e0b">{{ customer_count }}</div>
+    <div class="icon-wrap" style="background:var(--tone-amber-soft,rgba(245,158,11,0.1));color:var(--tone-amber,#f59e0b)"><i class="bi bi-person-badge"></i></div>
+    <div class="number" style="color:var(--tone-amber,#f59e0b)">{{ customer_count }}</div>
     <div class="label">العملاء</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('departments.departments_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(139,92,246,0.1);color:#8b5cf6"><i class="bi bi-diagram-3-fill"></i></div>
-    <div class="number" style="color:#8b5cf6">{{ department_count }}</div>
+    <div class="icon-wrap" style="background:var(--tone-purple-soft,rgba(139,92,246,0.1));color:var(--tone-purple,#8b5cf6)"><i class="bi bi-diagram-3-fill"></i></div>
+    <div class="number" style="color:var(--tone-purple,#8b5cf6)">{{ department_count }}</div>
     <div class="label">الأقسام</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('correspondence.correspondence_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(6,182,212,0.1);color:#06b6d4"><i class="bi bi-envelope-paper-fill"></i></div>
-    <div class="number" style="color:#06b6d4">{{ total_correspondence }}</div>
+    <div class="icon-wrap" style="background:var(--tone-cyan-soft,rgba(6,182,212,0.1));color:var(--tone-cyan,#06b6d4)"><i class="bi bi-envelope-paper-fill"></i></div>
+    <div class="number" style="color:var(--tone-cyan,#06b6d4)">{{ total_correspondence }}</div>
     <div class="label">المراسلات</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('warehouses.warehouses_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(239,68,68,0.1);color:#ef4444"><i class="bi bi-box-seam-fill"></i></div>
-    <div class="number" style="color:#ef4444">{{ warehouse_count }}</div>
+    <div class="icon-wrap" style="background:var(--tone-red-soft,rgba(239,68,68,0.1));color:var(--tone-red,#ef4444)"><i class="bi bi-box-seam-fill"></i></div>
+    <div class="number" style="color:var(--tone-red,#ef4444)">{{ warehouse_count }}</div>
     <div class="label">المخازن</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
@@ -193,38 +193,38 @@
 <!-- Alert Stats Row -->
 <div class="dash-stats">
   <a href="{{ url_for('hr.leave_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(139,92,246,0.1);color:#8b5cf6"><i class="bi bi-calendar2-check"></i></div>
-    <div class="number" style="color:#8b5cf6">{{ pending_leaves|default(0) }}</div>
+    <div class="icon-wrap" style="background:var(--tone-purple-soft,rgba(139,92,246,0.1));color:var(--tone-purple,#8b5cf6)"><i class="bi bi-calendar2-check"></i></div>
+    <div class="number" style="color:var(--tone-purple,#8b5cf6)">{{ pending_leaves|default(0) }}</div>
     <div class="label">طلبات الاجازة</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('marketing.trips_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(245,158,11,0.1);color:#f59e0b"><i class="bi bi-geo-alt-fill"></i></div>
-    <div class="number" style="color:#f59e0b">{{ total_trips_month|default(0) }}</div>
+    <div class="icon-wrap" style="background:var(--tone-amber-soft,rgba(245,158,11,0.1));color:var(--tone-amber,#f59e0b)"><i class="bi bi-geo-alt-fill"></i></div>
+    <div class="number" style="color:var(--tone-amber,#f59e0b)">{{ total_trips_month|default(0) }}</div>
     <div class="label">كشف الرحلات الشهرية</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('finance.finance_dashboard') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(16,185,129,0.1);color:#10b981"><i class="bi bi-wallet2"></i></div>
-    <div class="number" style="color:#10b981">{{ pending_finance_claims|default(0) }}</div>
+    <div class="icon-wrap" style="background:var(--tone-green-soft,rgba(16,185,129,0.1));color:var(--tone-green,#10b981)"><i class="bi bi-wallet2"></i></div>
+    <div class="number" style="color:var(--tone-green,#10b981)">{{ pending_finance_claims|default(0) }}</div>
     <div class="label">المطالبات المالية</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('marketing.work_orders_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(239,68,68,0.1);color:#ef4444"><i class="bi bi-clipboard-check-fill"></i></div>
-    <div class="number" style="color:#ef4444">{{ work_order_alerts|length|default(0) }}</div>
+    <div class="icon-wrap" style="background:var(--tone-red-soft,rgba(239,68,68,0.1));color:var(--tone-red,#ef4444)"><i class="bi bi-clipboard-check-fill"></i></div>
+    <div class="number" style="color:var(--tone-red,#ef4444)">{{ work_order_alerts|length|default(0) }}</div>
     <div class="label">اوامر التشغيل</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('marketing.trips_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(236,72,153,0.1);color:#ec4899"><i class="bi bi-bus-front-fill"></i></div>
-    <div class="number" style="color:#ec4899">{{ school_trips_count|default(0) }}</div>
+    <div class="icon-wrap" style="background:var(--tone-pink-soft,rgba(236,72,153,0.1));color:var(--tone-pink,#ec4899)"><i class="bi bi-bus-front-fill"></i></div>
+    <div class="number" style="color:var(--tone-pink,#ec4899)">{{ school_trips_count|default(0) }}</div>
     <div class="label">رحلات المدارس</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
   <a href="{{ url_for('hr.notifications_list') }}" class="dash-stat">
-    <div class="icon-wrap" style="background:rgba(245,158,11,0.1);color:#f59e0b"><i class="bi bi-bell-fill"></i></div>
-    <div class="number" style="color:#f59e0b">{{ unread_notifications|default(0) }}</div>
+    <div class="icon-wrap" style="background:var(--tone-amber-soft,rgba(245,158,11,0.1));color:var(--tone-amber,#f59e0b)"><i class="bi bi-bell-fill"></i></div>
+    <div class="number" style="color:var(--tone-amber,#f59e0b)">{{ unread_notifications|default(0) }}</div>
     <div class="label">الاشعارات</div>
     <div class="arrow"><i class="bi bi-arrow-left"></i></div>
   </a>
@@ -234,7 +234,7 @@
 
 <!-- Quick Actions -->
 <div class="section-header" id="quickHeader" style="padding:10px 14px;border-radius:12px;transition:all 0.3s;">
-  <h5 style="display:flex;align-items:center;gap:8px;margin:0;"><i class="bi bi-lightning-charge-fill" style="color:#f59e0b"></i>إجراءات سريعة</h5>
+  <h5 style="display:flex;align-items:center;gap:8px;margin:0;"><i class="bi bi-lightning-charge-fill" style="color:var(--tone-amber,#f59e0b)"></i>إجراءات سريعة</h5>
   <button onclick="toggleQuickActions()" id="toggleQuickBtn" style="background:transparent;border:1px solid var(--border-color,#e2e8f0);border-radius:8px;padding:4px 12px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--text-secondary,#64748b);transition:all 0.3s;">
     <i class="bi" id="toggleQuickIcon"></i>
     <span id="toggleQuickText"></span>
@@ -242,23 +242,23 @@
 </div>
 <div class="quick-grid" id="quickGrid">
   <a href="{{ url_for('employees.employees_add') }}" class="quick-card">
-    <div class="q-icon" style="background:rgba(59,130,246,0.1);color:#3b82f6"><i class="bi bi-person-plus"></i></div>
+    <div class="q-icon" style="background:var(--tone-blue-soft,rgba(59,130,246,0.1));color:var(--tone-blue,#3b82f6)"><i class="bi bi-person-plus"></i></div>
     <div class="q-info"><div class="q-title">إضافة موظف</div><div class="q-desc">تسجيل موظف جديد في النظام</div></div>
   </a>
   <a href="{{ url_for('correspondence.correspondence_add') }}" class="quick-card">
-    <div class="q-icon" style="background:rgba(6,182,212,0.1);color:#06b6d4"><i class="bi bi-envelope-plus"></i></div>
+    <div class="q-icon" style="background:var(--tone-cyan-soft,rgba(6,182,212,0.1));color:var(--tone-cyan,#06b6d4)"><i class="bi bi-envelope-plus"></i></div>
     <div class="q-info"><div class="q-title">إنشاء مراسلة</div><div class="q-desc">إنشاء مراسلة جديدة</div></div>
   </a>
   <a href="{{ url_for('marketing.approval_tracking') }}" class="quick-card">
-    <div class="q-icon" style="background:rgba(245,158,11,0.1);color:#f59e0b"><i class="bi bi-clipboard-check"></i></div>
+    <div class="q-icon" style="background:var(--tone-amber-soft,rgba(245,158,11,0.1));color:var(--tone-amber,#f59e0b)"><i class="bi bi-clipboard-check"></i></div>
     <div class="q-info"><div class="q-title">تتبع الاعتمادات</div><div class="q-desc">تتبع اعتماد اوامر التشغيل</div></div>
   </a>
   <a href="{{ url_for('vehicles.vehicle_add') }}" class="quick-card">
-    <div class="q-icon" style="background:rgba(16,185,129,0.1);color:#10b981"><i class="bi bi-car-front"></i></div>
+    <div class="q-icon" style="background:var(--tone-green-soft,rgba(16,185,129,0.1));color:var(--tone-green,#10b981)"><i class="bi bi-car-front"></i></div>
     <div class="q-info"><div class="q-title">إضافة سيارة</div><div class="q-desc">تسجيل مركبة جديدة</div></div>
   </a>
   <a href="{{ url_for('hr.hr_dashboard') }}" class="quick-card">
-    <div class="q-icon" style="background:rgba(139,92,246,0.1);color:#8b5cf6"><i class="bi bi-speedometer2"></i></div>
+    <div class="q-icon" style="background:var(--tone-purple-soft,rgba(139,92,246,0.1));color:var(--tone-purple,#8b5cf6)"><i class="bi bi-speedometer2"></i></div>
     <div class="q-info"><div class="q-title">شؤون الموظفين</div><div class="q-desc">لوحة تحكم قسم الشؤون الادارية</div></div>
   </a>
 </div>
@@ -302,7 +302,7 @@ updateQuickBtn();
   <div class="col-md-3">
     <a href="{{ url_for('correspondence.correspondence_list', direction='IN') }}" class="text-decoration-none">
       <div class="dash-stat" style="text-align:center">
-        <div class="number" style="color:#3b82f6">{{ incoming_count }}</div>
+        <div class="number" style="color:var(--tone-blue,#3b82f6)">{{ incoming_count }}</div>
         <div class="label">الواردة</div>
       </div>
     </a>
@@ -310,7 +310,7 @@ updateQuickBtn();
   <div class="col-md-3">
     <a href="{{ url_for('correspondence.correspondence_list', direction='OUT') }}" class="text-decoration-none">
       <div class="dash-stat" style="text-align:center">
-        <div class="number" style="color:#10b981">{{ outgoing_count }}</div>
+        <div class="number" style="color:var(--tone-green,#10b981)">{{ outgoing_count }}</div>
         <div class="label">الصادرة</div>
       </div>
     </a>
@@ -318,7 +318,7 @@ updateQuickBtn();
   <div class="col-md-3">
     <a href="{{ url_for('correspondence.correspondence_list') }}" class="text-decoration-none">
       <div class="dash-stat" style="text-align:center">
-        <div class="number" style="color:#f59e0b">{{ draft_count }}</div>
+        <div class="number" style="color:var(--tone-amber,#f59e0b)">{{ draft_count }}</div>
         <div class="label">المسودات</div>
       </div>
     </a>
@@ -326,7 +326,7 @@ updateQuickBtn();
   <div class="col-md-3">
     <a href="{{ url_for('correspondence.correspondence_list') }}" class="text-decoration-none">
       <div class="dash-stat" style="text-align:center">
-        <div class="number" style="color:#ef4444">{{ overdue_count }}</div>
+        <div class="number" style="color:var(--tone-red,#ef4444)">{{ overdue_count }}</div>
         <div class="label">المتأخرة</div>
       </div>
     </a>
@@ -340,7 +340,7 @@ updateQuickBtn();
     <div class="card" style="border-radius:14px;border:1px solid var(--border-color,#e2e8f0)">
       <div class="card-header" style="background:transparent;border-color:var(--border-color,#e2e8f0);border-radius:14px 14px 0 0;padding:14px 18px">
         <div class="d-flex justify-content-between align-items-center">
-          <h6 class="mb-0" style="font-weight:700"><i class="bi bi-envelope-paper me-2" style="color:#06b6d4"></i>آخر المراسلات</h6>
+          <h6 class="mb-0" style="font-weight:700"><i class="bi bi-envelope-paper me-2" style="color:var(--tone-cyan,#06b6d4)"></i>آخر المراسلات</h6>
           <a href="{{ url_for('correspondence.correspondence_list') }}" class="btn btn-sm btn-outline-primary" style="border-radius:8px;font-size:11px">عرض الكل</a>
         </div>
       </div>
@@ -364,9 +364,9 @@ updateQuickBtn();
                 <td style="font-size:11px;color:var(--text-secondary,#64748b)">{{ cor.date.strftime('%Y-%m-%d') if cor.date else '-' }}</td>
                 <td>
                   {% if cor.direction == 'IN' %}
-                  <span style="font-size:11px;color:#3b82f6;font-weight:500"><i class="bi bi-arrow-down-circle me-1"></i>واردة</span>
+                  <span style="font-size:11px;color:var(--tone-blue,#3b82f6);font-weight:500"><i class="bi bi-arrow-down-circle me-1"></i>واردة</span>
                   {% else %}
-                  <span style="font-size:11px;color:#10b981;font-weight:500"><i class="bi bi-arrow-up-circle me-1"></i>صادرة</span>
+                  <span style="font-size:11px;color:var(--tone-green,#10b981);font-weight:500"><i class="bi bi-arrow-up-circle me-1"></i>صادرة</span>
                   {% endif %}
                 </td>
                 <td>
@@ -392,7 +392,7 @@ updateQuickBtn();
   <div class="col-lg-4 order-lg-3">
     <div class="card" style="border-radius:14px;border:1px solid var(--border-color,#e2e8f0)">
       <div class="card-header" style="background:transparent;border-color:var(--border-color,#e2e8f0);border-radius:14px 14px 0 0;padding:14px 18px">
-        <h6 class="mb-0" style="font-weight:700"><i class="bi bi-bar-chart-line me-2" style="color:#8b5cf6"></i>الإحصائيات الشهرية</h6>
+        <h6 class="mb-0" style="font-weight:700"><i class="bi bi-bar-chart-line me-2" style="color:var(--tone-purple,#8b5cf6)"></i>الإحصائيات الشهرية</h6>
       </div>
       <div class="card-body">
         {% set max_count = monthly_trend | map(attribute='count') | max if monthly_trend else 1 %}
@@ -401,9 +401,9 @@ updateQuickBtn();
         <div class="monthly-bar">
           <span class="m-name">{{ trend.month }}</span>
           <div class="m-track">
-            <div class="m-fill" style="width:{{ pct }}%;background:linear-gradient(90deg,#3b82f6,#06b6d4)"></div>
+            <div class="m-fill" style="width:{{ pct }}%;background:linear-gradient(90deg,var(--tone-blue,#3b82f6),var(--tone-cyan,#06b6d4))"></div>
           </div>
-          <span class="m-count" style="color:#1e40af">{{ trend.count }}</span>
+          <span class="m-count" style="color:var(--tone-ink,#1e40af)">{{ trend.count }}</span>
         </div>
         {% endfor %}
         {% if not monthly_trend %}

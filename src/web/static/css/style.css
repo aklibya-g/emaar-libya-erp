@@ -47,6 +47,30 @@
   --radius-xl: 20px;
   --transition-fast: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* --- Brand & dashboard tones (each theme may override) --- */
+  --brand-hero: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #06b6d4 100%);
+  --tone-blue: #3b82f6;      --tone-blue-soft: rgba(59, 130, 246, 0.1);
+  --tone-green: #10b981;     --tone-green-soft: rgba(16, 185, 129, 0.1);
+  --tone-amber: #f59e0b;     --tone-amber-soft: rgba(245, 158, 11, 0.1);
+  --tone-purple: #8b5cf6;    --tone-purple-soft: rgba(139, 92, 246, 0.1);
+  --tone-cyan: #06b6d4;      --tone-cyan-soft: rgba(6, 182, 212, 0.1);
+  --tone-red: #ef4444;       --tone-red-soft: rgba(239, 68, 68, 0.1);
+  --tone-pink: #ec4899;      --tone-pink-soft: rgba(236, 72, 153, 0.1);
+  --tone-ink: #1e40af;
+  --hover-bg: #f8fafc;
+  --warm-rgb: 245, 158, 11;
+  --warm-border: #f59e0b;    --warm-border-soft: #fde68a;
+  --warm-bg: linear-gradient(135deg, #fffbeb, #fef3c7);
+  --warm-ink: #92400e;       --warm-sub: #a16207;   --warm-deep: #b45309;
+  --warm-arrow: #d97706;     --warm-pill: #fef3c7;
+  --warm-chip: linear-gradient(135deg, #f59e0b, #f97316);
+  --info-bg: linear-gradient(135deg, #eff6ff, #dbeafe);
+  --info-border: #3b82f6;    --info-chip: linear-gradient(135deg, #3b82f6, #2563eb);
+  --info-ink: #1e40af;       --info-sub: #1d4ed8;
+  --bad-bg: linear-gradient(135deg, #fef2f2, #fee2e2);
+  --bad-border: #ef4444;     --bad-chip: linear-gradient(135deg, #ef4444, #dc2626);
+  --bad-ink: #991b1b;        --bad-sub: #b91c1c;
 }
 
 [data-theme="light"] {
@@ -183,7 +207,7 @@
   --shadow-glow: 0 0 22px rgba(96, 165, 250, 0.12);
 }
 
-/* --- Theme: نُخَلَّف (تنفيذي عاجي — كحلي + ذهبي) --- */
+/* --- Theme: الذهبي (تنفيذي عاجي — كحلي + ذهبي) --- */
 [data-theme="exec"] {
   --bg-body: #f5f2ea;
   --bg-card: #ffffff;
@@ -217,6 +241,30 @@
   --shadow-md: 0 4px 14px rgba(18, 54, 95, 0.1);
   --shadow-lg: 0 10px 30px rgba(18, 54, 95, 0.14);
   --shadow-glow: 0 0 20px rgba(184, 147, 74, 0.16);
+
+  /* --- Brand & dashboard tones: navy + gold (replaces vivid blues/cyans) --- */
+  --brand-hero: linear-gradient(135deg, #12365f 0%, #1c4f86 55%, #b8934a 100%);
+  --tone-blue: #12365f;      --tone-blue-soft: rgba(18, 54, 95, 0.1);
+  --tone-green: #2f7a58;     --tone-green-soft: rgba(47, 122, 88, 0.1);
+  --tone-amber: #b8934a;     --tone-amber-soft: rgba(184, 147, 74, 0.14);
+  --tone-purple: #1c4f86;    --tone-purple-soft: rgba(28, 79, 134, 0.1);
+  --tone-cyan: #2f7a8c;      --tone-cyan-soft: rgba(47, 122, 140, 0.1);
+  --tone-red: #a8402f;       --tone-red-soft: rgba(168, 64, 47, 0.1);
+  --tone-pink: #8a5a6a;      --tone-pink-soft: rgba(138, 90, 106, 0.1);
+  --tone-ink: #12365f;
+  --hover-bg: #f4f0e6;
+  --warm-rgb: 184, 147, 74;
+  --warm-border: #b8934a;    --warm-border-soft: #e6d5ad;
+  --warm-bg: linear-gradient(135deg, #fdf9ef, #f6ecd6);
+  --warm-ink: #7a5c1e;       --warm-sub: #8a6a2f;   --warm-deep: #6f5320;
+  --warm-arrow: #a8842f;     --warm-pill: #f6ecd6;
+  --warm-chip: linear-gradient(135deg, #c9a45c, #a8842f);
+  --info-bg: linear-gradient(135deg, #eef2f8, #e2e9f2);
+  --info-border: #12365f;    --info-chip: linear-gradient(135deg, #1c4f86, #12365f);
+  --info-ink: #14243d;       --info-sub: #1c4f86;
+  --bad-bg: linear-gradient(135deg, #faf1ef, #f4e4e1);
+  --bad-border: #a8402f;     --bad-chip: linear-gradient(135deg, #a8402f, #8f3527);
+  --bad-ink: #7a2e22;        --bad-sub: #8f3527;
 }
 
 /* --- Reset & Base --- */
@@ -1967,3 +2015,24 @@ a:hover {
     font-size: 14px;
   }
 }
+
+/* ============================================================
+   Theme «الذهبي» (exec): retint the few element colors that are
+   hardcoded in style.css so nothing stays vivid blue/green.
+   ============================================================ */
+html[data-theme="exec"] .strip-ava { background: linear-gradient(135deg, #1c4f86, #12365f); }
+html[data-theme="exec"] .strip-online { color: #2f7a58; background: rgba(47, 122, 88, 0.08); border-color: rgba(47, 122, 88, 0.3); }
+html[data-theme="exec"] .strip-dot { background: #2f7a58; box-shadow: 0 0 0 3px rgba(47, 122, 88, 0.18); }
+html[data-theme="exec"] .strip-me { color: #2f7a58; }
+html[data-theme="exec"] .stat-card.stat-teal::before { background: linear-gradient(135deg, #1c4f86, #12365f); }
+html[data-theme="exec"] .stat-card.stat-teal .stat-icon { background: rgba(18, 54, 95, 0.12); color: #12365f; }
+html[data-theme="exec"] .stat-card.stat-orange::before { background: linear-gradient(135deg, #c9a45c, #b8934a); }
+html[data-theme="exec"] .stat-card.stat-orange .stat-icon { background: rgba(184, 147, 74, 0.12); color: #a8842f; }
+html[data-theme="exec"] .stat-card.stat-green .stat-icon { background: rgba(47, 122, 88, 0.12); }
+html[data-theme="exec"] .stat-card.stat-red .stat-icon { background: rgba(168, 64, 47, 0.12); }
+html[data-theme="exec"] .stat-card.stat-yellow .stat-icon { background: rgba(184, 147, 74, 0.12); }
+html[data-theme="exec"] .stat-card.stat-purple .stat-icon { background: rgba(28, 79, 134, 0.12); }
+html[data-theme="exec"] .stat-card.stat-cyan .stat-icon { background: rgba(47, 122, 140, 0.12); }
+html[data-theme="exec"] .badge-warning { background: rgba(184, 147, 74, 0.16) !important; color: #8a6a2f !important; }
+html[data-theme="exec"] .badge-info { background: rgba(47, 122, 140, 0.14) !important; color: #2f7a8c !important; }
+html[data-theme="exec"] .badge-secondary { background: rgba(70, 86, 111, 0.14) !important; color: #46566f !important; }
