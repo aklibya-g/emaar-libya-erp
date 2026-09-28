@@ -117,11 +117,8 @@
   .dh-loc { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:9px; background:rgba(var(--accent-rgb),.08); border:1px solid rgba(var(--accent-rgb),.16); color:var(--text-primary); font-size:12.5px; font-weight:600; white-space:nowrap; }
   .dh-loc i { color:var(--accent); font-size:12px; }
 
-  /* ترويسة الطباعة (تظهر عند الطباعة فقط) */
-  .dh-print-head { display:none; }
-  .dh-print-head .ph-t { font-size:17px; font-weight:800; color:#0f172a; }
-  .dh-print-head .ph-s { font-size:12px; color:#334155; margin-top:2px; }
-  .dh-print-head .ph-m { font-size:11px; color:#475569; margin-top:5px; }
+  /* عناصر وثيقة الطباعة (تظهر عند الطباعة فقط) */
+  .dh-print-head, .dh-print-sign, .dh-print-bar { display:none; }
 
   .dh-acts { display:flex; gap:6px; }
   .dh-act { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-muted); font-size:13.5px; text-decoration:none; transition:var(--transition-fast); }
@@ -148,33 +145,99 @@
   }
 
   @media print {
-    .dh-hero, .dh-toolbar, .dh-card-head, .dh-c-act, .breadcrumb, .toast-container, .sidebar-overlay { display:none !important; }
-    .dh-print-head { display:block !important; text-align:center; margin-bottom:10px; }
+    @page { size:A4; margin:12mm 8mm 15mm 8mm; }
+
+    /* ---------- إخفاء عناصر الواجهة ---------- */
+    .dh-hero, .dh-toolbar, .dh-card-head, .dh-c-act, .breadcrumb, .toast-container, .sidebar-overlay,
+    .dh-empty .dh-btn { display:none !important; }
     html, body { background:#fff !important; }
     .page-content { padding:0 !important; }
-    .dh-card { border:none !important; box-shadow:none !important; border-radius:0 !important; overflow:visible !important; }
+
+    /* ---------- الترويسة الرسمية ---------- */
+    .dh-print-head { display:block !important; color:#0f172a; margin-bottom:8px; }
+    .ph-letter { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+    .ph-brand { display:flex; align-items:center; gap:11px; }
+    .ph-logo { width:56px; height:56px; object-fit:contain; }
+    .ph-co-t { font-size:15.5px; font-weight:800; color:#0f172a; }
+    .ph-co-s { font-size:10.5px; color:#334155; margin-top:3px; }
+    .ph-dept { text-align:left; }
+    .ph-dept-t { font-size:13px; font-weight:800; color:#12365f; }
+    .ph-dept-s { font-size:10.5px; color:#475569; margin-top:3px; }
+    .ph-rule { height:3px; border-top:2.5px solid #12365f; border-bottom:1px solid #12365f; margin:8px 0 10px; }
+    .ph-title { display:block; width:max-content; margin:0 auto 10px; padding:5px 36px; border:1.5px solid #12365f; background:#eef4fd; font-size:16px; font-weight:800; letter-spacing:1.2px; color:#0f2a52; }
+    .ph-meta { display:flex; border:1px solid #94a9c8; }
+    .ph-meta .m { flex:1; display:flex; flex-direction:column; gap:3px; padding:5px 10px; border-inline-start:1px solid #c9d6ea; }
+    .ph-meta .m:first-child { border-inline-start:none; }
+    .ph-meta .k { font-size:9.5px; font-weight:600; color:#5b6b84; }
+    .ph-meta .v { font-size:11.5px; font-weight:800; color:#0f172a; }
+
+    /* ---------- الجدول الرسمي ---------- */
+    .dh-card { border:1.25px solid #12365f !important; box-shadow:none !important; border-radius:2px !important; overflow:visible !important; }
     .table-responsive { overflow:visible !important; }
-    .dh-table { min-width:0 !important; }
+    .dh-table { min-width:0 !important; border-collapse:collapse !important; }
     .dh-table thead { display:table-header-group; }
-    .dh-table thead th { background:#1e293b !important; color:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    .dh-table thead th .i { color:#93c5fd !important; }
-    .dh-table tbody td { border-bottom:1px solid #cbd5e1 !important; padding:7px 10px !important; }
-    .dh-table tbody tr:nth-child(2n) { background:#f8fafc !important; }
+    .dh-table thead th { background:#12365f !important; color:#fff !important; font-size:10.5px !important; letter-spacing:.3px; padding:8px 7px !important; text-align:center !important; border:1px solid #3560a0 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .dh-table thead th .i { display:none !important; }
+    .dh-table tbody td { border:1px solid #c3d0e4 !important; padding:6px 7px !important; font-size:11.5px !important; color:#16233b !important; }
+    .dh-table tbody tr:nth-child(2n) { background:#f3f6fc !important; }
     .dh-table tbody tr:hover { background:transparent !important; box-shadow:none !important; }
     .dh-table tbody tr { page-break-inside:avoid; break-inside:avoid; animation:none !important; }
-    .dh-table, .dh-table *, .dh-avatar, .dh-chip, .dh-loc, .dh-exp, .dh-idx { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    .dh-name { color:#0f172a !important; text-decoration:none !important; }
+    .dh-c-idx { width:34px; }
+    .dh-person .dh-avatar { display:none !important; }
+    .dh-person { gap:0 !important; }
+    .dh-idx { background:transparent !important; border:none !important; width:auto !important; color:#12365f !important; font-weight:800; }
+    .dh-name { color:#0f172a !important; text-decoration:none !important; font-size:12.3px; }
+    .dh-meta { color:#475569 !important; font-size:9.8px !important; }
+    .dh-meta .num-chip { background:transparent !important; border:none !important; padding:0 !important; color:#12365f !important; }
+    .dh-phone { color:#16233b !important; font-size:11.5px !important; }
+    .dh-chip, .dh-loc { border-radius:3px !important; }
+    .dh-lic-n, .dh-exp { font-size:11px !important; }
+    .dh-table, .dh-table *, .dh-chip, .dh-loc, .dh-exp, .dh-idx, .dh-status-col { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .dh-na { color:#8a97ab !important; }
     .dh-empty, .dh-empty .dh-btn { animation:none !important; }
+
+    /* ---------- التوقيعات ---------- */
+    .dh-print-sign { display:flex !important; gap:10px; margin-top:16px; margin-bottom:6px; page-break-inside:avoid; break-inside:avoid; }
+    .dh-print-sign .sg { flex:1; border:1px solid #94a9c8; }
+    .dh-print-sign .sg-t { text-align:center; background:#12365f; color:#fff; font-size:11px; font-weight:800; letter-spacing:.6px; padding:4px 6px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .sg-body { padding:7px 10px 9px; }
+    .sg-r { display:flex; justify-content:space-between; gap:8px; font-size:10.3px; padding:3.5px 0; border-bottom:1px dotted #b9c6da; color:#16233b; }
+    .sg-r .k { color:#5b6b84; font-weight:600; }
+    .sg-r .v { font-weight:700; color:#0f172a; }
+    .sg-role { margin-top:7px; text-align:center; font-size:9.8px; font-weight:800; color:#12365f; background:#eef4fd; border:1px dashed #94a9c8; padding:3px 4px; }
+    .dh-print-sign .sg-stamp { flex:0 0 96px; display:flex; align-items:center; justify-content:center; border:1px dashed #94a9c8; color:#5b6b84; font-size:10.3px; font-weight:700; text-align:center; }
+
+    /* ---------- التذييل المُتكرر على كل الصفحات ---------- */
+    .dh-print-bar { display:flex !important; position:fixed; bottom:0; left:0; right:0; z-index:5; align-items:center; justify-content:space-between; gap:8px; background:#fff; border-top:1.5px solid #12365f; padding:4px 6px; font-size:9.3px; color:#334155; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .dh-print-bar b { color:#12365f; font-weight:800; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<!-- ===== ترويسة الطباعة (تظهر في الكشف المطبوع فقط) ===== -->
+<!-- ===== ترويسة وثيقة الطباعة (تظهر في الكشف المطبوع فقط) ===== -->
 <div class="dh-print-head">
-  <div class="ph-t">كشف السائقين</div>
-  <div class="ph-s">شركة إعمار ليبيا للنقل — قسم الشؤون الإدارية</div>
-  <div class="ph-m">تاريخ الطباعة: {{ today.strftime('%Y-%m-%d') }} — عدد السائقين: {{ drivers|length }}{% if status_filter %} — الحالة: {{ 'نشط' if status_filter == 'active' else 'متوقف' }}{% endif %}{% if search %} — بحث: «{{ search }}»{% endif %}</div>
+  <div class="ph-letter">
+    <div class="ph-brand">
+      <img class="ph-logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="شعار الشركة">
+      <div class="ph-co">
+        <div class="ph-co-t">شركة إعمار ليبيا للنقل</div>
+        <div class="ph-co-s">للنقل الداخلي — الجمهورية الليبية</div>
+      </div>
+    </div>
+    <div class="ph-dept">
+      <div class="ph-dept-t">قسم الشؤون الإدارية</div>
+      <div class="ph-dept-s">إدارة الموارد البشرية — شعبة السائقين</div>
+    </div>
+  </div>
+  <div class="ph-rule"></div>
+  <div class="ph-title">كشف السائقين</div>
+  <div class="ph-meta">
+    <div class="m"><span class="k">تاريخ الإصدار</span><span class="v">{{ today.strftime('%Y-%m-%d') }}</span></div>
+    <div class="m"><span class="k">عدد السائقين</span><span class="v">{{ drivers|length }}</span></div>
+    <div class="m"><span class="k">الحالة</span><span class="v">{{ 'نشط' if status_filter == 'active' else ('متوقف' if status_filter == 'inactive' else 'الكل') }}</span></div>
+    <div class="m"><span class="k">كلمة البحث</span><span class="v">{{ search if search else '—' }}</span></div>
+  </div>
 </div>
 
 <!-- ===== بانر القسم ===== -->
@@ -346,4 +409,40 @@
   </div>
   {% endif %}
 </section>
+
+<!-- ===== توقيعات وثيقة الطباعة (تظهر في الكشف المطبوع فقط) ===== -->
+<div class="dh-print-sign">
+  <div class="sg">
+    <div class="sg-t">أُعدّه</div>
+    <div class="sg-body">
+      <div class="sg-r"><span class="k">الاسم:</span><span class="v">………………………</span></div>
+      <div class="sg-r"><span class="k">التوقيع:</span><span class="v">…………………</span></div>
+      <div class="sg-role">مسؤول الشؤون الإدارية</div>
+    </div>
+  </div>
+  <div class="sg">
+    <div class="sg-t">رَاجَعَه</div>
+    <div class="sg-body">
+      <div class="sg-r"><span class="k">الاسم:</span><span class="v">………………………</span></div>
+      <div class="sg-r"><span class="k">التوقيع:</span><span class="v">…………………</span></div>
+      <div class="sg-role">مسؤول الموارد البشرية</div>
+    </div>
+  </div>
+  <div class="sg">
+    <div class="sg-t">اعتَمَدَه</div>
+    <div class="sg-body">
+      <div class="sg-r"><span class="k">الاسم:</span><span class="v">………………………</span></div>
+      <div class="sg-r"><span class="k">التوقيع:</span><span class="v">…………………</span></div>
+      <div class="sg-role">مدير الشؤون الإدارية</div>
+    </div>
+  </div>
+  <div class="sg-stamp">مكان<br>الختم</div>
+</div>
+
+<!-- ===== تذييل الوثيقة (يُتكرر على كل صفحة) ===== -->
+<div class="dh-print-bar">
+  <span><b>شركة إعمار ليبيا للنقل</b> — قسم الشؤون الإدارية</span>
+  <span>كشف السائقين — نموذج إداري</span>
+  <span>تاريخ الإصدار: {{ today.strftime('%Y-%m-%d') }}</span>
+</div>
 {% endblock %}
