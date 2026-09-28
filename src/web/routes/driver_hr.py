@@ -58,6 +58,7 @@ def driver_hr_dashboard():
 @login_required
 def driver_list():
     with session_scope() as session:
+        from datetime import timedelta
         search = request.args.get("search", "").strip()
         status_filter = request.args.get("status", "").strip()
         q = session.query(Driver).filter(Driver.is_deleted == False)
@@ -72,13 +73,27 @@ def driver_list():
             q = q.filter(Driver.status == status_filter)
         total_count = q.count()
         drivers = q.order_by(Driver.full_name_ar).all()
+
+        # إحصاءات البانر (على جميع السائقين بغض النظر عن الفلاتر)
+        all_rows = session.query(Driver).filter(Driver.is_deleted == False).all()
+        today = date.today()
+        stats = {
+            "total": len(all_rows),
+            "active": sum(1 for d in all_rows if d.status == "active"),
+            "inactive": sum(1 for d in all_rows if d.status != "active"),
+            "expired": sum(1 for d in all_rows
+                           if d.license_expiry_date and d.license_expiry_date < today),
+            "expiring": sum(1 for d in all_rows
+                            if d.license_expiry_date and today <= d.license_expiry_date <= today + timedelta(days=30)),
+        }
         return render_template(
             "driver_hr/list.html",
             drivers=drivers,
             search=search,
             status_filter=status_filter,
             total_count=total_count,
-            today=date.today(),
+            stats=stats,
+            today=today,
         )
 
 
