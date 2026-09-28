@@ -273,6 +273,8 @@
     /* خانة مجموع «عدد الايام» تُخفى في الطباعة فقط (يبقى المجموع على الشاشة) */
     .att-month-table tfoot td.att-total-days { display: none !important; }
     .att-month-table tbody td:first-child { position: static !important; white-space: normal !important; font-size: 9px; }
+    /* تكبير اسم الموظف في الطباعة فقط (الشاشة تبقى 11px) — طلب المستخدم v2.33 */
+    .att-month-table tbody td:first-child > div:first-child { font-size: 13px !important; font-weight: 700; }
     .att-badge { width: 16px; height: 16px; font-size: 8px; border-radius: 4px; border-width: 1px; }
     .att-summary-cell { font-size: 9px; }
     .att-month-table tr { page-break-inside: avoid; }
@@ -313,6 +315,14 @@
   <div class="att-filters">
     <div class="row g-2 align-items-end">
       <div class="col-md-2">
+        <label>الشهر</label>
+        <select id="monthSelect" class="att-filter-select" onchange="applyFilters()">
+          {% for m in range(1, 13) %}
+          <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>{{ months[m-1] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
         <label>السنة</label>
         <select id="yearSelect" class="att-filter-select" onchange="applyFilters()">
           {% for y in year_range %}
@@ -322,7 +332,7 @@
       </div>
       <div class="col-md-2">
         <label>الفترة</label>
-        <div class="att-filter-select" style="cursor:default;background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;font-weight:600" title="الفترة الثابتة من الإعدادات — غيّرها من إعدادات الحضور">{{ period_label }}</div>
+        <div class="att-filter-select" style="cursor:default;background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;font-weight:600" title="تبدأ من الشهر المختار — أيام البداية والنهاية من إعدادات الحضور">{{ period_label }}</div>
       </div>
       <div class="col-md-2">
         <label>النوع</label>
@@ -371,7 +381,7 @@
       <button id="lockBtn" onclick="toggleLock()" class="att-action-btn success">
         <i class="bi bi-unlock"></i><span id="lockLabel">قفل التعديل</span>
       </button>
-      <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, person_type=person_type, department_id=selected_department, contract=contract_filter, location=selected_location) }}" class="att-action-btn danger">
+      <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, month=selected_month, person_type=person_type, department_id=selected_department, contract=contract_filter, location=selected_location) }}" class="att-action-btn danger">
         <i class="bi bi-file-pdf"></i>PDF
       </a>
       <button onclick="window.print()" class="att-action-btn">
@@ -673,12 +683,12 @@ function toggleDD() {
   p.style.display = p.style.display === 'block' ? 'none' : 'block';
 }
 function switchType(type) {
-  var y=document.getElementById('yearSelect').value;
-  window.location.href='{{ url_for("hr.attendance_monthly") }}?year='+y+'&type='+type;
+  var m=document.getElementById('monthSelect').value, y=document.getElementById('yearSelect').value;
+  window.location.href='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type='+type;
 }
 function applyFilters() {
-  var y=document.getElementById('yearSelect').value;
-  var url='{{ url_for("hr.attendance_monthly") }}?year='+y+'&type={{ person_type }}';
+  var m=document.getElementById('monthSelect').value, y=document.getElementById('yearSelect').value;
+  var url='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type={{ person_type }}';
   {% if person_type=='employees' %}
   var d=document.getElementById('deptFilter').value; if(d) url+='&department_id='+d;
   {% else %}
@@ -696,8 +706,8 @@ function onCBChange() {
 function applyContractFilter() {
   var sel=[];
   document.querySelectorAll('.dd-cb').forEach(function(cb){if(cb.dataset.val!=='all'&&cb.checked)sel.push(cb.dataset.val);});
-  var y=document.getElementById('yearSelect').value;
-  var url='{{ url_for("hr.attendance_monthly") }}?year='+y+'&type=drivers';
+  var m=document.getElementById('monthSelect').value, y=document.getElementById('yearSelect').value;
+  var url='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type=drivers';
   if(sel.length)url+='&contract='+sel.map(encodeURIComponent).join(',');
   var lc=document.getElementById('locationFilter'); if(lc&&lc.value)url+='&location='+encodeURIComponent(lc.value);
   window.location.href=url;

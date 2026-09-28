@@ -396,12 +396,14 @@ def attendance_daily():
     )
 
 
-def _settings_period(settings, year):
-    """فترة الكشف الثابتة من الإعدادات: من (start_month/start_day) إلى (end_month/end_day).
+def _settings_period(settings, year, anchor_month=None):
+    """فترة الكشف من الإعدادات: من (start_month/start_day) إلى (end_month/end_day).
 
     - شهر النهاية قبل شهر البداية ← تنتهي في السنة التالية (ديسمبر -> يناير).
     - داخل الشهر نفسه والنهاية قبل البداية ← إلى الشهر التالي.
     - الأيام تقيد بطول الشهر المقصود.
+    - anchor_month (v2.33): تُزاح النافذة كاملة حتى تبدأ من الشهر المختار
+      بنفس الطول بالأشهر — افتراضياً شهر البداية في الإعدادات (سلوك v2.31).
     """
     from datetime import timedelta
     import calendar
@@ -413,6 +415,11 @@ def _settings_period(settings, year):
     em = min(max(em, 1), 12)
     sd = max(1, sd)
     ed = max(1, ed)
+    if anchor_month is not None:
+        anchor_month = min(max(int(anchor_month), 1), 12)
+        offset = (em - sm) % 12
+        em = ((anchor_month - 1) + offset) % 12 + 1
+        sm = anchor_month
     ey = year + 1 if em < sm else year
     sd = min(sd, calendar.monthrange(year, sm)[1])
     ed = min(ed, calendar.monthrange(ey, em)[1])
@@ -456,8 +463,12 @@ def attendance_monthly():
     contract_filter = request.args.get("contract", "all")
     location = request.args.get("location", "").strip()
 
-    period_start, period_end, period_dates = _settings_period(settings, year)
-    month = period_start.month  # مفتاح الاعتماد و month للقالب والـPDF
+    # v2.33: زر الشهر عاد — الشهر المختار يحدد بداية الفترة (يُزاح نفس طول فترة الإعدادات)
+    month_arg = request.args.get("month", "").strip()
+    default_month = min(max(int(settings.get("start_month", str(date.today().month))), 1), 12)
+    month = int(month_arg) if month_arg.isdigit() and 1 <= int(month_arg) <= 12 else default_month
+
+    period_start, period_end, period_dates = _settings_period(settings, year, anchor_month=month)
     start_day = period_start.day
     end_day = period_end.day
     # قاعدة «عدد الايام» = 30 (مطابقة calc_days في التقرير) بغض النظر عن طول الفترة
@@ -1251,8 +1262,11 @@ def attendance_report_pdf():
     rows = session.execute(text("SELECT setting_key, setting_value FROM attendance_settings")).fetchall()
     for row in rows:
         settings[row[0]] = row[1]
-    period_start, period_end, period_dates = _settings_period(settings, year)
-    month = period_start.month  # مفتاح الاعتماد (نفس مفتاح الكشف الشهري)
+    # v2.33: نفس مفتاح الكشف الشهري — الشهر المختار يحدد بداية الفترة
+    month_arg = request.args.get("month", "").strip()
+    default_month = min(max(int(settings.get("start_month", str(date.today().month))), 1), 12)
+    month = int(month_arg) if month_arg.isdigit() and 1 <= int(month_arg) <= 12 else default_month
+    period_start, period_end, period_dates = _settings_period(settings, year, anchor_month=month)
     total_days = len(period_dates)
     # قاعدة التقرير: كل شهر 30 يوماً لحساب أيام الحضور (بغض النظر عن طول الفترة المعروضة)
     calc_days = int(settings.get("total_days", "30"))
@@ -1405,7 +1419,7 @@ def attendance_report_pdf():
     c = pdf_canvas.Canvas(buf, pagesize=landscape(A4))
 
     margin = 10 * mm
-    name_w = 38 * mm
+    name_w = 46 * mm
     num_w = 16 * mm
     fixed_w = name_w + num_w
     stats_w = 36 * mm
@@ -1599,14 +1613,14 @@ def attendance_report_pdf():
         c.line(margin, y - row_h, margin + fixed_w + total_days*col_w + stats_w, y - row_h)
 
         x = page_w - margin
-        # اسم الموظف bigger than the rest (9pt) — قصّ/تقليص تلقائي ليبقى داخل العمود دون تغيير الأبعاد
+        # اسم الموظف bigger (10.5pt، وعمود أوسع 46mm) — قصّ/تقليص تلقائي ليبقى داخل العمود
         # (إزالة الرموز غير المدعومة في الخط مثل ♚ التي تظهر مربعات سوداء)
         nm = re.sub(r"[^0-9A-Za-z\u0600-\u06FF\u0750-\u077F\s\-_().,']", "", row["name"] or "")
-        name_size = 9.0
+        name_size = 10.5
         name_avail = name_w - 2.5 * mm
         while c.stringWidth(ar(nm), "Ar", name_size) > name_avail and len(nm) > 6:
             nm = nm[:-1]
-        while name_size > 8.0 and c.stringWidth(ar(nm), "Ar", name_size) > name_avail:
+        while name_size > 9.0 and c.stringWidth(ar(nm), "Ar", name_size) > name_avail:
             name_size -= 0.5
         c.setFillColor(navy)
         c.setFont("Ar", name_size)
