@@ -116,9 +116,11 @@
   .att-month-table { border-collapse: separate; border-spacing: 0; width: 100%; }
   .att-month-table thead th {
     background: #1e293b; color: #fff; padding: 7px 3px; font-size: 10px;
-    font-weight: 600; text-align: center; white-space: nowrap;
+    font-weight: 600; text-align: center; white-space: nowrap; line-height: 14px;
     position: sticky; top: 0; z-index: 2;
   }
+  .att-month-table thead tr:nth-child(2) th { top: 28px; }
+  .att-month-table thead th.att-seg-th { background: #0f172a; color: #cbd5e1; }
   .att-month-table thead th:first-child {
     text-align: right; background: #0f172a; min-width: 110px;
     position: sticky; left: 0; z-index: 3;
@@ -224,6 +226,21 @@
   .att-print-head .ph-title { font-size: 15px; font-weight: 700; color: #0f172a; }
   .att-print-head .ph-sub { font-size: 11px; color: #475569; margin-top: 2px; }
 
+  /* شريط فترة الكشف «من/إلى» فوق الجدول مباشرة (يُخفى في الطباعة — الفترة في attc-meta) */
+  .att-period {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 14px; margin-bottom: 10px; box-shadow: var(--shadow-sm);
+  }
+  .att-period .ap-title { font-size: 12px; font-weight: 700; color: #0f172a; }
+  .att-period .ap-lbl { font-size: 10.5px; color: var(--slate); font-weight: 600; }
+  .att-period .ap-sel { width: auto; min-width: 86px; padding: 6px 10px; }
+  .att-period .ap-arrow { color: var(--primary); font-weight: 800; font-size: 14px; }
+  .att-period .ap-hint {
+    margin-inline-start: auto; font-size: 11px; color: #047857; font-weight: 700;
+    background: var(--emerald-light); border: 1px solid #a7f3d0; padding: 3px 12px; border-radius: 20px;
+  }
+
   /* كتلة الختام أسفل الشيت: إجماليات + بيانات + مفتاح + توقيعات الاعتماد */
   .att-close { margin-top: 14px; }
   .attc-total {
@@ -255,7 +272,7 @@
 
   @page { size: A4 landscape; margin: 4mm 6mm; }
   @media print {
-    .att-header, .att-filters, .att-legend, .att-stats, .att-actions, .att-toast, .breadcrumb { display: none !important; }
+    .att-header, .att-filters, .att-period, .att-legend, .att-stats, .att-actions, .att-toast, .breadcrumb { display: none !important; }
     .att-table-wrap { border: none !important; box-shadow: none !important; overflow: visible !important; }
     .att-table-top { display: none !important; }
     .att-cell-dd { display: none !important; }
@@ -266,7 +283,7 @@
     .table-responsive { overflow: visible !important; }
     .att-print-head { display: block !important; margin-bottom: 4px; }
     .att-month-table thead { display: table-header-group; }
-    .att-month-table thead th { position: static !important; background: #1e293b !important; font-size: 8px; padding: 3px 2px; }
+    .att-month-table thead th { position: static !important; background: #1e293b !important; font-size: 8px; padding: 3px 2px; line-height: 10px; }
     .att-month-table thead th:first-child { min-width: 90px; }
     .att-month-table tbody td { position: static !important; padding: 2px 2px; border-bottom: 1px solid #cbd5e1; }
     .att-month-table tfoot td { padding: 2px 2px; border-top: 1.5px solid #1e293b; }
@@ -340,7 +357,7 @@
       {% if person_type == 'employees' %}
       <div class="col-md-3">
         <label>القسم / النوع</label>
-        <select id="deptFilter" class="att-filter-select" onchange="applyFilters()">
+        <select id="deptFilter" class="att-filter-select" onchange="applyFilters(true)">
           <option value="">جميع الأقسام</option>
           {% for dept in departments %}
           <option value="{{ dept.id }}" {% if selected_department == dept.id %}selected{% endif %}>{{ dept.name_ar }}</option>
@@ -373,7 +390,7 @@
       <button id="lockBtn" onclick="toggleLock()" class="att-action-btn success">
         <i class="bi bi-unlock"></i><span id="lockLabel">قفل التعديل</span>
       </button>
-      <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, month=selected_month, person_type=person_type, department_id=selected_department, contract=contract_filter, location=selected_location) }}" class="att-action-btn danger">
+      <a href="{{ url_for('hr.attendance_report_pdf', year=selected_year, month=selected_month, person_type=person_type, department_id=selected_department, contract=contract_filter, location=selected_location, from_day=period_dates[0].day, from_month=period_dates[0].month, to_day=period_dates[-1].day, to_month=period_dates[-1].month) }}" class="att-action-btn danger">
         <i class="bi bi-file-pdf"></i>PDF
       </a>
       <button onclick="window.print()" class="att-action-btn">
@@ -424,7 +441,38 @@
 
   <div class="att-print-head">
     <div class="ph-sub">شركة اعمار ليبيا لنقل الركاب</div>
-    <div class="ph-title">كشف الحضور الشهري — {% if person_type == 'drivers' %}السائقين{% else %}الموظفين{% endif %} — {{ months[selected_month-1] }} {{ selected_year }}</div>
+    <div class="ph-title">كشف الحضور الشهري — {% if person_type == 'drivers' %}السائقين{% else %}الموظفين{% endif %} — {{ period_title }}</div>
+  </div>
+
+  <!-- شريط فترة الكشف فوق الجدول مباشرة: من يوم/الشهر ← إلى يوم/الشهر (يُطبَّق على الشاشة و PDF والطباعة) -->
+  <div class="att-period" id="periodBar">
+    <span class="ap-title"><i class="bi bi-calendar-range me-1"></i>فترة الكشف</span>
+    <span class="ap-lbl">من يوم</span>
+    <select id="apFDay" class="att-filter-select ap-sel" onchange="applyPeriod()" aria-label="من يوم">
+      {% for d in range(1, 32) %}
+      <option value="{{ d }}" {% if period_dates[0].day == d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+    <span class="ap-lbl">من الشهر</span>
+    <select id="apFMonth" class="att-filter-select ap-sel" onchange="applyPeriod()" aria-label="من الشهر">
+      {% for m in range(1, 13) %}
+      <option value="{{ m }}" {% if period_dates[0].month == m %}selected{% endif %}>{{ months[m-1] }}</option>
+      {% endfor %}
+    </select>
+    <span class="ap-arrow" aria-hidden="true">←</span>
+    <span class="ap-lbl">إلى يوم</span>
+    <select id="apTDay" class="att-filter-select ap-sel" onchange="applyPeriod()" aria-label="إلى يوم">
+      {% for d in range(1, 32) %}
+      <option value="{{ d }}" {% if period_dates[-1].day == d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+    <span class="ap-lbl">إلى الشهر</span>
+    <select id="apTMonth" class="att-filter-select ap-sel" onchange="applyPeriod()" aria-label="إلى الشهر">
+      {% for m in range(1, 13) %}
+      <option value="{{ m }}" {% if period_dates[-1].month == m %}selected{% endif %}>{{ months[m-1] }}</option>
+      {% endfor %}
+    </select>
+    <span class="ap-hint">{{ period_title }} ({{ period_dates | length }} يوم)</span>
   </div>
 
   <div class="att-table-wrap" id="tableCard">
@@ -438,11 +486,16 @@
       <table class="att-month-table mb-0">
         <thead>
           <tr>
-            <th>{% if person_type == 'drivers' %}السائق{% else %}الموظف{% endif %}</th>
+            <th rowspan="2">{% if person_type == 'drivers' %}السائق{% else %}الموظف{% endif %}</th>
+            {% for seg in period_segments %}
+            <th colspan="{{ seg.count }}" class="att-seg-th">{{ seg.label }}</th>
+            {% endfor %}
+            <th rowspan="2">غ</th><th rowspan="2">أ</th><th rowspan="2">ج</th><th rowspan="2">عدد الايام</th>
+          </tr>
+          <tr>
             {% for d in period_dates %}
             <th>{{ d.day }}</th>
             {% endfor %}
-            <th>غ</th><th>أ</th><th>ج</th><th>عدد الايام</th>
           </tr>
         </thead>
         <tbody>
@@ -676,9 +729,28 @@ function toggleDD() {
 }
 function switchType(type) {
   var m=document.getElementById('monthSelect').value, y=document.getElementById('yearSelect').value;
-  window.location.href='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type='+type;
+  window.location.href='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type='+type+periodQS();
 }
-function applyFilters() {
+function periodQS() {
+  var fd=document.getElementById('apFDay'), fm=document.getElementById('apFMonth'),
+      td=document.getElementById('apTDay'), tm=document.getElementById('apTMonth');
+  if(!fd||!fm||!td||!tm||!fd.value||!fm.value||!td.value||!tm.value) return '';
+  return '&from_day='+fd.value+'&from_month='+fm.value+'&to_day='+td.value+'&to_month='+tm.value;
+}
+function applyPeriod() {
+  var m=document.getElementById('apFMonth').value, y=document.getElementById('yearSelect').value;
+  var url='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type={{ person_type }}';
+  {% if person_type=='employees' %}
+  var d=document.getElementById('deptFilter'); if(d&&d.value) url+='&department_id='+d.value;
+  {% else %}
+  var sel=[]; document.querySelectorAll('.dd-cb').forEach(function(cb){if(cb.dataset.val!=='all'&&cb.checked)sel.push(cb.dataset.val);});
+  if(sel.length)url+='&contract='+sel.map(encodeURIComponent).join(',');
+  var lc=document.getElementById('locationFilter'); if(lc&&lc.value)url+='&location='+encodeURIComponent(lc.value);
+  {% endif %}
+  url+=periodQS();
+  window.location.href=url;
+}
+function applyFilters(keepPeriod) {
   var m=document.getElementById('monthSelect').value, y=document.getElementById('yearSelect').value;
   var url='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type={{ person_type }}';
   {% if person_type=='employees' %}
@@ -687,6 +759,7 @@ function applyFilters() {
   {% if contract_filter and contract_filter != 'all' %}url+='&contract='+encodeURIComponent({{ contract_filter|tojson }});{% endif %}
   var lc=document.getElementById('locationFilter'); if(lc&&lc.value)url+='&location='+encodeURIComponent(lc.value);
   {% endif %}
+  if(keepPeriod) url+=periodQS();
   window.location.href=url;
 }
 function onCBChange() {
@@ -702,6 +775,7 @@ function applyContractFilter() {
   var url='{{ url_for("hr.attendance_monthly") }}?month='+m+'&year='+y+'&type=drivers';
   if(sel.length)url+='&contract='+sel.map(encodeURIComponent).join(',');
   var lc=document.getElementById('locationFilter'); if(lc&&lc.value)url+='&location='+encodeURIComponent(lc.value);
+  url+=periodQS();
   window.location.href=url;
 }
 

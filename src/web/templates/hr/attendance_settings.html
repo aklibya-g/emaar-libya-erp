@@ -17,7 +17,7 @@
         <i class="bi bi-calendar3 me-2"></i>نطاق التاريخ
       </div>
       <div class="card-body">
-        <p class="text-muted mb-3">تحديد يوم البداية والنهاية للكشف الشهري (من يوم X في الشهر الحالي إلى يوم Y في الشهر القادم)</p>
+        <p class="text-muted mb-3">تحديد يوم البداية والنهاية للكشف الشهري الافتراضي: إذا كان البداية <strong>1</strong> تنتهي الفترة في الشهر نفسه (مثال: 1 إلى 30)، وإذا كانت أكبر من 1 تنتهي في الشهر الذي يليه (مثال: 25 من الشهر الحالي إلى 26 من الشهر القادم). ويمكن تغيير الفترة مؤقتاً من شريط «فترة الكشف» فوق جدول الكشف الشهري (من يوم/الشهر إلى يوم/الشهر) دون حفظها هنا.</p>
         <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label fw-bold">من يوم</label>
@@ -155,7 +155,7 @@
           <li>الأوامر تظهر بعلامة <strong>أ</strong> ويمكن تغييرها من القائمة المنسدلة</li>
           <li>الحضور يظهر بعلامة <strong>✓</strong> ويمكن تغييره لـ <strong>غ</strong> (غياب) أو <strong>أ</strong> (أمر) أو <strong>ج</strong> (إجازة)</li>
           <li>عدد أيام الكشف ثابت <strong>30 يوماً</strong></li>
-          <li>boom/z-end = يوم {{ settings.get('start_day', '26') }} إلى {{ settings.get('end_day', '25') }}</li>
+          <li>الفترة الافتراضية للكشف: يوم {{ settings.get('start_day', '26') }} {% if settings.get('start_day', '26')|int > 1 %}من الشهر الحالي إلى يوم {{ settings.get('end_day', '25') }} من الشهر القادم{% else %}إلى يوم {{ settings.get('end_day', '25') }} في الشهر نفسه{% endif %}</li>
         </ul>
       </div>
     </div>
