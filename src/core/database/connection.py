@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from contextlib import contextmanager
 from typing import Generator, Optional
 
@@ -16,13 +17,16 @@ class Base(DeclarativeBase):
 
 _db_url = settings.database.get_url()
 _is_sqlite = "sqlite" in _db_url
+# StaticPool (اتصال واحد مشترك) يُستخدم فقط مع sqlite في الذاكرة؛ القاعدة الملفية
+# تحتاج اتصالاً لكل جلسة (وإلا نالنا sqlite3.InterfaceError مع الخادم متعدد الخيوط)
+_use_static_pool = _is_sqlite and ":memory:" in _db_url
 
 engine = create_engine(
     _db_url,
     echo=settings.database.echo,
     pool_pre_ping=settings.database.pool_pre_ping,
     connect_args={"check_same_thread": False} if _is_sqlite else {},
-    poolclass=StaticPool if _is_sqlite else None,
+    poolclass=StaticPool if _use_static_pool else None,
 )
 
 
@@ -39,21 +43,27 @@ def _set_sqlite_pragma(dbapi_conn, connection_record):
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
 
 
-_web_session: Session | None = None
+_web_session_local = threading.local()
 
 
 def get_web_session() -> Session:
-    global _web_session
-    if _web_session is None or not _web_session.is_active:
-        _web_session = SessionLocal()
-    return _web_session
+    """جلسة لكل خيط (thread) — خادم Flask متعدد الخيوط (threaded=True).
+
+    بدون هذا كان يُرجع جلسة واحدة مشتركة لكل الطلبات، فيغلق teardown الطلب
+    المنتهي جلسة الطلب الآخر أثناء عمله → InvalidRequestError وصفحة 500 متقطعة.
+    """
+    sess = getattr(_web_session_local, "session", None)
+    if sess is None or not sess.is_active:
+        sess = SessionLocal()
+        _web_session_local.session = sess
+    return sess
 
 
 def close_web_session() -> None:
-    global _web_session
-    if _web_session is not None:
-        _web_session.close()
-        _web_session = None
+    sess = getattr(_web_session_local, "session", None)
+    if sess is not None:
+        sess.close()
+        _web_session_local.session = None
 
 
 def get_session() -> Generator[Session, None, None]:
