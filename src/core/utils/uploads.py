@@ -10,55 +10,103 @@ ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_IMAGE_MB = 5
 _BG_SENTINEL = (255, 0, 255)
 _BG_THRESH = 50
-_BG_LIGHT = 236
+_BG_LIGHT_LUM = 160
+_ALPHA_T0 = 30
+_ALPHA_SPAN = 70
+_MIN_MARK_PX = 40
 _MAX_MARK_DIM = 2000
-_KEEP_MIN_RATIO = 0.995
 
 
 def strip_image_background(data: bytes):
-    """يزيل خلفية الصورة ليعيد PNG شفافاً — فلاود-فيل من الأركان الأربع.
+    """يزيل خلفية الصورة ويستخرج التوقيع/الختم فقط — يعيد PNG شفافاً مقصوصاً أو None.
 
-    - يعمل مع أي لون خلفية (الأبيض، الأسود، خلفية صورة تصوير).
-    - إذا كانت الخلفية فاتحة تُزال أيضاً البيضاء المتبقية داخل التصميم
-      (فتحات الختم والحروف المقلوبة) ليبقى الحبر فقط كما في الختم الحي.
-    - يُرجع bytes جديدة (PNG) أو None إذا لم تُعالج (الملف الأصلي يبقى كما هو):
-      صورة شفافة أصلاً، زالت فيها >99.5% من البكسلات (صورة شبه فارغة)، أو أي خطأ.
+    (v2.52 — استخراج المحتوى بدل الإزالة السطحية)
+    - خلفية فاتحة (ورق، لقطة شاشة، مسح ضوئي): فيلاود-فيل متعدد البذور من الحدود
+      ثم ألفا ناعم حسب البعد عن ألوان الخلفية — يزيل الظلال والبياض داخل حلقات
+      التوقيع ويحافظ على حواف الحبر (شفافية متدرجة بدل الحواف المقطوعة).
+    - خلفية داكنة: يُزال المتصل بالحدود فقط (دون المساس بمحتوى الورقة).
+    - صورة شفافة أصلاً: لا يُمسّ محتواها.
+    - يُقصّ الناتج إلى حدود التوقيع/الختم نفسه مع هامش صغير — فتستخرج «التوقيع
+      فقط» أو «الختم فقط» بلا أي أثر للصفحة حوله.
+    - يُرجع None إذا لم يُزل شيء (لون مصمت واحد) أو إذا لم يبقَ محتوى ظاهر
+      (أقل من _MIN_MARK_PX بكسل) — أي أن حارس «99.5%» القديم أُلغي، فالتوقيع
+      الرفيع على صفحة كاملة (خلفية >99.9%) صار يُستخرج كما ينبغي.
     """
     try:
         from PIL import Image, ImageDraw
 
         img = Image.open(io.BytesIO(data))
-        if img.info.get("transparency") is not None:
-            return None
-        if "A" in img.getbands():
-            alpha_min = img.convert("RGBA").getchannel("A").getextrema()[0]
-            if alpha_min < 10:
-                return None
+        real_alpha = img.info.get("transparency") is not None
+        if "A" in img.getbands() and img.convert("RGBA").getchannel("A").getextrema()[0] < 10:
+            real_alpha = True
         if max(img.size) > _MAX_MARK_DIM:
             img.thumbnail((_MAX_MARK_DIM, _MAX_MARK_DIM))
-
-        rgb = img.convert("RGB")
-        w, h = rgb.size
-        corners = ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))
-        seeds = [rgb.getpixel(xy) for xy in corners]
-        for xy in corners:
-            ImageDraw.floodfill(rgb, xy, _BG_SENTINEL, thresh=_BG_THRESH)
-        bg_light = any(sum(s) / 3.0 > 200 for s in seeds)
-
-        out = []
-        removed = 0
-        total = w * h
-        for (r, g, b) in rgb.getdata():
-            if (r, g, b) == _BG_SENTINEL or (bg_light and r >= _BG_LIGHT and g >= _BG_LIGHT and b >= _BG_LIGHT):
-                out.append((r, g, b, 0))
-                removed += 1
-            else:
-                out.append((r, g, b, 255))
-        if removed == 0 or removed > total * _KEEP_MIN_RATIO:
+        rgba = img.convert("RGBA")
+        w, h = rgba.size
+        if w < 4 or h < 4:
             return None
 
-        res = Image.new("RGBA", (w, h))
-        res.putdata(out)
+        if real_alpha:
+            alpha = rgba.getchannel("A")
+        else:
+            rgb = rgba.convert("RGB")
+            step = max(1, min(w, h) // 16)
+            border_pts = []
+            for x in range(0, w, step):
+                border_pts += [(x, 0), (x, h - 1)]
+            for y in range(0, h, step):
+                border_pts += [(0, y), (w - 1, y)]
+
+            groups = []
+            for xy in border_pts:
+                c = rgb.getpixel(xy)
+                for g in groups:
+                    if abs(c[0] - g[0][0]) + abs(c[1] - g[0][1]) + abs(c[2] - g[0][2]) <= 24:
+                        g[1].append(xy)
+                        break
+                else:
+                    groups.append([c, [xy]])
+            min_count = max(1, int(len(border_pts) * 0.10))
+            kept = [g for g in groups if len(g[1]) >= min_count] or [max(groups, key=lambda g: len(g[1]))]
+            kept = kept[:8]
+            seeds = [g[0] for g in kept]
+            avg_lum = sum(sum(c) / 3.0 for c in seeds) / len(seeds)
+            bg_light = avg_lum >= _BG_LIGHT_LUM
+
+            work = rgb.copy()
+            for g in kept:
+                for xy in g[1]:
+                    if work.getpixel(xy) != _BG_SENTINEL:
+                        ImageDraw.floodfill(work, xy, _BG_SENTINEL, thresh=_BG_THRESH)
+
+            mask = list(work.getdata())
+            out_alpha = bytearray(w * h)
+            for i, (m, c) in enumerate(zip(mask, rgb.getdata())):
+                if m == _BG_SENTINEL:
+                    out_alpha[i] = 0
+                elif not bg_light:
+                    out_alpha[i] = 255
+                else:
+                    d = min(max(abs(c[0] - s[0]), abs(c[1] - s[1]), abs(c[2] - s[2])) for s in seeds)
+                    out_alpha[i] = 0 if d <= _ALPHA_T0 else min(255, (d - _ALPHA_T0) * 255 // _ALPHA_SPAN)
+            alpha = Image.frombytes("L", (w, h), bytes(out_alpha))
+
+        a_data = list(alpha.getdata())
+        if all(a >= 8 for a in a_data):
+            return None  # لم يُزل أي شيء (لون مصمت)
+        if sum(1 for a in a_data if a >= 8) < _MIN_MARK_PX:
+            return None  # لا يوجد توقيع/ختم ظاهر
+
+        bbox = alpha.point(lambda v: 255 if v >= 24 else 0).getbbox()
+        if not bbox:
+            return None
+        pad = max(3, round(max(bbox[2] - bbox[0], bbox[3] - bbox[1]) * 0.04))
+        box = (max(0, bbox[0] - pad), max(0, bbox[1] - pad),
+               min(w, bbox[2] + pad), min(h, bbox[3] + pad))
+
+        res = rgba.copy()
+        res.putalpha(alpha)
+        res = res.crop(box)
         buf = io.BytesIO()
         res.save(buf, "PNG")
         return buf.getvalue()

@@ -385,9 +385,9 @@ def user_marks(id):
 @users_bp.route("/marks/preview", methods=["POST"])
 @login_required
 def marks_preview():
-    """زر الذكاء الاصطناعي: يزيل خلفية الصورة ويعيدها data-URL شفافة.
+    """زر الذكاء الاصطناعي: يستخرج التوقيع/الختم فقط — خلفية شفافة وقصّ على المحتوى.
 
-    reason: 'stripped' (أُزيلت) | 'already' (شفافة أصلاً) | 'kept' (تعذّرت الإزالة).
+    reason: 'stripped' (استُخرج المحتوى) | 'already' (شفافة أصلاً) | 'kept' (تعذّر الاستخراج).
     """
     import base64
     import mimetypes

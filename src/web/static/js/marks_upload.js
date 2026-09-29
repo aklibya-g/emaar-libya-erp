@@ -113,7 +113,7 @@
       thumb.classList.remove('fading');
       slot.classList.add('dirty');
       slot.dataset.pending = '1';
-      setHint(slot, 'غير محفوظ — اضغط ✨ لإزالة الخلفية ثم حفظ');
+      setHint(slot, 'غير محفوظ — اضغط ✨ لاستخراج ' + kindLabel(slot) + ' فقط ثم حفظ');
     };
     reader.readAsDataURL(file.files[0]);
   }
@@ -176,11 +176,12 @@
       setAiBusy(slot, false);
       var data = null;
       try { data = JSON.parse(xhr.responseText); } catch (e) { /* ignore */ }
-      if (data && data.ok) {
+      if (data && data.ok && data.reason === 'kept') {
+        setHint(slot, 'تعذّر استخراج ' + kindLabel(slot) + ' — جرّب صورة بخلفية أفتح');
+      } else if (data && data.ok) {
         applyAiResult(slot, data.image, originalName);
-        if (data.reason === 'stripped') setHint(slot, 'أُزيلت الخلفية ✓ — أصبحت شفافة، اضغط حفظ للحفظ');
-        else if (data.reason === 'already') setHint(slot, 'الخلفية شفافة أصلاً ✓ — اضغط حفظ');
-        else setHint(slot, 'تعذّرت إزالة الخلفية — جرّب صورة بخلفية أفتح');
+        if (data.reason === 'stripped') setHint(slot, 'استُخرج ' + kindLabel(slot) + ' فقط ✓ — الخلفية شفافة، اضغط حفظ للحفظ');
+        else setHint(slot, 'الخلفية شفافة أصلاً ✓ — اضغط حفظ');
       } else {
         setHint(slot, (data && data.message) || 'تعذّرت المعالجة');
       }
