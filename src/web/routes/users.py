@@ -34,7 +34,7 @@ def _apply_marks(session, user):
     sig_file = request.files.get("signature_image")
     if sig_file and sig_file.filename:
         try:
-            new_path = save_image_upload(sig_file, "users/signatures")
+            new_path = save_image_upload(sig_file, "users/signatures", remove_bg=True)
         except ValueError as e:
             error = str(e)
         else:
@@ -47,7 +47,7 @@ def _apply_marks(session, user):
     stamp_file = request.files.get("stamp_image")
     if stamp_file and stamp_file.filename:
         try:
-            new_path = save_image_upload(stamp_file, "users/stamps")
+            new_path = save_image_upload(stamp_file, "users/stamps", remove_bg=True)
         except ValueError as e:
             error = str(e)
         else:
@@ -95,10 +95,10 @@ def users_add():
         try:
             sig_file = request.files.get("signature_image")
             if sig_file and sig_file.filename:
-                sig_path = save_image_upload(sig_file, "users/signatures")
+                sig_path = save_image_upload(sig_file, "users/signatures", remove_bg=True)
             stamp_file = request.files.get("stamp_image")
             if stamp_file and stamp_file.filename:
-                stamp_path = save_image_upload(stamp_file, "users/stamps")
+                stamp_path = save_image_upload(stamp_file, "users/stamps", remove_bg=True)
         except ValueError as e:
             delete_upload(sig_path)
             delete_upload(stamp_path)
