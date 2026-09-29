@@ -1,9 +1,50 @@
 {% extends "layouts/base.html" %}
+{% from "_macros.html" import mark_slot %}
 {% block title %}{{ 'تعديل مستخدم' if user else 'إضافة مستخدم' }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 {% block content %}
 <div class="page-header mb-4">
   <h4 class="page-title"><i class="bi bi-person-{{ 'gear' if user else 'plus' }} me-2"></i>{{ 'تعديل بيانات المستخدم' if user else 'إضافة مستخدم جديد' }}</h4>
 </div>
+
+{% if user %}
+<!-- التوقيع والختم — نموذج مستقل (رفع فوري بواجهة تفاعلية) -->
+<div class="card mb-4">
+  <div class="card-header"><i class="bi bi-pen me-2"></i>التوقيع والختم</div>
+  <div class="card-body">
+    <p class="text-muted mb-3" style="font-size:13px;">
+      <i class="bi bi-info-circle me-1"></i>
+      <strong>انقر على المربع</strong> لاختيار الصورة، ثم <i class="bi bi-eye"></i> لمعاينة النتيجة بعد
+      <strong>إزالة الخلفية</strong> قبل الحفظ. صورتان تُستخدم في كل اعتماد وتقرير يصدره هذا المستخدم،
+      ويُلتقط منهما نسخة ثابتة عند كل اعتماد — أي تعديل لاحق لا يغيّر المستندات السابقة.
+    </p>
+    <form class="marks-form" method="POST" action="{{ url_for('users.user_marks', id=user.id) }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-4">
+        <div class="col-md-6">
+          <label class="form-label fw-bold">التوقيع</label>
+          {{ mark_slot('signature', 'التوقيع', user.signature_path,
+                       url_for('users.user_media', id=user.id, kind='signature') if user.signature_path else '',
+                       url_for('users.user_marks', id=user.id)) }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">الختم</label>
+          {{ mark_slot('stamp', 'الختم', user.stamp_path,
+                       url_for('users.user_media', id=user.id, kind='stamp') if user.stamp_path else '',
+                       url_for('users.user_marks', id=user.id)) }}
+        </div>
+      </div>
+      <div class="marks-progress" hidden>
+        <div class="marks-progress-bar"><span></span></div>
+        <span class="marks-progress-text">جارٍ الرفع…</span>
+      </div>
+      <div class="marks-msg" hidden></div>
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>حفظ التوقيع والختم</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 
 <form method="POST" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -77,53 +118,30 @@
     </div>
   </div>
 
-  <!-- التوقيع والختم -->
+  <!-- التوقيع والختم (يُرفع مع إنشاء المستخدم) -->
+  {% if not user %}
   <div class="card mb-4">
     <div class="card-header"><i class="bi bi-pen me-2"></i>التوقيع والختم</div>
     <div class="card-body">
       <p class="text-muted mb-3" style="font-size:13px;">
         <i class="bi bi-info-circle me-1"></i>
-        صورتان تُستخدم في كل اعتماد وتقرير يصدره هذا المستخدم، <strong>وتُزال خلفيتهما تلقائياً</strong> فتنزلان شفافيتين
-        على المستندات. يُلتقط منهما نسخة ثابتة عند كل اعتماد — أي تعديل لاحق لا يغيّر المستندات السابقة.
+        <strong>انقر على المربع</strong> لاختيار الصورة، ثم <i class="bi bi-eye"></i> لمعاينة النتيجة بعد
+        <strong>إزالة الخلفية</strong> قبل الحفظ. صورتان تُستخدم في كل اعتماد وتقرير يصدره هذا المستخدم،
+        ويُلتقط منهما نسخة ثابتة عند كل اعتماد — أي تعديل لاحق لا يغيّر المستندات السابقة.
       </p>
-      <div class="row g-3">
+      <div class="row g-4">
         <div class="col-md-6">
           <label class="form-label fw-bold">التوقيع</label>
-          <div class="mark-slot mb-2">
-            {% if user and user.signature_path %}
-            <img src="{{ url_for('users.user_media', id=user.id, kind='signature') }}" alt="توقيع">
-            {% else %}
-            <span class="empty"><i class="bi bi-pen d-block" style="font-size:26px;"></i>{{ 'غير مرفوع' if user else 'يُرفع عند الإضافة' }}</span>
-            {% endif %}
-          </div>
-          <input type="file" class="form-control" name="signature_image" accept="image/png,image/jpeg,image/webp,image/gif">
-          {% if user and user.signature_path %}
-          <div class="form-check mt-2">
-            <input class="form-check-input" type="checkbox" name="delete_signature" id="delSig">
-            <label class="form-check-label text-danger" for="delSig">حذف التوقيع الحالي</label>
-          </div>
-          {% endif %}
+          {{ mark_slot('signature', 'التوقيع', false, '', url_for('users.profile_marks')) }}
         </div>
         <div class="col-md-6">
           <label class="form-label fw-bold">الختم</label>
-          <div class="mark-slot mb-2">
-            {% if user and user.stamp_path %}
-            <img src="{{ url_for('users.user_media', id=user.id, kind='stamp') }}" alt="ختم">
-            {% else %}
-            <span class="empty"><i class="bi bi-briefcase d-block" style="font-size:26px;"></i>{{ 'غير مرفوع' if user else 'يُرفع عند الإضافة' }}</span>
-            {% endif %}
-          </div>
-          <input type="file" class="form-control" name="stamp_image" accept="image/png,image/jpeg,image/webp,image/gif">
-          {% if user and user.stamp_path %}
-          <div class="form-check mt-2">
-            <input class="form-check-input" type="checkbox" name="delete_stamp" id="delStamp">
-            <label class="form-check-label text-danger" for="delStamp">حذف الختم الحالي</label>
-          </div>
-          {% endif %}
+          {{ mark_slot('stamp', 'الختم', false, '', url_for('users.profile_marks')) }}
         </div>
       </div>
     </div>
   </div>
+  {% endif %}
 
   <!-- Sidebar Permissions -->
   <div class="card mb-4">
@@ -345,4 +363,5 @@ function saveNewRole() {
   });
 }
 </script>
+<script src="{{ url_for('static', filename='js/marks_upload.js') }}"></script>
 {% endblock %}

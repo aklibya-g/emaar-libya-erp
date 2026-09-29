@@ -66,12 +66,10 @@ def strip_image_background(data: bytes):
         return None
 
 
-def save_image_upload(file_storage, subdir, max_mb=MAX_IMAGE_MB, remove_bg=False):
-    """يتحقق من ملف مرفوع (صورة فقط) ويحفظه داخل data/uploads/<subdir>/.
+def validate_image_data(file_storage, max_mb=MAX_IMAGE_MB):
+    """يتحقق من ملف مرفوع (امتداد صورة + حجم + فحص Pillow).
 
-    يعيد المسار النسبي بفواصل مائلة مقدّمة. يرفع ValueError برسالة عربية
-    عند الرفض (امتداد، حجم، أو ملف تالف).
-    مع remove_bg=True تُزال خلفية الصورة وتُحفظ PNG شفافة (وتصبح الامتداد .png).
+    يعيد (بيانات_خامة, امتداد_صغير) أو يرفع ValueError برسالة عربية.
     """
     filename = getattr(file_storage, "filename", "") or ""
     ext = os.path.splitext(filename)[1].lower()
@@ -80,6 +78,8 @@ def save_image_upload(file_storage, subdir, max_mb=MAX_IMAGE_MB, remove_bg=False
 
     file_storage.stream.seek(0)
     data = file_storage.stream.read(max_mb * 1024 * 1024 + 1)
+    if not data:
+        raise ValueError("الملف فارغ")
     if len(data) > max_mb * 1024 * 1024:
         raise ValueError(f"حجم الملف يتجاوز {max_mb} ميجابايت")
 
@@ -90,6 +90,17 @@ def save_image_upload(file_storage, subdir, max_mb=MAX_IMAGE_MB, remove_bg=False
         img.verify()
     except Exception:
         raise ValueError("الملف ليس صورة صالحة")
+    return data, ext
+
+
+def save_image_upload(file_storage, subdir, max_mb=MAX_IMAGE_MB, remove_bg=False):
+    """يتحقق من ملف مرفوع (صورة فقط) ويحفظه داخل data/uploads/<subdir>/.
+
+    يعيد المسار النسبي بفواصل مائلة مقدّمة. يرفع ValueError برسالة عربية
+    عند الرفض (امتداد، حجم، أو ملف تالف).
+    مع remove_bg=True تُزال خلفية الصورة وتُحفظ PNG شفافة (وتصبح الامتداد .png).
+    """
+    data, ext = validate_image_data(file_storage, max_mb=max_mb)
 
     if remove_bg:
         stripped = strip_image_background(data)

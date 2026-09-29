@@ -1,11 +1,29 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, send_file
+from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, send_file, jsonify
 from flask_login import login_required, current_user
 from src.core.database.connection import get_web_session
 from src.core.models.base_models import User, Role, Department, UserSidebarPermission, UserCorrespondencePermission, ApprovalMark
 from src.core.security.auth_service import AuthService
-from src.core.utils.uploads import save_image_upload, delete_upload, resolve_upload
+from src.core.utils.uploads import (
+    save_image_upload, delete_upload, resolve_upload,
+    validate_image_data, strip_image_background,
+)
 
 users_bp = Blueprint("users", __name__, url_prefix="/users")
+
+
+def _is_xhr():
+    return request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+
+def _marks_urls(user):
+    """روابط صور التوقيع/الختم الحالية مع مُبطل كاش (v=timestamp)."""
+    import time
+
+    v = int(time.time())
+    return {
+        "signature_url": url_for("users.user_media", id=user.id, kind="signature", v=v) if user.signature_path else None,
+        "stamp_url": url_for("users.user_media", id=user.id, kind="stamp", v=v) if user.stamp_path else None,
+    }
 
 SIDEBAR_MODULES = [
     {"key": "dashboard", "name": "الرئيسية", "icon": "bi-house"},
@@ -318,11 +336,59 @@ def profile_marks():
 
     error = _apply_marks(session, user)
     session.commit()
+    if _is_xhr():
+        return jsonify(ok=error is None, message=error or "تم تحديث التوقيع والختم بنجاح", **_marks_urls(user))
     if error:
         flash(error, "danger")
     else:
         flash("تم تحديث التوقيع والختم بنجاح", "success")
     return redirect(url_for("users.profile"))
+
+
+@users_bp.route("/<id>/marks", methods=["POST"])
+@login_required
+def user_marks(id):
+    """رفع/حذف توقيع وختم مستخدم آخر (نموذج التعديل) — يدعم XHR."""
+    session = get_web_session()
+    user = session.query(User).filter(User.id == id, User.is_deleted == False).first()
+    if not user:
+        if _is_xhr():
+            return jsonify(ok=False, message="المستخدم غير موجود"), 404
+        flash("المستخدم غير موجود", "danger")
+        return redirect(url_for("users.users_list"))
+
+    error = _apply_marks(session, user)
+    session.commit()
+    message = error or f"تم تحديث التوقيع والختم للمستخدم {user.username}"
+    if _is_xhr():
+        return jsonify(ok=error is None, message=message, **_marks_urls(user))
+    flash(message, "danger" if error else "success")
+    return redirect(url_for("users.users_edit", id=id))
+
+
+@users_bp.route("/marks/preview", methods=["POST"])
+@login_required
+def marks_preview():
+    """معاينة حية: يزيل خلفية الصورة المرفوعة ويعيدها data-URL شفافة."""
+    import base64
+    import mimetypes
+
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify(ok=False, message="لم يتم اختيار ملف"), 400
+    try:
+        data, ext = validate_image_data(f)
+    except ValueError as e:
+        return jsonify(ok=False, message=str(e)), 400
+
+    stripped = strip_image_background(data)
+    out = stripped if stripped is not None else data
+    mime = "image/png" if stripped is not None else (mimetypes.guess_type(f.filename)[0] or "image/png")
+    return jsonify(
+        ok=True,
+        image=f"data:{mime};base64,{base64.b64encode(out).decode()}",
+        stripped=stripped is not None,
+    )
 
 
 @users_bp.route("/<id>/media/<kind>")

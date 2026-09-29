@@ -42,3 +42,30 @@
   </div>
 </div>
 {% endmacro %}
+
+{% macro mark_slot(kind, label, has_image, img_url, action_url) %}
+{#
+  مربّع رفع تفاعلي (v2.50): نقرة تفتح اختيار الملف، معاينة فورية، شريط تقدم
+  عند الحفظ (XHR)، وزر ✕ يحدّد حذف الصورة الحالية بحقل مخفي delete_<kind>=on.
+  - kind: 'signature' | 'stamp'  (اسم الحقل: <kind>_image)
+  - action_url: وجهة الرفع (profile مالك نفسه، أو users.user_marks)
+#}
+<div class="mark-slot{% if has_image %} has-image{% endif %}" data-kind="{{ kind }}" data-action="{{ action_url }}" data-preview="{{ url_for('users.marks_preview') }}" tabindex="0" role="button" aria-label="رفع {{ label }}">
+  {% if has_image %}
+    <img class="mark-thumb" src="{{ img_url }}" alt="{{ label }}">
+    <button type="button" class="mark-del" title="إزالة {{ label }}" aria-label="إزالة {{ label }}">&times;</button>
+  {% else %}
+    <div class="mark-empty">
+      <i class="bi bi-upload"></i>
+      <span>{{ label }}</span>
+    </div>
+  {% endif %}
+  <button type="button" class="mark-preview-btn" title="معاينة بشفافية" aria-label="معاينة {{ label }}">
+    <i class="bi bi-eye"></i>
+  </button>
+  <img class="mark-paper" alt="">
+  <input type="file" class="mark-file" name="{{ kind }}_image" accept=".png,.jpg,.jpeg,.webp,.gif,image/*" hidden>
+  <input type="hidden" class="mark-flag" name="delete_{{ kind }}" value="">
+  <span class="mark-hint">انقر لاختيار صورة</span>
+</div>
+{% endmacro %}
