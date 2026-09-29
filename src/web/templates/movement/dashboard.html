@@ -121,7 +121,7 @@
             <i class="bi bi-patch-check-fill" style="font-size:1.2rem;color:{{ '#d97706' if has_ap else '#64748b' }};"></i>
           </div>
           <div class="flex-grow-1" style="min-width:0">
-            <div style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">اعتماد/رفض السائقين</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text-primary);line-height:1.35;">اعتماد/رفض السائقين</div>
             <div style="font-size:11px;color:{{ '#b45309' if has_ap else 'var(--text-secondary)' }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ap }} بانتظار · {{ rj }} مرفوض</div>
           </div>
           <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:{{ '#fef3c7' if has_ap else '#e5e7eb' }};color:{{ '#d97706' if has_ap else '#64748b' }};">{{ ap }}</span>
@@ -135,7 +135,7 @@
             <i class="bi bi-card-heading" style="font-size:1.2rem;color:{{ '#dc3545' if expired_licenses_count > 0 else '#10b981' }};"></i>
           </div>
           <div class="flex-grow-1" style="min-width:0">
-            <div style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">رخص السائقين</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text-primary);line-height:1.35;">رخص السائقين</div>
             <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">منتهية أو خلال 7 أيام</div>
           </div>
           <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:{{ '#fee2e2' if expired_licenses_count > 0 else '#d1fae5' }};color:{{ '#dc3545' if expired_licenses_count > 0 else '#10b981' }};">{{ expired_licenses_count }}</span>
@@ -149,7 +149,7 @@
             <i class="bi bi-file-earmark-text" style="font-size:1.2rem;color:{{ '#dc3545' if expired_contracts_count > 0 else '#10b981' }};"></i>
           </div>
           <div class="flex-grow-1" style="min-width:0">
-            <div style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">عقود السائقين</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text-primary);line-height:1.35;">عقود السائقين</div>
             <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">منتهية أو خلال 7 أيام</div>
           </div>
           <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:{{ '#fee2e2' if expired_contracts_count > 0 else '#d1fae5' }};color:{{ '#dc3545' if expired_contracts_count > 0 else '#10b981' }};">{{ expired_contracts_count }}</span>
@@ -163,7 +163,7 @@
             <i class="bi bi-shield-check" style="font-size:1.2rem;color:{{ '#2563eb' if expired_insurance_count > 0 else '#10b981' }};"></i>
           </div>
           <div class="flex-grow-1" style="min-width:0">
-            <div style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">تأمين المركبات</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text-primary);line-height:1.35;">تأمين المركبات</div>
             <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">منتهية أو خلال 7 أيام</div>
           </div>
           <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:{{ '#dbeafe' if expired_insurance_count > 0 else '#d1fae5' }};color:{{ '#2563eb' if expired_insurance_count > 0 else '#10b981' }};">{{ expired_insurance_count }}</span>
@@ -177,7 +177,7 @@
             <i class="bi bi-clipboard2-check" style="font-size:1.2rem;color:{{ '#2563eb' if expiring_registration_count > 0 else '#10b981' }};"></i>
           </div>
           <div class="flex-grow-1" style="min-width:0">
-            <div style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">الفحص الفني</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text-primary);line-height:1.35;">الفحص الفني</div>
             <div style="font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">منتهية أو خلال 7 أيام</div>
           </div>
           <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:{{ '#dbeafe' if expiring_registration_count > 0 else '#d1fae5' }};color:{{ '#2563eb' if expiring_registration_count > 0 else '#10b981' }};">{{ expiring_registration_count }}</span>
