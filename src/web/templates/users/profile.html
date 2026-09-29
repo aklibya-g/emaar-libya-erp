@@ -30,11 +30,12 @@
           <div class="topbar-avatar" style="width:56px;height:56px;font-size:22px;">{{ current_user.username[0] | upper }}</div>
           <div>
             <div style="font-weight:700;font-size:16px;">{{ current_user.full_name_ar }}</div>
-            <div class="text-muted" style="font-size:13px;">{{ current_user.role_name or '—' }}</div>
+            <div class="text-muted" style="font-size:13px;">{{ current_user.job_title or current_user.role_name or '—' }}</div>
           </div>
         </div>
         <table class="table table-borderless mb-0" style="font-size:13.5px;">
           <tr><td class="text-muted" style="width:40%;">اسم المستخدم</td><td><code>{{ current_user.username }}</code></td></tr>
+          <tr><td class="text-muted">الصفة</td><td>{{ current_user.job_title or '—' }}</td></tr>
           <tr><td class="text-muted">البريد الإلكتروني</td><td>{{ current_user.email or '—' }}</td></tr>
           <tr><td class="text-muted">الهاتف</td><td>{{ current_user.phone or '—' }}</td></tr>
         </table>

@@ -17,6 +17,7 @@
 {% endif %}
 {% set name = mark_user.full_name_ar if mark_user else '' %}
 {% set role_name = mark_user.role.name_ar if (mark_user and mark_user.role) else '' %}
+{% set title = mark_user.job_title if (mark_user and mark_user.job_title) else role_name %}
 <div class="marks-block">
   <div class="marks-images">
     <div class="marks-sig">
@@ -36,7 +37,7 @@
   </div>
   <div class="marks-meta">
     <div class="marks-name">{{ name or '—' }}</div>
-    {% if role_name %}<div class="marks-role">{{ role_name }}</div>{% endif %}
+    {% if title %}<div class="marks-role">{{ title }}</div>{% endif %}
     <div class="marks-label">{{ label }}{% if date %} — {{ date }}{% endif %}</div>
   </div>
 </div>

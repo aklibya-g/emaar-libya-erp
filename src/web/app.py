@@ -34,6 +34,7 @@ class FlaskUser:
         self.employee_id = user.employee_id
         self.email = user.email
         self.phone = user.phone
+        self.job_title = getattr(user, "job_title", None)
         self.role = user.role
         self.signature_path = getattr(user, "signature_path", None)
         self.stamp_path = getattr(user, "stamp_path", None)

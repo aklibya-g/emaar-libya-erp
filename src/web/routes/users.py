@@ -120,6 +120,7 @@ def users_add():
             )
             session.flush()
 
+            user.job_title = request.form.get("job_title", "").strip() or None
             if sig_path:
                 user.signature_path = sig_path
             if stamp_path:
@@ -192,6 +193,7 @@ def users_edit(id):
         user.phone = request.form.get("phone", "").strip() or None
         user.role_id = request.form.get("role_id", "").strip() or None
         user.department_id = request.form.get("department_id", "").strip() or None
+        user.job_title = request.form.get("job_title", "").strip() or None
         user.updated_by = current_user.id
 
         new_password = request.form.get("new_password", "").strip()

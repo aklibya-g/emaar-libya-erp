@@ -32,6 +32,11 @@
           <input type="text" name="full_name_en" class="form-control" value="{{ user.full_name_en if user and user.full_name_en else '' }}">
         </div>
         <div class="col-md-4">
+          <label class="form-label">الصفة</label>
+          <input type="text" name="job_title" class="form-control" value="{{ user.job_title if user and user.job_title else '' }}" placeholder="مثال: المدير التنفيذي">
+          <div class="form-text">تظهر في صناديق الاعتماد والتقارير تحت اسم المُعتمِد.</div>
+        </div>
+        <div class="col-md-4">
           <label class="form-label">البريد الإلكتروني</label>
           <input type="email" name="email" class="form-control" value="{{ user.email if user and user.email else '' }}">
         </div>

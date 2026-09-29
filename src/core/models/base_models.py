@@ -98,6 +98,7 @@ class User(Base, TimestampMixin, ActiveMixin, SoftDeleteMixin):
     full_name_en: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     email: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     phone: Mapped[Optional[str]] = mapped_column(String(30), default=None)
+    job_title: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     department_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("departments.id"), default=None
     )
