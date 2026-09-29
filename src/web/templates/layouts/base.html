@@ -269,6 +269,9 @@
             {% endif %}
           </a>
           {% endif %}
+          <button type="button" id="alertPopupToggle" class="topbar-notification text-decoration-none" title="الإشعارات المنبثقة: مفعلة — اضغط للإيقاف">
+            <i class="bi bi-bell-fill" id="alertPopupIcon" style="font-size:17px;color:var(--accent-green,#059669)"></i>
+          </button>
           <button type="button" id="alertSoundToggle" class="topbar-notification text-decoration-none" title="صوت التنبيهات: مفعل — اضغط للإيقاف">
             <i class="bi bi-volume-up-fill" id="alertSoundIcon" style="font-size:17px;color:var(--accent-green,#059669)"></i>
           </button>
@@ -347,23 +350,22 @@
         {% endif %}
       {% endwith %}
 
-      <!-- Global alert toast + sound -->
-      <div id="alertToast" style="display:none;position:fixed;top:110px;left:50%;transform:translateX(-50%);z-index:99999;min-width:340px;max-width:520px;border-radius:16px;padding:16px 22px;box-shadow:0 12px 40px rgba(0,0,0,0.28);border:2px solid var(--warm-border,#f59e0b);background:var(--warm-bg,linear-gradient(135deg,#fffbeb,#fef3c7));animation:alertSlideIn 0.4s ease;color:var(--warm-ink,#92400e);">
-        <div style="display:flex;align-items:center;gap:14px;">
-          <div id="alertToastIcon" style="width:46px;height:46px;border-radius:12px;background:var(--warm-chip,linear-gradient(135deg,#f59e0b,#f97316));display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:alertPulse 1s ease infinite;">
-            <i class="bi bi-bell-fill" style="color:#fff;font-size:22px"></i>
+      <!-- Global alert toast (bottom-left) + popups mute -->
+      <div id="alertToast" class="alert-toast" role="alert" aria-live="polite" style="display:none;">
+        <div class="alert-toast-icon" id="alertToastIcon"><i class="bi bi-bell-fill"></i></div>
+        <div class="alert-toast-body">
+          <div class="alert-toast-head">
+            <div class="alert-toast-title" id="alertToastTitle">تنبيه جديد</div>
+            <button type="button" class="alert-toast-close" id="alertToastClose" title="إغلاق">&times;</button>
           </div>
-          <div style="flex:1;min-width:0;">
-            <div id="alertToastTitle" style="font-weight:800;font-size:14px;margin-bottom:2px;">تنبيه جديد</div>
-            <div id="alertToastMsg" style="font-size:13px;color:var(--warm-sub,#a16207);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          <div class="alert-toast-msg" id="alertToastMsg"></div>
+          <div class="alert-toast-actions">
+            <a id="alertToastLink" href="#">عرض التفاصيل</a>
+            <button type="button" class="alert-toast-mute" id="alertToastMute" title="إيقاف جميع الإشعارات المنبثقة"><i class="bi bi-bell-slash"></i> لا تُظهر مجدداً</button>
           </div>
-          <button type="button" onclick="document.getElementById('alertToast').style.display='none'" style="background:none;border:none;color:var(--warm-deep,#b45309);font-size:18px;cursor:pointer;padding:0 4px;" title="إغلاق">&times;</button>
         </div>
-        <a id="alertToastLink" href="#" style="display:inline-block;margin-top:10px;margin-right:60px;font-size:12px;font-weight:700;color:var(--warm-deep,#b45309);text-decoration:underline;">عرض التفاصيل</a>
       </div>
       <style>
-        @keyframes alertSlideIn { from { opacity:0; transform:translateX(-50%) translateY(-24px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
-        @keyframes alertPulse { 0%,100% { transform:scale(1); box-shadow:0 0 0 0 rgba(var(--warm-rgb,245,158,11),0.5); } 50% { transform:scale(1.08); box-shadow:0 0 0 12px rgba(var(--warm-rgb,245,158,11),0); } }
         @keyframes bannerGlow { 0%,100% { box-shadow:0 0 0 0 rgba(var(--warm-rgb,245,158,11),0.35); } 50% { box-shadow:0 0 18px 4px rgba(var(--warm-rgb,245,158,11),0.45); } }
         .approval-banner-glow { animation: bannerGlow 2s ease infinite; }
       </style>
@@ -604,6 +606,42 @@
       var lastCount = INIT_UNREAD;
       var toastHideTimer = null;
       var SOUND_KEY = 'emaar-alert-sound';
+      var POPUP_KEY = 'emaar-alert-popup';
+      var NAG_KEY = 'emaar-init-nag';
+      var TOAST_MS = 8000;
+
+      function isPopupOn() {
+        return localStorage.getItem(POPUP_KEY) !== 'off';
+      }
+
+      function hideToast() {
+        var t = document.getElementById('alertToast');
+        if (!t || t.style.display === 'none') return;
+        if (toastHideTimer) { clearTimeout(toastHideTimer); toastHideTimer = null; }
+        t.classList.add('hiding');
+        setTimeout(function() { t.style.display = 'none'; t.classList.remove('hiding'); }, 260);
+      }
+
+      function updatePopupBtn() {
+        var btn = document.getElementById('alertPopupToggle');
+        var icon = document.getElementById('alertPopupIcon');
+        if (!btn || !icon) return;
+        if (isPopupOn()) {
+          icon.className = 'bi bi-bell-fill';
+          icon.style.color = 'var(--accent-green,#059669)';
+          btn.title = 'الإشعارات المنبثقة: مفعلة — اضغط للإيقاف';
+        } else {
+          icon.className = 'bi bi-bell-slash-fill';
+          icon.style.color = 'var(--text-muted,#94a3b8)';
+          btn.title = 'الإشعارات المنبثقة: مُوقفة — اضغط للتفعيل';
+        }
+      }
+
+      function setPopupOn(on) {
+        localStorage.setItem(POPUP_KEY, on ? 'on' : 'off');
+        updatePopupBtn();
+        if (!on) hideToast();
+      }
 
       function isSoundOn() {
         return localStorage.getItem(SOUND_KEY) !== 'off';
@@ -663,31 +701,43 @@
       }
       updateSoundBtn();
 
+      var popupBtn = document.getElementById('alertPopupToggle');
+      if (popupBtn) {
+        popupBtn.addEventListener('click', function() {
+          setPopupOn(!isPopupOn());
+        });
+      }
+      updatePopupBtn();
+
+      var toastEl = document.getElementById('alertToast');
+      var muteBtn = document.getElementById('alertToastMute');
+      if (muteBtn) muteBtn.addEventListener('click', function() { setPopupOn(false); });
+      var closeBtn = document.getElementById('alertToastClose');
+      if (closeBtn) closeBtn.addEventListener('click', hideToast);
+      if (toastEl) {
+        toastEl.addEventListener('mouseenter', function() {
+          if (toastHideTimer) { clearTimeout(toastHideTimer); toastHideTimer = null; }
+        });
+        toastEl.addEventListener('mouseleave', function() {
+          if (toastEl.style.display !== 'none' && !toastHideTimer && isPopupOn()) {
+            toastHideTimer = setTimeout(hideToast, TOAST_MS);
+          }
+        });
+      }
+
       function showToast(title, msg, url, type) {
         var toast = document.getElementById('alertToast');
-        if (!toast) return;
+        if (!toast || !isPopupOn()) return;
         document.getElementById('alertToastTitle').textContent = title || 'تنبيه جديد';
         document.getElementById('alertToastMsg').textContent = msg || '';
         var link = document.getElementById('alertToastLink');
-        if (url) { link.href = url; link.style.display = 'inline-block'; }
+        if (url) { link.href = url; link.style.display = ''; }
         else { link.style.display = 'none'; }
-        var danger = (type || '').indexOf('reject') >= 0;
-        if (danger) {
-          toast.style.borderColor = 'var(--bad-border,#ef4444)';
-          toast.style.background = 'var(--bad-bg,linear-gradient(135deg,#fef2f2,#fee2e2))';
-          toast.style.color = 'var(--bad-ink,#991b1b)';
-          document.getElementById('alertToastIcon').style.background = 'var(--bad-chip,linear-gradient(135deg,#ef4444,#dc2626))';
-          document.getElementById('alertToastMsg').style.color = 'var(--bad-sub,#b91c1c)';
-        } else {
-          toast.style.borderColor = 'var(--warm-border,#f59e0b)';
-          toast.style.background = 'var(--warm-bg,linear-gradient(135deg,#fffbeb,#fef3c7))';
-          toast.style.color = 'var(--warm-ink,#92400e)';
-          document.getElementById('alertToastIcon').style.background = 'var(--warm-chip,linear-gradient(135deg,#f59e0b,#f97316))';
-          document.getElementById('alertToastMsg').style.color = 'var(--warm-sub,#a16207)';
-        }
-        toast.style.display = 'block';
+        toast.classList.toggle('bad', (type || '').indexOf('reject') >= 0);
+        toast.classList.remove('hiding');
+        toast.style.display = 'flex';
         if (toastHideTimer) clearTimeout(toastHideTimer);
-        toastHideTimer = setTimeout(function(){ toast.style.display = 'none'; }, 12000);
+        toastHideTimer = setTimeout(hideToast, TOAST_MS);
       }
 
       function handlePayload(data, forceSound) {
@@ -723,7 +773,8 @@
           .catch(function(){});
       }
 
-      if (INIT_UNREAD > 0 && (IS_ADMIN || IS_MOVEMENT)) {
+      if (INIT_UNREAD > 0 && (IS_ADMIN || IS_MOVEMENT) && isPopupOn() && !sessionStorage.getItem(NAG_KEY)) {
+        sessionStorage.setItem(NAG_KEY, '1');
         setTimeout(function(){
           playStrongAlert();
           showToast(
