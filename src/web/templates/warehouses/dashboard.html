@@ -108,13 +108,20 @@
         {% if low_items %}
         <div class="table-responsive">
           <table class="table table-hover mb-0">
-            <thead><tr><th style="font-size:11px;color:var(--text-muted);">الصنف</th><th style="font-size:11px;color:var(--text-muted);">المتوفر</th><th style="font-size:11px;color:var(--text-muted);">الحد الأدنى</th></tr></thead>
+            <thead><tr><th style="font-size:11px;color:var(--text-muted);">الصنف</th><th style="font-size:11px;color:var(--text-muted);">المتوفر</th><th style="font-size:11px;color:var(--text-muted);">الحد الأدنى</th><th style="font-size:11px;color:var(--text-muted);">طلب</th></tr></thead>
             <tbody>
               {% for it in low_items[:8] %}
               <tr>
                 <td style="font-size:12px;color:var(--text-primary);">{{ it.name_ar }} <span class="text-muted">({{ it.code }})</span></td>
                 <td style="font-size:12px;font-weight:800;color:var(--tone-red);">{{ it.current_quantity }}</td>
                 <td style="font-size:12px;color:var(--text-secondary);">{{ it.min_quantity }}</td>
+                <td>
+                  {% if open_pr_items.get(it.id) %}
+                  <a href="{{ url_for('warehouses.warehouses_request_detail', id=open_pr_items[it.id]) }}" class="btn btn-sm btn-outline-secondary" style="font-size:11px;" title="يوجد طلب شراء مفتوح على هذا الصنف"><i class="bi bi-cart-check me-1"></i>طلب مفتوح</a>
+                  {% else %}
+                  <a href="{{ url_for('warehouses.warehouses_request_add', item_id=it.id) }}" class="btn btn-sm" style="font-size:11px;background:var(--tone-amber-soft);color:var(--tone-amber);font-weight:700;" title="إنشاء طلب شراء لهذا الصنف"><i class="bi bi-cart3 me-1"></i>اطلب</a>
+                  {% endif %}
+                </td>
               </tr>
               {% endfor %}
             </tbody>

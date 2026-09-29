@@ -3,7 +3,7 @@
 كل تعديل على كميات الأصناف يمر حصراً عبر src/modules/warehouses/service.py.
 مسارات الكتابة متاحة لمدير النظام أو مستخدمي وسمة «المستودعات» فقط.
 """
-from datetime import date
+from datetime import date, datetime
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -16,13 +16,21 @@ from src.core.models.base_models import (
     Item,
     ItemCategory,
     ItemUnit,
+    PurchaseRequest,
+    PurchaseRequestLine,
     StockTransaction,
     Supplier,
+    User,
     UserSidebarPermission,
     Warehouse,
 )
 from src.core.repositories.base_repository import BaseRepository
-from src.modules.warehouses.service import StockError, post_transaction
+from src.modules.warehouses.service import (
+    StockError,
+    is_low_stock,
+    next_request_number,
+    post_transaction,
+)
 
 warehouses_bp = Blueprint("warehouses", __name__, url_prefix="/warehouses")
 
@@ -63,6 +71,16 @@ def _f(val) -> float:
         return 0.0
 
 
+def _open_requests_count(session) -> int:
+    """عدد طلبات الشراء المفتوحة (مسودة/تم الطلب) — لشارة التبويب."""
+    return (
+        session.query(func.count(PurchaseRequest.id))
+        .filter(PurchaseRequest.status.in_(("draft", "ordered")))
+        .scalar()
+        or 0
+    )
+
+
 # ------------------------------------------------------------------
 # لوحة التحكم
 # ------------------------------------------------------------------
@@ -75,11 +93,7 @@ def warehouses_dashboard():
         session.query(Warehouse).filter(Warehouse.is_deleted == False).all()  # noqa: E712
     )
     total_value = sum((i.current_quantity or 0) * (i.unit_price or 0) for i in items)
-    low_items = [
-        i
-        for i in items
-        if (i.min_quantity or 0) > 0 and (i.current_quantity or 0) <= i.min_quantity
-    ]
+    low_items = [i for i in items if is_low_stock(i)]
     damaged_total = sum(i.damaged_quantity or 0 for i in items)
     today = date.today()
     today_tx = (
@@ -94,6 +108,16 @@ def warehouses_dashboard():
         .limit(10)
         .all()
     )
+    # الأصناف التي يغطيها طلب شراء مفتوح ← بدل زر «اطلب» يظهر رابط الطلب
+    open_pr_items = {
+        ln.item_id: ln.request_id
+        for ln in (
+            session.query(PurchaseRequestLine)
+            .join(PurchaseRequest, PurchaseRequest.id == PurchaseRequestLine.request_id)
+            .filter(PurchaseRequest.status.in_(("draft", "ordered")))
+            .all()
+        )
+    }
     return render_template(
         "warehouses/dashboard.html",
         items=items,
@@ -103,6 +127,8 @@ def warehouses_dashboard():
         damaged_total=damaged_total,
         today_tx=today_tx,
         recent_tx=recent_tx,
+        open_pr_items=open_pr_items,
+        open_requests_count=_open_requests_count(session),
         active_tab="dashboard",
     )
 
@@ -138,6 +164,7 @@ def warehouses_list():
         departments=departments,
         next_code=f"WH-{n:03d}",
         can_write=_can_warehouse(),
+        open_requests_count=_open_requests_count(session),
         active_tab="list",
     )
 
@@ -266,6 +293,7 @@ def warehouses_items():
         search=search,
         warehouse_id=warehouse_id,
         low_only=low_only,
+        open_requests_count=_open_requests_count(session),
         active_tab="items",
     )
 
@@ -484,7 +512,10 @@ def warehouses_suppliers():
         session.query(Supplier).filter(Supplier.is_deleted == False).order_by(Supplier.created_at.desc()).all()  # noqa: E712
     )
     return render_template(
-        "warehouses/suppliers.html", suppliers=suppliers, active_tab="suppliers"
+        "warehouses/suppliers.html",
+        suppliers=suppliers,
+        open_requests_count=_open_requests_count(session),
+        active_tab="suppliers",
     )
 
 
@@ -654,6 +685,7 @@ def warehouses_transactions():
         f_warehouse=f_warehouse,
         f_from=f_from,
         f_to=f_to,
+        open_requests_count=_open_requests_count(session),
         active_tab="transactions",
     )
 
@@ -713,3 +745,263 @@ def warehouses_transaction_add():
         return redirect(url_for("warehouses.warehouses_transactions"))
     flash("تم تسجيل المعاملة بنجاح", "success")
     return redirect(url_for("warehouses.warehouses_transactions"))
+
+
+# ------------------------------------------------------------------
+# طلبات الشراء (قطع الغيار عند النقص)
+# ------------------------------------------------------------------
+def _get_request_or_none(session, id: str):
+    return session.query(PurchaseRequest).filter(PurchaseRequest.id == id).first()
+
+
+@warehouses_bp.route("/requests")
+@login_required
+def warehouses_requests():
+    session = get_web_session()
+    f_status = request.args.get("status", "").strip()
+    q = session.query(PurchaseRequest)
+    if f_status in ("draft", "ordered", "received", "cancelled"):
+        q = q.filter(PurchaseRequest.status == f_status)
+    requests_list = q.order_by(PurchaseRequest.created_at.desc()).all()
+    user_ids = {pr.created_by for pr in requests_list if pr.created_by}
+    creators = {
+        u.id: u
+        for u in (
+            session.query(User).filter(User.id.in_(user_ids)).all()
+            if user_ids
+            else []
+        )
+    }
+    return render_template(
+        "warehouses/requests.html",
+        requests_list=requests_list,
+        creators=creators,
+        f_status=f_status,
+        can_write=_can_warehouse(),
+        open_requests_count=_open_requests_count(session),
+        active_tab="requests",
+    )
+
+
+@warehouses_bp.route("/requests/add", methods=["GET", "POST"])
+@login_required
+def warehouses_request_add():
+    if (r := _require_warehouse()):
+        return r
+    session = get_web_session()
+    items = (
+        session.query(Item)
+        .filter(Item.is_deleted == False, Item.status == "active")  # noqa: E712
+        .all()
+    )
+    # الأصناف الناقصة أولاً في قائمة الاختيار
+    items.sort(key=lambda i: (0 if is_low_stock(i) else 1, i.name_ar))
+    suppliers = (
+        session.query(Supplier).filter(Supplier.is_deleted == False).all()  # noqa: E712
+    )
+
+    if request.method == "POST":
+        item_ids = request.form.getlist("item_id[]")
+        qtys = request.form.getlist("quantity[]")
+        prices = request.form.getlist("unit_price[]")
+        lines_data = []
+        for idx, iid in enumerate(item_ids):
+            iid = (iid or "").strip()
+            if not iid:
+                continue
+            qty = _f(qtys[idx] if idx < len(qtys) else 0)
+            if qty <= 0:
+                continue
+            price = _f(prices[idx] if idx < len(prices) else 0) or None
+            item = (
+                session.query(Item)
+                .filter(Item.id == iid, Item.is_deleted == False)  # noqa: E712
+                .first()
+            )
+            if not item:
+                continue
+            lines_data.append((item, qty, price))
+        if not lines_data:
+            flash("أضف صنفاً واحداً على الأقل بكمية أكبر من صفر", "danger")
+            return render_template(
+                "warehouses/request_form.html",
+                items=items,
+                suppliers=suppliers,
+                prefill_item=None,
+                open_requests_count=_open_requests_count(session),
+            )
+        supplier_id = request.form.get("supplier_id", "").strip() or None
+        if not supplier_id and lines_data:
+            supplier_id = lines_data[0][0].supplier_id
+        pr = PurchaseRequest(
+            request_number=next_request_number(session),
+            supplier_id=supplier_id,
+            status="draft",
+            notes=request.form.get("notes", "").strip() or None,
+            created_by=current_user.id,
+        )
+        session.add(pr)
+        session.flush()
+        for item, qty, price in lines_data:
+            session.add(
+                PurchaseRequestLine(
+                    request_id=pr.id,
+                    item_id=item.id,
+                    quantity_requested=qty,
+                    unit_price=price,
+                )
+            )
+        session.commit()
+        flash(f"تم إنشاء طلب الشراء {pr.request_number}", "success")
+        return redirect(url_for("warehouses.warehouses_request_detail", id=pr.id))
+
+    prefill_item = None
+    pid = request.args.get("item_id", "").strip()
+    if pid:
+        prefill_item = (
+            session.query(Item).filter(Item.id == pid, Item.is_deleted == False).first()  # noqa: E712
+        )
+    return render_template(
+        "warehouses/request_form.html",
+        items=items,
+        suppliers=suppliers,
+        prefill_item=prefill_item,
+        open_requests_count=_open_requests_count(session),
+    )
+
+
+@warehouses_bp.route("/requests/<id>")
+@login_required
+def warehouses_request_detail(id):
+    session = get_web_session()
+    pr = _get_request_or_none(session, id)
+    if not pr:
+        flash("طلب الشراء غير موجود", "danger")
+        return redirect(url_for("warehouses.warehouses_requests"))
+    creator = None
+    if pr.created_by:
+        creator = session.query(User).filter(User.id == pr.created_by).first()
+    suppliers = (
+        session.query(Supplier).filter(Supplier.is_deleted == False).all()  # noqa: E712
+    )
+    return render_template(
+        "warehouses/request_detail.html",
+        pr=pr,
+        creator=creator,
+        suppliers=suppliers,
+        can_write=_can_warehouse(),
+        open_requests_count=_open_requests_count(session),
+    )
+
+
+@warehouses_bp.route("/requests/<id>/order", methods=["POST"])
+@login_required
+def warehouses_request_order(id):
+    if (r := _require_warehouse()):
+        return r
+    session = get_web_session()
+    pr = _get_request_or_none(session, id)
+    if not pr:
+        flash("طلب الشراء غير موجود", "danger")
+        return redirect(url_for("warehouses.warehouses_requests"))
+    if pr.status != "draft":
+        flash("يُطلب الطلب فقط من حالة «مسودة»", "danger")
+        return redirect(url_for("warehouses.warehouses_request_detail", id=id))
+    sid = request.form.get("supplier_id", "").strip()
+    if sid:
+        pr.supplier_id = sid
+    pr.status = "ordered"
+    pr.ordered_at = datetime.utcnow()
+    pr.updated_by = current_user.id
+    session.commit()
+    flash(f"تم تسجيل الطلب {pr.request_number} كـ«تم الطلب من المورد»", "success")
+    return redirect(url_for("warehouses.warehouses_request_detail", id=id))
+
+
+@warehouses_bp.route("/requests/<id>/receive", methods=["POST"])
+@login_required
+def warehouses_request_receive(id):
+    if (r := _require_warehouse()):
+        return r
+    session = get_web_session()
+    pr = _get_request_or_none(session, id)
+    if not pr:
+        flash("طلب الشراء غير موجود", "danger")
+        return redirect(url_for("warehouses.warehouses_requests"))
+    if pr.status not in ("draft", "ordered"):
+        flash("لا يمكن استلام طلب مغلق", "danger")
+        return redirect(url_for("warehouses.warehouses_request_detail", id=id))
+    supplier_name = pr.supplier.name_ar if pr.supplier else "مورّد"
+    total_received = 0.0
+    for ln in list(pr.lines):
+        try:
+            qty = float(request.form.get(f"recv_{ln.id}", "0") or 0)
+        except (TypeError, ValueError):
+            qty = 0
+        if qty <= 0:
+            continue
+        item = (
+            session.query(Item)
+            .filter(Item.id == ln.item_id, Item.is_deleted == False)  # noqa: E712
+            .first()
+        )
+        if not item:
+            session.rollback()
+            flash("أحد أصناف الطلب غير موجود — راجع الأصناف", "danger")
+            return redirect(url_for("warehouses.warehouses_request_detail", id=id))
+        try:
+            post_transaction(
+                session,
+                item=item,
+                transaction_type="IN",
+                quantity=qty,
+                unit_price=(
+                    ln.unit_price if ln.unit_price is not None else item.unit_price
+                ),
+                source=f"توريد {supplier_name}",
+                reference_type="PURCHASE_REQUEST",
+                reference_id=pr.id,
+                reference_number=pr.request_number,
+                notes=f"استلام من طلب الشراء {pr.request_number}",
+                warehouse_id=item.warehouse_id,
+                employee_id=current_user.employee_id,
+            )
+        except StockError as e:
+            session.rollback()
+            flash(str(e), "danger")
+            return redirect(url_for("warehouses.warehouses_request_detail", id=id))
+        ln.quantity_received = float(ln.quantity_received or 0) + qty
+        total_received += qty
+    if total_received <= 0:
+        flash("أدخل كمية مستلمة أكبر من صفر", "danger")
+        return redirect(url_for("warehouses.warehouses_request_detail", id=id))
+    pr.status = "received"
+    pr.received_at = datetime.utcnow()
+    pr.updated_by = current_user.id
+    session.commit()
+    flash(
+        f"تم استلام {total_received:g} قطعة من الطلب {pr.request_number} وإضافة الرصيد للمخزون",
+        "success",
+    )
+    return redirect(url_for("warehouses.warehouses_request_detail", id=id))
+
+
+@warehouses_bp.route("/requests/<id>/cancel", methods=["POST"])
+@login_required
+def warehouses_request_cancel(id):
+    if (r := _require_warehouse()):
+        return r
+    session = get_web_session()
+    pr = _get_request_or_none(session, id)
+    if not pr:
+        flash("طلب الشراء غير موجود", "danger")
+        return redirect(url_for("warehouses.warehouses_requests"))
+    if pr.status not in ("draft", "ordered"):
+        flash("لا يمكن إلغاء طلب مغلق", "danger")
+        return redirect(url_for("warehouses.warehouses_request_detail", id=id))
+    pr.status = "cancelled"
+    pr.cancelled_at = datetime.utcnow()
+    pr.updated_by = current_user.id
+    session.commit()
+    flash(f"تم إلغاء الطلب {pr.request_number}", "success")
+    return redirect(url_for("warehouses.warehouses_requests"))

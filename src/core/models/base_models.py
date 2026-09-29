@@ -775,6 +775,56 @@ class StockTransaction(Base, TimestampMixin):
     )
 
 
+class PurchaseRequest(Base, TimestampMixin):
+    """طلب شراء قطع غيار — مسودة ← تم الطلب ← تم الاستلام ← ملغي (بدون اعتماد)."""
+
+    __tablename__ = "purchase_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    request_number: Mapped[str] = mapped_column(
+        String(30), unique=True, nullable=False, index=True
+    )
+    supplier_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("suppliers.id"), default=None
+    )
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    # status: draft | ordered | received | cancelled
+    auto_created: Mapped[bool] = mapped_column(Boolean, default=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    ordered_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    received_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    cancelled_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+
+    supplier: Mapped[Optional["Supplier"]] = relationship()
+    lines: Mapped[List["PurchaseRequestLine"]] = relationship(
+        back_populates="request",
+        cascade="all, delete-orphan",
+        order_by="PurchaseRequestLine.created_at",
+    )
+
+    __table_args__ = (Index("ix_purchase_req_status", "status"),)
+
+
+class PurchaseRequestLine(Base, TimestampMixin):
+    __tablename__ = "purchase_request_lines"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    request_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("purchase_requests.id"), nullable=False, index=True
+    )
+    item_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("items.id"), nullable=False, index=True
+    )
+    quantity_requested: Mapped[float] = mapped_column(Float, nullable=False)
+    unit_price: Mapped[Optional[float]] = mapped_column(Float, default=None)
+    quantity_received: Mapped[float] = mapped_column(Float, default=0)
+
+    request: Mapped["PurchaseRequest"] = relationship(back_populates="lines")
+    item: Mapped["Item"] = relationship()
+
+    __table_args__ = (Index("ix_purchase_req_line_item", "item_id"),)
+
+
 # ============================================================
 # DOCUMENT / TEMPLATE MODELS
 # ============================================================

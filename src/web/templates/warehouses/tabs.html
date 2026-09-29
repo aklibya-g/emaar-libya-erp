@@ -4,4 +4,5 @@
   <li class="nav-item"><a class="nav-link {% if active_tab == 'items' %}active{% endif %}" href="{{ url_for('warehouses.warehouses_items') }}">الأصناف</a></li>
   <li class="nav-item"><a class="nav-link {% if active_tab == 'suppliers' %}active{% endif %}" href="{{ url_for('warehouses.warehouses_suppliers') }}">الموردون</a></li>
   <li class="nav-item"><a class="nav-link {% if active_tab == 'transactions' %}active{% endif %}" href="{{ url_for('warehouses.warehouses_transactions') }}">المعاملات</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'requests' %}active{% endif %}" href="{{ url_for('warehouses.warehouses_requests') }}"><i class="bi bi-cart3 me-1"></i>طلبات الشراء{% if open_requests_count|default(0) %} <span class="badge" style="background:var(--tone-amber-soft);color:var(--tone-amber);">{{ open_requests_count }}</span>{% endif %}</a></li>
 </ul>

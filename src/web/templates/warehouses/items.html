@@ -78,6 +78,9 @@
             </td>
             <td>
               <div class="btn-group btn-group-sm">
+                {% if item.min_quantity > 0 and item.current_quantity <= item.min_quantity %}
+                <a href="{{ url_for('warehouses.warehouses_request_add', item_id=item.id) }}" class="btn btn-outline-warning" title="طلب شراء — الصنف تحت الحد الأدنى"><i class="bi bi-cart3"></i></a>
+                {% endif %}
                 <a href="{{ url_for('warehouses.warehouses_item_edit', id=item.id) }}" class="btn btn-outline-primary" title="تعديل"><i class="bi bi-pencil"></i></a>
                 <form method="POST" action="{{ url_for('warehouses.warehouses_item_delete', id=item.id) }}" class="d-inline" onsubmit="return confirm('هل أنت متأكد من الحذف؟')">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

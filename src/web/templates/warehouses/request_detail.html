@@ -1,0 +1,135 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ pr.request_number }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+  <h4 class="page-title">
+    <i class="bi bi-cart3 me-2"></i>{{ pr.request_number }}
+    {% if pr.status == 'draft' %}<span class="badge" style="background:var(--tone-amber-soft);color:var(--tone-amber);font-size:13px;">مسودة</span>
+    {% elif pr.status == 'ordered' %}<span class="badge" style="background:var(--tone-blue-soft);color:var(--tone-blue);font-size:13px;">تم الطلب</span>
+    {% elif pr.status == 'received' %}<span class="badge" style="background:var(--tone-green-soft);color:var(--tone-green);font-size:13px;">تم الاستلام</span>
+    {% else %}<span class="badge" style="background:var(--tone-red-soft);color:var(--tone-red);font-size:13px;">ملغي</span>{% endif %}
+    {% if pr.auto_created %}<span class="badge" style="background:var(--tone-cyan-soft);color:var(--tone-cyan);font-size:13px;">أُنشئ تلقائياً عند النقص</span>{% endif %}
+  </h4>
+  <a href="{{ url_for('warehouses.warehouses_requests') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-right me-1"></i>قائمة الطلبات</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header py-3 border-0" style="background:transparent;">
+        <h6 class="mb-0 fw-bold" style="color:var(--text-primary);"><i class="bi bi-list-check me-1" style="color:var(--accent-purple);"></i>أصناف الطلب</h6>
+      </div>
+      <div class="card-body pt-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الصنف</th>
+                <th>المطلوب</th>
+                <th>المستلم</th>
+                <th>سعر الوحدة</th>
+                <th>الإجمالي</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ln in pr.lines %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td style="font-size:12px;color:var(--text-primary);font-weight:600;">
+                  {{ ln.item.name_ar if ln.item else '-' }}
+                  <span class="text-muted">({{ ln.item.code if ln.item else '?' }})</span>
+                </td>
+                <td style="font-weight:700;">{{ ln.quantity_requested }}</td>
+                <td>
+                  {% if ln.quantity_received %}
+                  <span class="badge" style="background:var(--tone-green-soft);color:var(--tone-green);">{{ ln.quantity_received }}</span>
+                  {% else %}<span style="color:var(--text-muted);">0</span>{% endif %}
+                </td>
+                <td>{{ '{:,.2f}'.format(ln.unit_price) if ln.unit_price else '-' }}</td>
+                <td>{{ '{:,.2f}'.format(ln.quantity_requested * ln.unit_price) ~ ' د.ل' if ln.unit_price else '-' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if can_write and pr.status in ('draft', 'ordered') %}
+        <hr style="border-color:var(--border-color);">
+        <h6 class="fw-bold" style="color:var(--text-primary);font-size:13px;"><i class="bi bi-box-arrow-in-down me-1" style="color:var(--accent-green);"></i>استلام البضاعة (يضيف الرصيد للمخزون)</h6>
+        <form method="POST" action="{{ url_for('warehouses.warehouses_request_receive', id=pr.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="table-responsive">
+            <table class="table table-sm mb-2">
+              <thead><tr><th style="font-size:11px;color:var(--text-muted);">الصنف</th><th style="font-size:11px;color:var(--text-muted);">المتبقي</th><th style="font-size:11px;color:var(--text-muted);">الكمية المستلمة</th></tr></thead>
+              <tbody>
+                {% for ln in pr.lines %}
+                {% set remaining = ln.quantity_requested - (ln.quantity_received or 0) %}
+                <tr>
+                  <td style="font-size:12px;">{{ ln.item.name_ar if ln.item else '-' }}</td>
+                  <td style="font-weight:700;color:var(--tone-amber);">{{ remaining }}</td>
+                  <td style="max-width:160px;">
+                    <input type="number" name="recv_{{ ln.id }}" class="form-control form-control-sm" value="{{ remaining if remaining > 0 else 0 }}" min="0" step="0.1" style="font-size:12px;">
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('تأكيد استلام وإضافة الكميات للمخزون؟')">
+            <i class="bi bi-check2-circle me-1"></i>استلام وإضافة للمخزون
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header py-3 border-0" style="background:transparent;">
+        <h6 class="mb-0 fw-bold" style="color:var(--text-primary);"><i class="bi bi-info-circle me-1" style="color:var(--accent);"></i>بيانات الطلب</h6>
+      </div>
+      <div class="card-body pt-0" style="font-size:12.5px;color:var(--text-secondary);line-height:2.1;">
+        <div><span style="color:var(--text-muted);">المورد:</span> <b style="color:var(--text-primary);">{{ pr.supplier.name_ar if pr.supplier else 'غير محدد' }}</b></div>
+        <div><span style="color:var(--text-muted);">عدد الأصناف:</span> <b style="color:var(--text-primary);">{{ pr.lines|length }}</b></div>
+        <div><span style="color:var(--text-muted);">الحالة:</span>
+          {% if pr.status == 'draft' %}<b style="color:var(--tone-amber);">مسودة</b>
+          {% elif pr.status == 'ordered' %}<b style="color:var(--tone-blue);">تم الطلب</b>
+          {% elif pr.status == 'received' %}<b style="color:var(--tone-green);">تم الاستلام</b>
+          {% else %}<b style="color:var(--tone-red);">ملغي</b>{% endif %}
+        </div>
+        <div><span style="color:var(--text-muted);">المنشئ:</span> {% if pr.auto_created %}تلقائي عند النقص{% elif creator %}{{ creator.username }}{% else %}-{% endif %}</div>
+        <div><span style="color:var(--text-muted);">تاريخ الإنشاء:</span> {{ pr.created_at.strftime('%Y-%m-%d %H:%M') if pr.created_at else '-' }}</div>
+        {% if pr.ordered_at %}<div><span style="color:var(--text-muted);">تاريخ الطلب:</span> {{ pr.ordered_at.strftime('%Y-%m-%d %H:%M') }}</div>{% endif %}
+        {% if pr.received_at %}<div><span style="color:var(--text-muted);">تاريخ الاستلام:</span> {{ pr.received_at.strftime('%Y-%m-%d %H:%M') }}</div>{% endif %}
+        {% if pr.cancelled_at %}<div><span style="color:var(--text-muted);">تاريخ الإلغاء:</span> {{ pr.cancelled_at.strftime('%Y-%m-%d %H:%M') }}</div>{% endif %}
+        {% if pr.notes %}<div class="mt-2 p-2 rounded" style="background:var(--bg-body);border:1px solid var(--border-light);"><i class="bi bi-sticky me-1"></i>{{ pr.notes }}</div>{% endif %}
+      </div>
+    </div>
+
+    {% if can_write and pr.status in ('draft', 'ordered') %}
+    <div class="card mb-3">
+      <div class="card-body">
+        {% if pr.status == 'draft' %}
+        <form method="POST" action="{{ url_for('warehouses.warehouses_request_order', id=pr.id) }}" class="mb-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if not pr.supplier %}
+          <select name="supplier_id" class="form-select form-select-sm mb-2" style="font-size:12px;">
+            <option value="">— اختر المورد —</option>
+            {% for sup in suppliers|default([]) %}<option value="{{ sup.id }}">{{ sup.name_ar }}</option>{% endfor %}
+          </select>
+          {% endif %}
+          <button type="submit" class="btn btn-info w-100 btn-sm" style="color:#fff;font-weight:700;"><i class="bi bi-send me-1"></i>تم الطلب من المورد</button>
+        </form>
+        {% endif %}
+        <form method="POST" action="{{ url_for('warehouses.warehouses_request_cancel', id=pr.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-danger w-100 btn-sm" onclick="return confirm('هل تريد إلغاء هذا الطلب؟')"><i class="bi bi-x-lg me-1"></i>إلغاء الطلب</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

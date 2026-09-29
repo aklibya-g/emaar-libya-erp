@@ -1,0 +1,85 @@
+{% extends "layouts/base.html" %}
+{% block title %}طلبات الشراء | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+  <h4 class="page-title"><i class="bi bi-cart3 me-2"></i>طلبات الشراء</h4>
+  {% if can_write %}
+  <a href="{{ url_for('warehouses.warehouses_request_add') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>طلب جديد</a>
+  {% endif %}
+</div>
+
+{% include "warehouses/tabs.html" %}
+
+<div class="card mb-4">
+  <div class="card-body py-2">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      {% set statuses = [('', 'الكل'), ('draft', 'مسودة'), ('ordered', 'تم الطلب'), ('received', 'تم الاستلام'), ('cancelled', 'ملغي')] %}
+      {% for val, label in statuses %}
+      <a href="{{ url_for('warehouses.warehouses_requests', status=val) }}" class="btn btn-sm {% if f_status == val %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        {{ label }}
+        {% if val == '' and open_requests_count %}<span class="badge bg-warning text-dark">{{ open_requests_count }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>رقم الطلب</th>
+            <th>المورد</th>
+            <th>الأصناف</th>
+            <th>الحالة</th>
+            <th>المُنشئ</th>
+            <th>التاريخ</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pr in requests_list %}
+          <tr>
+            <td style="font-family:monospace;font-weight:700;">{{ pr.request_number }}
+              {% if pr.auto_created %}<span class="badge" style="background:var(--tone-cyan-soft);color:var(--tone-cyan);">تلقائي</span>{% endif %}
+            </td>
+            <td>{{ pr.supplier.name_ar if pr.supplier else '-' }}</td>
+            <td>{{ pr.lines|length }}</td>
+            <td>
+              {% if pr.status == 'draft' %}<span class="badge" style="background:var(--tone-amber-soft);color:var(--tone-amber);font-weight:700;">مسودة</span>
+              {% elif pr.status == 'ordered' %}<span class="badge" style="background:var(--tone-blue-soft);color:var(--tone-blue);font-weight:700;">تم الطلب</span>
+              {% elif pr.status == 'received' %}<span class="badge" style="background:var(--tone-green-soft);color:var(--tone-green);font-weight:700;">تم الاستلام</span>
+              {% else %}<span class="badge" style="background:var(--tone-red-soft);color:var(--tone-red);font-weight:700;">ملغي</span>{% endif %}
+            </td>
+            <td>{% if pr.auto_created %}<span style="color:var(--text-muted);">تلقائي</span>{% elif pr.created_by and creators.get(pr.created_by) %}{{ creators[pr.created_by].username }}{% else %}-{% endif %}</td>
+            <td style="font-size:12px;color:var(--text-secondary);">{{ pr.created_at.strftime('%Y-%m-%d %H:%M') if pr.created_at else '-' }}</td>
+            <td>
+              <div class="btn-group btn-group-sm">
+                <a href="{{ url_for('warehouses.warehouses_request_detail', id=pr.id) }}" class="btn btn-outline-primary" title="عرض"><i class="bi bi-eye"></i></a>
+                {% if can_write and pr.status == 'draft' %}
+                <form method="POST" action="{{ url_for('warehouses.warehouses_request_order', id=pr.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-info" title="تم الطلب من المورد"><i class="bi bi-send"></i></button>
+                </form>
+                {% endif %}
+                {% if can_write and pr.status in ('draft', 'ordered') %}
+                <form method="POST" action="{{ url_for('warehouses.warehouses_request_cancel', id=pr.id) }}" class="d-inline" onsubmit="return confirm('هل تريد إلغاء هذا الطلب؟')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-danger" title="إلغاء"><i class="bi bi-x-lg"></i></button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not requests_list %}
+          <tr><td colspan="7" class="text-center text-muted py-4">لا توجد طلبات شراء{% if f_status %} بهذه الحالة{% endif %} — عند نقص أي صنف يُنشأ طلب تلقائياً، أو أنشئ طلباً يدوياً</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
