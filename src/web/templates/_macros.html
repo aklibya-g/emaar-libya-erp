@@ -1,0 +1,43 @@
+{# مكوّنات مشتركة — التوقيع والختم (v2.47) #}
+
+{% macro marks_block(user=None, mark=None, label='اعتَمَدَه', date=None, show_placeholder=true) %}
+{#
+  صندوق اعتماد احترافي: صورة التوقيع + الختم الدائري + الاسم والدور والتاريخ.
+  - user: كائن مستخدم حيّ (يُستخدم توقيعه وختمه الحاليين).
+  - mark: نسخة ثابتة ApprovalMark (تغلب على صور المستخدم إن وُجدت).
+#}
+{% if mark %}
+  {% set sig_path = mark.signature_path %}
+  {% set stamp_path = mark.stamp_path %}
+  {% set mark_user = mark.user %}
+{% else %}
+  {% set sig_path = user.signature_path if user else none %}
+  {% set stamp_path = user.stamp_path if user else none %}
+  {% set mark_user = user %}
+{% endif %}
+{% set name = mark_user.full_name_ar if mark_user else '' %}
+{% set role_name = mark_user.role.name_ar if (mark_user and mark_user.role) else '' %}
+<div class="marks-block">
+  <div class="marks-images">
+    <div class="marks-sig">
+      {% if sig_path %}
+        <img src="{{ url_for('users.mark_media', mark_id=mark.id, kind='signature') if mark else url_for('users.user_media', id=mark_user.id, kind='signature') }}" alt="توقيع">
+      {% elif show_placeholder %}
+        <span class="marks-ph">توقيع</span>
+      {% endif %}
+    </div>
+    <div class="marks-stamp">
+      {% if stamp_path %}
+        <img src="{{ url_for('users.mark_media', mark_id=mark.id, kind='stamp') if mark else url_for('users.user_media', id=mark_user.id, kind='stamp') }}" alt="ختم">
+      {% elif show_placeholder %}
+        <span class="marks-ph-circle">مكان الختم</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="marks-meta">
+    <div class="marks-name">{{ name or '—' }}</div>
+    {% if role_name %}<div class="marks-role">{{ role_name }}</div>{% endif %}
+    <div class="marks-label">{{ label }}{% if date %} — {{ date }}{% endif %}</div>
+  </div>
+</div>
+{% endmacro %}

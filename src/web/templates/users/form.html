@@ -5,7 +5,7 @@
   <h4 class="page-title"><i class="bi bi-person-{{ 'gear' if user else 'plus' }} me-2"></i>{{ 'تعديل بيانات المستخدم' if user else 'إضافة مستخدم جديد' }}</h4>
 </div>
 
-<form method="POST">
+<form method="POST" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
   <!-- Basic Info -->
@@ -68,6 +68,54 @@
           <input type="password" name="new_password" class="form-control" minlength="6">
         </div>
         {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- التوقيع والختم -->
+  <div class="card mb-4">
+    <div class="card-header"><i class="bi bi-pen me-2"></i>التوقيع والختم</div>
+    <div class="card-body">
+      <p class="text-muted mb-3" style="font-size:13px;">
+        <i class="bi bi-info-circle me-1"></i>
+        صورتان تُستخدم في كل اعتماد وتقرير يصدره هذا المستخدم. يُلتقط منهما نسخة ثابتة عند كل اعتماد —
+        أي تعديل لاحق لا يغيّر المستندات السابقة.
+      </p>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-bold">التوقيع</label>
+          <div class="mark-slot mb-2">
+            {% if user and user.signature_path %}
+            <img src="{{ url_for('users.user_media', id=user.id, kind='signature') }}" alt="توقيع">
+            {% else %}
+            <span class="empty"><i class="bi bi-pen d-block" style="font-size:26px;"></i>{{ 'غير مرفوع' if user else 'يُرفع عند الإضافة' }}</span>
+            {% endif %}
+          </div>
+          <input type="file" class="form-control" name="signature_image" accept="image/png,image/jpeg,image/webp,image/gif">
+          {% if user and user.signature_path %}
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" name="delete_signature" id="delSig">
+            <label class="form-check-label text-danger" for="delSig">حذف التوقيع الحالي</label>
+          </div>
+          {% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">الختم</label>
+          <div class="mark-slot mb-2">
+            {% if user and user.stamp_path %}
+            <img src="{{ url_for('users.user_media', id=user.id, kind='stamp') }}" alt="ختم">
+            {% else %}
+            <span class="empty"><i class="bi bi-briefcase d-block" style="font-size:26px;"></i>{{ 'غير مرفوع' if user else 'يُرفع عند الإضافة' }}</span>
+            {% endif %}
+          </div>
+          <input type="file" class="form-control" name="stamp_image" accept="image/png,image/jpeg,image/webp,image/gif">
+          {% if user and user.stamp_path %}
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" name="delete_stamp" id="delStamp">
+            <label class="form-check-label text-danger" for="delStamp">حذف الختم الحالي</label>
+          </div>
+          {% endif %}
+        </div>
       </div>
     </div>
   </div>

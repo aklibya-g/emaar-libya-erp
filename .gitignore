@@ -11,6 +11,8 @@ __pycache__/
 logs/
 data/backups/
 data/server_*.txt
+data/uploads/users/
+data/uploads/marks/
 backup/
 design_backup/
 .ruff_cache/

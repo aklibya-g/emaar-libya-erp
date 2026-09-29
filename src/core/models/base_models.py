@@ -112,6 +112,8 @@ class User(Base, TimestampMixin, ActiveMixin, SoftDeleteMixin):
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
     language: Mapped[str] = mapped_column(String(10), default="ar")
     theme: Mapped[str] = mapped_column(String(20), default="dark")
+    signature_path: Mapped[Optional[str]] = mapped_column(String(500), default=None)
+    stamp_path: Mapped[Optional[str]] = mapped_column(String(500), default=None)
 
     role: Mapped[Optional["Role"]] = relationship(back_populates="users")
     department: Mapped[Optional["Department"]] = relationship()
@@ -869,6 +871,25 @@ class Stamp(Base, TimestampMixin, ActiveMixin):
     )
     image_path: Mapped[str] = mapped_column(String(500), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class ApprovalMark(Base, TimestampMixin):
+    """نسخة ثابتة من توقيع وختم مستخدم لحظة الاعتماد/إصدار مستند.
+
+    تُلتقط الصور وقت الاعتماد وتُخزَّن كملفات منفصلة، فتبقى المستندات
+    القديمة كما كانت حتى لو غيّر المستخدم صورته أو حذفها لاحقاً.
+    """
+
+    __tablename__ = "approval_marks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id"), nullable=False, index=True
+    )
+    signature_path: Mapped[Optional[str]] = mapped_column(String(500), default=None)
+    stamp_path: Mapped[Optional[str]] = mapped_column(String(500), default=None)
+
+    user: Mapped[Optional["User"]] = relationship()
 
 
 class GeneratedDocument(Base, TimestampMixin):

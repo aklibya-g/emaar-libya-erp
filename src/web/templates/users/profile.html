@@ -1,0 +1,110 @@
+{% extends "layouts/base.html" %}
+{% from "_macros.html" import marks_block %}
+{% block title %}الملف الشخصي | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block content %}
+<div class="page-header mb-4">
+  <h4 class="page-title"><i class="bi bi-person-vcard me-2"></i>الملف الشخصي</h4>
+</div>
+
+{% set has_sig = current_user.signature_path %}
+{% set has_stamp = current_user.stamp_path %}
+{% if not (has_sig and has_stamp) %}
+<div class="alert alert-warning d-flex align-items-start gap-2 mb-4" role="alert">
+  <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+  <div>
+    <strong>لم تُرفع صورتك الكاملة بعد.</strong>
+    لن تتمكن من اعتماد أي مستند داخل المنظومة حتى ترفع
+    {% if not has_sig and not has_stamp %} التوقيع <strong>و</strong> الختم {% elif not has_sig %} التوقيع {% else %} الختم {% endif %}
+    من البطاقة المجاورة.
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- بيانات المستخدم -->
+  <div class="col-lg-5">
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-person-badge me-2"></i>بياناتي</div>
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="topbar-avatar" style="width:56px;height:56px;font-size:22px;">{{ current_user.username[0] | upper }}</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">{{ current_user.full_name_ar }}</div>
+            <div class="text-muted" style="font-size:13px;">{{ current_user.role_name or '—' }}</div>
+          </div>
+        </div>
+        <table class="table table-borderless mb-0" style="font-size:13.5px;">
+          <tr><td class="text-muted" style="width:40%;">اسم المستخدم</td><td><code>{{ current_user.username }}</code></td></tr>
+          <tr><td class="text-muted">البريد الإلكتروني</td><td>{{ current_user.email or '—' }}</td></tr>
+          <tr><td class="text-muted">الهاتف</td><td>{{ current_user.phone or '—' }}</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- معاينة صندوق الاعتماد -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-patch-check me-2"></i>معاينة صندوق الاعتماد</div>
+      <div class="card-body text-center">
+        <p class="text-muted" style="font-size:12.5px;">هكذا يظهر توقيعك وختمك داخل المستندات والتقارير المعتمدة:</p>
+        {{ marks_block(user=current_user, label='اعتَمَدَه') }}
+      </div>
+    </div>
+  </div>
+
+  <!-- التوقيع والختم -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-pen me-2"></i>التوقيع والختم</div>
+      <div class="card-body">
+        <p class="text-muted mb-3" style="font-size:13px;">
+          <i class="bi bi-info-circle me-1"></i>
+          ارفع صورة توقيعك (خلفية فاتحة تفضَّل) وختمك الدائري. يُلتقط منهما نسخة ثابتة عند كل اعتماد —
+          أي تعديل لاحق لا يغيّر المستندات السابقة، ويبدأ أثر الصور الجديدة من تاريخ التعديل.
+        </p>
+        <form method="POST" action="{{ url_for('users.profile_marks') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-4">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">التوقيع</label>
+              <div class="mark-slot mb-2">
+                {% if has_sig %}
+                <img src="{{ url_for('users.user_media', id=current_user.id, kind='signature') }}" alt="توقيع">
+                {% else %}
+                <span class="empty"><i class="bi bi-pen d-block" style="font-size:26px;"></i>لم يُرفع بعد</span>
+                {% endif %}
+              </div>
+              <input type="file" class="form-control" name="signature_image" accept="image/png,image/jpeg,image/webp,image/gif">
+              {% if has_sig %}
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" name="delete_signature" id="delSig">
+                <label class="form-check-label text-danger" for="delSig">حذف التوقيع الحالي</label>
+              </div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">الختم</label>
+              <div class="mark-slot mb-2">
+                {% if has_stamp %}
+                <img src="{{ url_for('users.user_media', id=current_user.id, kind='stamp') }}" alt="ختم">
+                {% else %}
+                <span class="empty"><i class="bi bi-briefcase d-block" style="font-size:26px;"></i>لم يُرفع بعد</span>
+                {% endif %}
+              </div>
+              <input type="file" class="form-control" name="stamp_image" accept="image/png,image/jpeg,image/webp,image/gif">
+              {% if has_stamp %}
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" name="delete_stamp" id="delStamp">
+                <label class="form-check-label text-danger" for="delStamp">حذف الختم الحالي</label>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>حفظ التوقيع والختم</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

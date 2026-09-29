@@ -33,7 +33,10 @@ class FlaskUser:
         self.department_id = user.department_id
         self.employee_id = user.employee_id
         self.email = user.email
+        self.phone = user.phone
         self.role = user.role
+        self.signature_path = getattr(user, "signature_path", None)
+        self.stamp_path = getattr(user, "stamp_path", None)
 
     def get_id(self):
         return self.id

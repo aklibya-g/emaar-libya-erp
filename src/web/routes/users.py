@@ -1,8 +1,9 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash
+from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, send_file
 from flask_login import login_required, current_user
 from src.core.database.connection import get_web_session
-from src.core.models.base_models import User, Role, Department, UserSidebarPermission, UserCorrespondencePermission
+from src.core.models.base_models import User, Role, Department, UserSidebarPermission, UserCorrespondencePermission, ApprovalMark
 from src.core.security.auth_service import AuthService
+from src.core.utils.uploads import save_image_upload, delete_upload, resolve_upload
 
 users_bp = Blueprint("users", __name__, url_prefix="/users")
 
@@ -20,6 +21,43 @@ SIDEBAR_MODULES = [
     {"key": "settings", "name": "الاعدادات", "icon": "bi-gear"},
     {"key": "recycle", "name": "سلة المحذوفات", "icon": "bi-trash3"},
 ]
+
+
+def _apply_marks(session, user):
+    """رفع/حذف توقيع وختم المستخدم من بيانات الطلب الحالية (بدون commit).
+
+    يعيد رسالة خطأ عربية أو None. رفع صورة جديدة يسبق الحذف، وإهمال
+    خيار الحذف إذا رُفع ملف جديد في نفس الطلب.
+    """
+    error = None
+
+    sig_file = request.files.get("signature_image")
+    if sig_file and sig_file.filename:
+        try:
+            new_path = save_image_upload(sig_file, "users/signatures")
+        except ValueError as e:
+            error = str(e)
+        else:
+            delete_upload(user.signature_path)
+            user.signature_path = new_path
+    elif request.form.get("delete_signature") == "on" and user.signature_path:
+        delete_upload(user.signature_path)
+        user.signature_path = None
+
+    stamp_file = request.files.get("stamp_image")
+    if stamp_file and stamp_file.filename:
+        try:
+            new_path = save_image_upload(stamp_file, "users/stamps")
+        except ValueError as e:
+            error = str(e)
+        else:
+            delete_upload(user.stamp_path)
+            user.stamp_path = new_path
+    elif request.form.get("delete_stamp") == "on" and user.stamp_path:
+        delete_upload(user.stamp_path)
+        user.stamp_path = None
+
+    return error
 
 
 @users_bp.route("/")
@@ -52,6 +90,21 @@ def users_add():
             flash("اسم المستخدم وكلمة المرور والاسم مطلوبة", "danger")
             return render_template("users/form.html", roles=roles, departments=departments, user=None, sidebar_modules=SIDEBAR_MODULES)
 
+        sig_path = None
+        stamp_path = None
+        try:
+            sig_file = request.files.get("signature_image")
+            if sig_file and sig_file.filename:
+                sig_path = save_image_upload(sig_file, "users/signatures")
+            stamp_file = request.files.get("stamp_image")
+            if stamp_file and stamp_file.filename:
+                stamp_path = save_image_upload(stamp_file, "users/stamps")
+        except ValueError as e:
+            delete_upload(sig_path)
+            delete_upload(stamp_path)
+            flash(str(e), "danger")
+            return render_template("users/form.html", roles=roles, departments=departments, user=None, sidebar_modules=SIDEBAR_MODULES)
+
         auth_service = AuthService(session)
         try:
             user = auth_service.create_user(
@@ -66,6 +119,11 @@ def users_add():
                 created_by=current_user.id,
             )
             session.flush()
+
+            if sig_path:
+                user.signature_path = sig_path
+            if stamp_path:
+                user.stamp_path = stamp_path
 
             for mod in SIDEBAR_MODULES:
                 if mod["key"] == "approvals":
@@ -188,7 +246,10 @@ def users_edit(id):
         for dept in departments:
             dept.can_view_meetings = request.form.get(f"agenda_{dept.id}_view") == "on"
 
+        marks_error = _apply_marks(session, user)
         session.commit()
+        if marks_error:
+            flash(marks_error, "danger")
         flash(f"تم تعديل بيانات المستخدم {user.username} بنجاح", "success")
         return redirect(url_for("users.users_list"))
 
@@ -236,6 +297,68 @@ def users_reset_password(id):
         flash("فشل في إعادة تعيين كلمة المرور", "danger")
 
     return redirect(url_for("users.users_list"))
+
+
+@users_bp.route("/profile")
+@login_required
+def profile():
+    return render_template("users/profile.html")
+
+
+@users_bp.route("/profile/marks", methods=["POST"])
+@login_required
+def profile_marks():
+    session = get_web_session()
+    user = session.query(User).filter(User.id == current_user.id, User.is_deleted == False).first()
+    if not user:
+        flash("المستخدم غير موجود", "danger")
+        return redirect(url_for("users.profile"))
+
+    error = _apply_marks(session, user)
+    session.commit()
+    if error:
+        flash(error, "danger")
+    else:
+        flash("تم تحديث التوقيع والختم بنجاح", "success")
+    return redirect(url_for("users.profile"))
+
+
+@users_bp.route("/<id>/media/<kind>")
+@login_required
+def user_media(id, kind):
+    session = get_web_session()
+    user = session.query(User).filter(User.id == id).first()
+    if not user:
+        abort(404)
+    if kind == "signature":
+        rel = user.signature_path
+    elif kind == "stamp":
+        rel = user.stamp_path
+    else:
+        abort(404)
+    full = resolve_upload(rel)
+    if not full:
+        abort(404)
+    return send_file(full)
+
+
+@users_bp.route("/marks/<mark_id>/<kind>")
+@login_required
+def mark_media(mark_id, kind):
+    session = get_web_session()
+    mark = session.query(ApprovalMark).filter(ApprovalMark.id == mark_id).first()
+    if not mark:
+        abort(404)
+    if kind == "signature":
+        rel = mark.signature_path
+    elif kind == "stamp":
+        rel = mark.stamp_path
+    else:
+        abort(404)
+    full = resolve_upload(rel)
+    if not full:
+        abort(404)
+    return send_file(full)
 
 
 @users_bp.route("/api/quick-add-role", methods=["POST"])
