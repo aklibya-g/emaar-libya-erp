@@ -42,7 +42,7 @@ SECTION_TABLES = {
     "الحركة": [],
     "العملاء": ["customers"],
     "المراسلات": ["correspondences", "correspondence_attachments"],
-    "المخازن": ["warehouses", "warehouse_items", "warehouse_transactions"],
+    "المخازن": ["warehouses", "items", "stock_transactions"],
     "الادارة": ["users", "roles", "departments", "settings", "companies"]
 }
 
@@ -304,7 +304,8 @@ def restore_upload():
             "employee_courses",
             "salary_scale", "salary_scale_items",
             "correspondences", "correspondence_attachments",
-            "warehouses", "warehouse_items", "warehouse_transactions",
+            "warehouses", "items", "stock_transactions",
+            "item_categories", "item_units", "suppliers",
             "deleted_items", "users", "departments", "companies",
         }
         for table, rows in data.items():
@@ -390,7 +391,8 @@ def reset_all_data():
         # المراسلات
         "correspondence_attachments", "correspondences",
         # المخازن
-        "warehouse_transactions", "warehouse_items", "warehouses",
+        "suppliers", "item_units", "item_categories",
+        "stock_transactions", "items", "warehouses",
         # المحذوفات
         "deleted_items",
     ]

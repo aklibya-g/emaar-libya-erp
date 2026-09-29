@@ -1,0 +1,172 @@
+{% extends "layouts/base.html" %}
+{% block title %}لوحة المخازن | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('dashboard.dashboard_view') }}" class="back-btn-header">
+        <i class="bi bi-arrow-right"></i>
+        لوحة التحكم
+      </a>
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard_view') }}">لوحة التحكم</a></li>
+            <li class="breadcrumb-item active">المخازن</li>
+          </ol>
+        </nav>
+        <h1><i class="bi bi-box-seam me-2"></i>لوحة المخازن</h1>
+      </div>
+    </div>
+    <div class="d-flex gap-3 header-actions">
+      <a href="{{ url_for('warehouses.warehouses_item_add') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>إضافة صنف</a>
+    </div>
+  </div>
+</div>
+
+{% include "warehouses/tabs.html" %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-2 col-6">
+    <div class="card border-0 shadow-sm h-100" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
+      <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+        <div style="width:42px;height:42px;border-radius:10px;background:var(--tone-blue-soft);color:var(--tone-blue);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="bi bi-cash-coin"></i></div>
+        <div style="min-width:0;">
+          <div style="font-size:11px;color:var(--text-muted);">قيمة المخزون</div>
+          <div style="font-size:17px;font-weight:800;color:var(--tone-blue);">{{ '{:,.2f}'.format(total_value) }} <span style="font-size:11px;">د.ل</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2 col-6">
+    <div class="card border-0 shadow-sm h-100" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
+      <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+        <div style="width:42px;height:42px;border-radius:10px;background:var(--tone-green-soft);color:var(--tone-green);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="bi bi-box-seam"></i></div>
+        <div style="min-width:0;">
+          <div style="font-size:11px;color:var(--text-muted);">الأصناف</div>
+          <div style="font-size:17px;font-weight:800;color:var(--tone-green);">{{ items|length }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2 col-6">
+    <a href="{{ url_for('warehouses.warehouses_items', low=1) }}" class="text-decoration-none">
+    <div class="card border-0 shadow-sm h-100" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
+      <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+        <div style="width:42px;height:42px;border-radius:10px;background:var(--tone-amber-soft);color:var(--tone-amber);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="bi bi-exclamation-triangle"></i></div>
+        <div style="min-width:0;">
+          <div style="font-size:11px;color:var(--text-muted);">تحت الحد الأدنى</div>
+          <div style="font-size:17px;font-weight:800;color:var(--tone-amber);">{{ low_items|length }}</div>
+        </div>
+      </div>
+    </div>
+    </a>
+  </div>
+  <div class="col-md-2 col-6">
+    <div class="card border-0 shadow-sm h-100" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
+      <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+        <div style="width:42px;height:42px;border-radius:10px;background:var(--tone-cyan-soft);color:var(--tone-cyan);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="bi bi-arrow-left-right"></i></div>
+        <div style="min-width:0;">
+          <div style="font-size:11px;color:var(--text-muted);">حركات اليوم</div>
+          <div style="font-size:17px;font-weight:800;color:var(--tone-cyan);">{{ today_tx }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2 col-6">
+    <div class="card border-0 shadow-sm h-100" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
+      <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+        <div style="width:42px;height:42px;border-radius:10px;background:var(--tone-red-soft);color:var(--tone-red);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="bi bi-exclamation-octagon"></i></div>
+        <div style="min-width:0;">
+          <div style="font-size:11px;color:var(--text-muted);">الكمية التالفة</div>
+          <div style="font-size:17px;font-weight:800;color:var(--tone-red);">{{ damaged_total|int if damaged_total == damaged_total|int else damaged_total }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2 col-6">
+    <div class="card border-0 shadow-sm h-100" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
+      <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+        <div style="width:42px;height:42px;border-radius:10px;background:var(--tone-purple-soft);color:var(--tone-purple);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="bi bi-building"></i></div>
+        <div style="min-width:0;">
+          <div style="font-size:11px;color:var(--text-muted);">المخازن</div>
+          <div style="font-size:17px;font-weight:800;color:var(--tone-purple);">{{ warehouses|length }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card h-100" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;">
+      <div class="card-header d-flex justify-content-between align-items-center py-3 border-0" style="background:transparent;">
+        <h6 class="mb-0 fw-bold" style="color:var(--text-primary);font-size:13px;"><i class="bi bi-exclamation-triangle me-1" style="color:var(--tone-amber);"></i>أصناف تحت الحد الأدنى</h6>
+        <a href="{{ url_for('warehouses.warehouses_items', low=1) }}" style="font-size:11px;color:var(--accent);font-weight:600;">عرض الكل <i class="bi bi-arrow-left"></i></a>
+      </div>
+      <div class="card-body pt-0">
+        {% if low_items %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th style="font-size:11px;color:var(--text-muted);">الصنف</th><th style="font-size:11px;color:var(--text-muted);">المتوفر</th><th style="font-size:11px;color:var(--text-muted);">الحد الأدنى</th></tr></thead>
+            <tbody>
+              {% for it in low_items[:8] %}
+              <tr>
+                <td style="font-size:12px;color:var(--text-primary);">{{ it.name_ar }} <span class="text-muted">({{ it.code }})</span></td>
+                <td style="font-size:12px;font-weight:800;color:var(--tone-red);">{{ it.current_quantity }}</td>
+                <td style="font-size:12px;color:var(--text-secondary);">{{ it.min_quantity }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4" style="color:var(--text-muted);">
+          <i class="bi bi-check-circle" style="font-size:2rem;color:var(--accent-green);"></i>
+          <p style="font-size:12px;margin-top:8px;">كل الأصناف فوق الحد الأدنى</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;">
+      <div class="card-header d-flex justify-content-between align-items-center py-3 border-0" style="background:transparent;">
+        <h6 class="mb-0 fw-bold" style="color:var(--text-primary);font-size:13px;"><i class="bi bi-arrow-left-right me-1" style="color:var(--tone-cyan);"></i>آخر حركات المخزون</h6>
+        <a href="{{ url_for('warehouses.warehouses_transactions') }}" style="font-size:11px;color:var(--accent);font-weight:600;">سجل المعاملات <i class="bi bi-arrow-left"></i></a>
+      </div>
+      <div class="card-body pt-0">
+        {% if recent_tx %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th style="font-size:11px;color:var(--text-muted);">الرقم</th><th style="font-size:11px;color:var(--text-muted);">التاريخ</th><th style="font-size:11px;color:var(--text-muted);">النوع</th><th style="font-size:11px;color:var(--text-muted);">الصنف</th><th style="font-size:11px;color:var(--text-muted);">الكمية</th></tr></thead>
+            <tbody>
+              {% for txn in recent_tx %}
+              <tr>
+                <td style="font-size:11px;color:var(--text-secondary);font-family:monospace;">{{ txn.transaction_number }}</td>
+                <td style="font-size:11px;color:var(--text-secondary);">{{ txn.date.strftime('%Y-%m-%d') if txn.date else '-' }}</td>
+                <td>
+                  {% if txn.transaction_type == 'IN' %}<span class="badge" style="background:var(--tone-green-soft);color:var(--tone-green);">وارد</span>
+                  {% elif txn.transaction_type == 'OUT' %}<span class="badge" style="background:var(--tone-red-soft);color:var(--tone-red);">صادر</span>
+                  {% elif txn.transaction_type == 'DAMAGE' %}<span class="badge" style="background:var(--tone-amber-soft);color:var(--tone-amber);">تالف</span>
+                  {% elif txn.transaction_type == 'RETURN' %}<span class="badge" style="background:var(--tone-cyan-soft);color:var(--tone-cyan);">مرتجع</span>
+                  {% else %}<span class="badge" style="background:var(--tone-blue-soft);color:var(--tone-blue);">تسوية</span>{% endif %}
+                </td>
+                <td style="font-size:12px;color:var(--text-primary);">{{ txn.item.name_ar if txn.item else '-' }}</td>
+                <td style="font-size:12px;font-weight:700;color:var(--text-primary);">{{ txn.quantity }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4" style="color:var(--text-muted);">
+          <i class="bi bi-inbox" style="font-size:2rem;"></i>
+          <p style="font-size:12px;margin-top:8px;">لا توجد حركات مسجلة بعد — سجّل رصيدك الافتتاحي من «الأصناف ← تعديل» أو أضف معاملة</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

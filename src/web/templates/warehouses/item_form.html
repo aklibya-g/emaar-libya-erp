@@ -33,26 +33,40 @@
         </div>
         <div class="col-md-4">
           <label class="form-label">الفئة</label>
-          <select name="category_id" class="form-select">
-            <option value="">اختر الفئة</option>
-            {% for cat in categories %}
-            <option value="{{ cat.id }}" {% if item and item.category_id == cat.id %}selected{% endif %}>{{ cat.name_ar }}</option>
-            {% endfor %}
-          </select>
+          <div class="input-group">
+            <select name="category_id" class="form-select">
+              <option value="">اختر الفئة</option>
+              {% for cat in categories %}
+              <option value="{{ cat.id }}" {% if item and item.category_id == cat.id %}selected{% endif %}>{{ cat.name_ar }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-outline-secondary" type="button" title="إضافة فئة جديدة" data-bs-toggle="modal" data-bs-target="#addCategoryModal"><i class="bi bi-plus-lg"></i></button>
+          </div>
         </div>
         <div class="col-md-4">
           <label class="form-label">وحدة القياس</label>
-          <select name="unit_id" class="form-select">
-            <option value="">اختر الوحدة</option>
-            {% for u in units %}
-            <option value="{{ u.id }}" {% if item and item.unit_id == u.id %}selected{% endif %}>{{ u.name_ar }}</option>
-            {% endfor %}
-          </select>
+          <div class="input-group">
+            <select name="unit_id" class="form-select">
+              <option value="">اختر الوحدة</option>
+              {% for u in units %}
+              <option value="{{ u.id }}" {% if item and item.unit_id == u.id %}selected{% endif %}>{{ u.name_ar }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-outline-secondary" type="button" title="إضافة وحدة جديدة" data-bs-toggle="modal" data-bs-target="#addUnitModal"><i class="bi bi-plus-lg"></i></button>
+          </div>
         </div>
+        {% if not item %}
         <div class="col-md-3">
-          <label class="form-label">الكمية الحالية</label>
-          <input type="number" step="0.01" name="current_quantity" class="form-control" value="{{ item.current_quantity if item else '0' }}">
+          <label class="form-label">الرصيد الافتتاحي</label>
+          <input type="number" step="0.01" name="current_quantity" class="form-control" value="0">
+          <div class="form-text">يُسجَّل كحركة «وارد» عند الحفظ</div>
         </div>
+        {% else %}
+        <div class="col-md-3">
+          <label class="form-label">الكمية الحالية (تُدار عبر الحركات)</label>
+          <input type="text" class="form-control" value="{{ item.current_quantity }} سليم / {{ item.damaged_quantity or 0 }} تالف" disabled>
+        </div>
+        {% endif %}
         <div class="col-md-3">
           <label class="form-label">الحد الأدنى</label>
           <input type="number" step="0.01" name="min_quantity" class="form-control" value="{{ item.min_quantity if item else '0' }}">
@@ -82,7 +96,12 @@
         </div>
         <div class="col-md-4">
           <label class="form-label">المورد</label>
-          <input type="text" name="supplier_id" class="form-control" value="{{ item.supplier_id if item and item.supplier_id else '' }}">
+          <select name="supplier_id" class="form-select">
+            <option value="">اختر المورد</option>
+            {% for s in suppliers %}
+            <option value="{{ s.id }}" {% if item and item.supplier_id == s.id %}selected{% endif %}>{{ s.name_ar }}</option>
+            {% endfor %}
+          </select>
         </div>
         <div class="col-md-12">
           <label class="form-label">ملاحظات</label>
@@ -94,6 +113,54 @@
         <a href="{{ url_for('warehouses.warehouses_items') }}" class="btn btn-outline-secondary">إلغاء</a>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- إضافة فئة سريعة -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('warehouses.warehouses_category_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header">
+          <h6 class="modal-title">إضافة فئة</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label">اسم الفئة <span class="text-danger">*</span></label>
+          <input type="text" name="name_ar" class="form-control" required autofocus>
+          <label class="form-label mt-2">الكود (اختياري)</label>
+          <input type="text" name="code" class="form-control" placeholder="CAT-001">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">إلغاء</button>
+          <button type="submit" class="btn btn-primary btn-sm">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- إضافة وحدة قياس سريعة -->
+<div class="modal fade" id="addUnitModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('warehouses.warehouses_unit_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header">
+          <h6 class="modal-title">إضافة وحدة قياس</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label">اسم الوحدة <span class="text-danger">*</span></label>
+          <input type="text" name="name_ar" class="form-control" required autofocus placeholder="قطعة / كرتون / متر...">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">إلغاء</button>
+          <button type="submit" class="btn btn-primary btn-sm">حفظ</button>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 {% endblock %}

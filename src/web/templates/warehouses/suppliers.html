@@ -1,0 +1,116 @@
+{% extends "layouts/base.html" %}
+{% block title %}الموردون | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+  <h4 class="page-title">موردو قطع الغيار</h4>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal"><i class="bi bi-plus-lg me-1"></i>إضافة مورد</button>
+</div>
+
+{% include "warehouses/tabs.html" %}
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>الاسم بالعربي</th>
+            <th>الاسم بالإنجليزي</th>
+            <th>جهة الاتصال</th>
+            <th>الهاتف</th>
+            <th>البريد</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in suppliers %}
+          <tr>
+            <td>{{ s.name_ar }}</td>
+            <td>{{ s.name_en or '-' }}</td>
+            <td>{{ s.contact_person or '-' }}</td>
+            <td>{{ s.phone or '-' }}</td>
+            <td>{{ s.email or '-' }}</td>
+            <td>
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-primary" title="تعديل" data-bs-toggle="modal" data-bs-target="#editSupplierModal"
+                  data-id="{{ s.id }}" data-name="{{ s.name_ar }}" data-name-en="{{ s.name_en or '' }}"
+                  data-contact="{{ s.contact_person or '' }}" data-phone="{{ s.phone or '' }}"
+                  data-email="{{ s.email or '' }}" data-address="{{ s.address or '' }}" data-notes="{{ s.notes or '' }}"><i class="bi bi-pencil"></i></button>
+                <form method="POST" action="{{ url_for('warehouses.warehouses_supplier_delete', id=s.id) }}" class="d-inline" onsubmit="return confirm('هل أنت متأكد من حذف هذا المورد؟')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-danger" title="حذف"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not suppliers %}
+          <tr><td colspan="6" class="text-center text-muted py-4">لا يوجد موردون</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addSupplierModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('warehouses.warehouses_supplier_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header">
+          <h5 class="modal-title">إضافة مورد جديد</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          {% set p = 'asf_' %}
+          {% include "warehouses/_supplier_fields.html" %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ المورد</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editSupplierModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" id="editSupplierForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header">
+          <h5 class="modal-title">تعديل مورد</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          {% set p = 'esf_' %}
+          {% include "warehouses/_supplier_fields.html" %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var modal = document.getElementById('editSupplierModal');
+  if (!modal) return;
+  modal.addEventListener('show.bs.modal', function (ev) {
+    var btn = ev.relatedTarget;
+    if (!btn) return;
+    document.getElementById('editSupplierForm').action = "{{ url_for('warehouses.warehouses_supplier_edit', id='__ID__') }}".replace('__ID__', btn.dataset.id);
+    var map = {name: 'esf_name', nameEn: 'esf_name_en', contact: 'esf_contact', phone: 'esf_phone', email: 'esf_email', address: 'esf_address', notes: 'esf_notes'};
+    Object.keys(map).forEach(function (k) {
+      var el = document.getElementById(map[k]);
+      if (el) el.value = btn.dataset[k] || '';
+    });
+  });
+});
+</script>
+{% endblock %}

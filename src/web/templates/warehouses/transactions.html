@@ -2,15 +2,53 @@
 {% block title %}المعاملات | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center mb-4">
-  <h4 class="page-title">معاملات المخزون</h4>
+  <h4 class="page-title">سجل حركات المخزون</h4>
   <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTransactionModal"><i class="bi bi-plus-lg me-1"></i>إضافة معاملة</button>
 </div>
 
-<ul class="nav nav-tabs mb-3">
-  <li class="nav-item"><a class="nav-link" href="{{ url_for('warehouses.warehouses_list') }}">المخازن</a></li>
-  <li class="nav-item"><a class="nav-link" href="{{ url_for('warehouses.warehouses_items') }}">الأصناف</a></li>
-  <li class="nav-item"><a class="nav-link active" href="{{ url_for('warehouses.warehouses_transactions') }}">المعاملات</a></li>
-</ul>
+{% include "warehouses/tabs.html" %}
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="GET" class="row g-2">
+      <div class="col-md-2">
+        <select name="type" class="form-select">
+          <option value="">جميع الأنواع</option>
+          <option value="IN" {% if f_type == 'IN' %}selected{% endif %}>وارد</option>
+          <option value="OUT" {% if f_type == 'OUT' %}selected{% endif %}>صادر</option>
+          <option value="RETURN" {% if f_type == 'RETURN' %}selected{% endif %}>مرتجع</option>
+          <option value="DAMAGE" {% if f_type == 'DAMAGE' %}selected{% endif %}>تالف</option>
+          <option value="ADJUST" {% if f_type == 'ADJUST' %}selected{% endif %}>تسوية جرد</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="item_id" class="form-select">
+          <option value="">جميع الأصناف</option>
+          {% for it in items %}
+          <option value="{{ it.id }}" {% if f_item == it.id %}selected{% endif %}>{{ it.name_ar }} ({{ it.code }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="warehouse_id" class="form-select">
+          <option value="">جميع المخازن</option>
+          {% for wh in warehouses %}
+          <option value="{{ wh.id }}" {% if f_warehouse == wh.id %}selected{% endif %}>{{ wh.name_ar }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <input type="date" name="date_from" class="form-control" value="{{ f_from }}" placeholder="من">
+      </div>
+      <div class="col-md-2">
+        <input type="date" name="date_to" class="form-control" value="{{ f_to }}">
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search"></i></button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <div class="card">
   <div class="card-body p-0">
@@ -24,26 +62,35 @@
             <th>الصنف</th>
             <th>المخزن</th>
             <th>الكمية</th>
-            <th>السعر</th>
+            <th>الإجمالي</th>
+            <th>المرجع</th>
           </tr>
         </thead>
         <tbody>
           {% for txn in transactions %}
           <tr>
-            <td>{{ txn.transaction_number }}</td>
+            <td style="font-family:monospace;font-size:12px;">{{ txn.transaction_number }}</td>
             <td>{{ txn.date.strftime('%Y-%m-%d') if txn.date else '-' }}</td>
             <td>
-              {% if txn.transaction_type == 'IN' %}<span class="badge bg-success">وارد</span>
-              {% else %}<span class="badge bg-danger">صادر</span>{% endif %}
+              {% if txn.transaction_type == 'IN' %}<span class="badge" style="background:var(--tone-green-soft);color:var(--tone-green);">وارد</span>
+              {% elif txn.transaction_type == 'OUT' %}<span class="badge" style="background:var(--tone-red-soft);color:var(--tone-red);">صادر</span>
+              {% elif txn.transaction_type == 'RETURN' %}<span class="badge" style="background:var(--tone-cyan-soft);color:var(--tone-cyan);">مرتجع</span>
+              {% elif txn.transaction_type == 'DAMAGE' %}<span class="badge" style="background:var(--tone-amber-soft);color:var(--tone-amber);">تالف</span>
+              {% else %}<span class="badge" style="background:var(--tone-blue-soft);color:var(--tone-blue);">تسوية</span>{% endif %}
             </td>
             <td>{{ txn.item.name_ar if txn.item else '-' }}</td>
             <td>{{ txn.warehouse.name_ar if txn.warehouse else '-' }}</td>
-            <td>{{ txn.quantity }}</td>
+            <td style="font-weight:700;">
+              {% if txn.transaction_type in ('OUT', 'DAMAGE') %}{{ txn.quantity }}-
+              {% elif txn.transaction_type == 'ADJUST' and txn.quantity < 0 %}{{ txn.quantity }}
+              {% else %}{{ txn.quantity }}{% endif %}
+            </td>
             <td>{{ '{:,.2f}'.format(txn.total_price) if txn.total_price else '-' }} د.ل</td>
+            <td style="font-size:11px;color:var(--text-secondary);">{{ txn.reference_number or txn.source or '-' }}</td>
           </tr>
           {% endfor %}
           {% if not transactions %}
-          <tr><td colspan="7" class="text-center text-muted py-4">لا توجد معاملات</td></tr>
+          <tr><td colspan="8" class="text-center text-muted py-4">لا توجد معاملات مطابقة</td></tr>
           {% endif %}
         </tbody>
       </table>
@@ -65,24 +112,17 @@
             <label class="form-label">نوع المعاملة <span class="text-danger">*</span></label>
             <select name="transaction_type" class="form-select" required>
               <option value="IN">وارد (إدخال)</option>
-              <option value="OUT">صارد (إخراج)</option>
+              <option value="OUT">صادر (إخراج)</option>
+              <option value="ADJUST">تسوية (موجب/سالب)</option>
             </select>
+            <div class="form-text">الكمية للتسوية تُقبل بالسالب. المخزن يتبع المخزن المحدد للصنف.</div>
           </div>
           <div class="mb-3">
             <label class="form-label">الصنف <span class="text-danger">*</span></label>
             <select name="item_id" class="form-select" required>
               <option value="">اختر الصنف</option>
               {% for item in items %}
-              <option value="{{ item.id }}">{{ item.name_ar }} ({{ item.code }})</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">المخزن <span class="text-danger">*</span></label>
-            <select name="warehouse_id" class="form-select" required>
-              <option value="">اختر المخزن</option>
-              {% for wh in warehouses %}
-              <option value="{{ wh.id }}">{{ wh.name_ar }}</option>
+              <option value="{{ item.id }}">{{ item.name_ar }} ({{ item.code }}) — المتوفر {{ item.current_quantity }}</option>
               {% endfor %}
             </select>
           </div>
@@ -96,7 +136,7 @@
               <input type="number" step="0.01" name="unit_price" class="form-control">
             </div>
           </div>
-          <div class="mb-3">
+          <div class="mb-3 mt-3">
             <label class="form-label">التاريخ</label>
             <input type="date" name="date" class="form-control">
           </div>
@@ -105,11 +145,13 @@
             <input type="text" name="source" class="form-control" placeholder="الجهة">
           </div>
           <div class="mb-3">
+            <label class="form-label">رقم المرجع</label>
+            <input type="text" name="reference_number" class="form-control" placeholder="أمر شراء / رقم طلب...">
+          </div>
+          <div class="mb-3">
             <label class="form-label">ملاحظات</label>
             <textarea name="notes" class="form-control" rows="2"></textarea>
           </div>
-          <input type="hidden" name="reference_number" value="">
-          <input type="hidden" name="destination" value="">
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>

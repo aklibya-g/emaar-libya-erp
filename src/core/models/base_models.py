@@ -714,6 +714,7 @@ class Item(Base, TimestampMixin, ActiveMixin, SoftDeleteMixin):
     min_quantity: Mapped[float] = mapped_column(Float, default=0)
     max_quantity: Mapped[float] = mapped_column(Float, default=0)
     current_quantity: Mapped[float] = mapped_column(Float, default=0)
+    damaged_quantity: Mapped[float] = mapped_column(Float, default=0)
     unit_price: Mapped[Optional[float]] = mapped_column(Float, default=None)
     storage_location: Mapped[Optional[str]] = mapped_column(String(100), default=None)
     shelf_number: Mapped[Optional[str]] = mapped_column(String(20), default=None)
@@ -754,10 +755,15 @@ class StockTransaction(Base, TimestampMixin):
     source: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     destination: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     reference_number: Mapped[Optional[str]] = mapped_column(String(50), default=None)
+    reference_type: Mapped[Optional[str]] = mapped_column(String(30), default=None)
+    reference_id: Mapped[Optional[str]] = mapped_column(String(36), default=None)
     notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
     employee_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("employees.id"), default=None
     )
+
+    # transaction_type: IN | OUT | RETURN | DAMAGE | ADJUST  (أحرف كبيرة دائماً —
+    # كل تعديل على الكميات يمر عبر src/modules/warehouses/service.py فقط)
 
     warehouse: Mapped["Warehouse"] = relationship()
     item: Mapped["Item"] = relationship(back_populates="transactions")

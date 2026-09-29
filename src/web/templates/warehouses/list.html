@@ -12,23 +12,22 @@
         <nav aria-label="breadcrumb">
           <ol class="breadcrumb mb-2">
             <li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard_view') }}">لوحة التحكم</a></li>
-            <li class="breadcrumb-item active">المخازن</li>
+            <li class="breadcrumb-item"><a href="{{ url_for('warehouses.warehouses_dashboard') }}">المخازن</a></li>
+            <li class="breadcrumb-item active">قائمة المخازن</li>
           </ol>
         </nav>
-        <h1><i class="bi bi-box-seam me-2"></i>المخازن</h1>
+        <h1><i class="bi bi-building me-2"></i>قائمة المخازن</h1>
       </div>
     </div>
     <div class="d-flex gap-3 header-actions">
-      <a href="{{ url_for('warehouses.warehouses_item_add') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>اضافة مخزن</a>
+      {% if can_write %}
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addWarehouseModal"><i class="bi bi-plus-lg me-1"></i>اضافة مخزن</button>
+      {% endif %}
     </div>
   </div>
 </div>
 
-<ul class="nav nav-tabs mb-3">
-  <li class="nav-item"><a class="nav-link active" href="{{ url_for('warehouses.warehouses_list') }}">المخازن</a></li>
-  <li class="nav-item"><a class="nav-link" href="{{ url_for('warehouses.warehouses_items') }}">الأصناف</a></li>
-  <li class="nav-item"><a class="nav-link" href="{{ url_for('warehouses.warehouses_transactions') }}">المعاملات</a></li>
-</ul>
+{% include "warehouses/tabs.html" %}
 
 <div class="card">
   <div class="card-body p-0">
@@ -39,8 +38,10 @@
             <th>الكود</th>
             <th>الاسم بالعربي</th>
             <th>الموقع</th>
+            <th>المسؤول</th>
             <th>عدد الأصناف</th>
             <th>الحالة</th>
+            {% if can_write %}<th>إجراءات</th>{% endif %}
           </tr>
         </thead>
         <tbody>
@@ -49,19 +50,183 @@
             <td>{{ wh.code }}</td>
             <td>{{ wh.name_ar }}</td>
             <td>{{ wh.location or '-' }}</td>
+            <td>{{ wh.manager.full_name_ar if wh.manager else '-' }}</td>
             <td>{{ wh.items|length if wh.items else 0 }}</td>
             <td>
               {% if wh.status == 'active' %}<span class="badge bg-success">نشط</span>
               {% else %}<span class="badge bg-secondary">{{ wh.status }}</span>{% endif %}
             </td>
+            {% if can_write %}
+            <td>
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-primary" title="تعديل" data-bs-toggle="modal" data-bs-target="#editWarehouseModal"
+                  data-id="{{ wh.id }}" data-code="{{ wh.code }}" data-name="{{ wh.name_ar }}"
+                  data-name-en="{{ wh.name_en or '' }}" data-location="{{ wh.location or '' }}"
+                  data-manager="{{ wh.manager_id or '' }}" data-department="{{ wh.department_id or '' }}"
+                  data-description="{{ wh.description or '' }}" data-status="{{ wh.status }}"><i class="bi bi-pencil"></i></button>
+                <form method="POST" action="{{ url_for('warehouses.warehouses_delete', id=wh.id) }}" class="d-inline" onsubmit="return confirm('هل أنت متأكد من حذف هذا المخزن؟')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-danger" title="حذف"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+            {% endif %}
           </tr>
           {% endfor %}
           {% if not warehouses %}
-          <tr><td colspan="5" class="text-center text-muted py-4">لا يوجد مخازن</td></tr>
+          <tr><td colspan="7" class="text-center text-muted py-4">لا يوجد مخازن</td></tr>
           {% endif %}
         </tbody>
       </table>
     </div>
   </div>
 </div>
+
+<!-- إضافة مخزن -->
+<div class="modal fade" id="addWarehouseModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('warehouses.warehouses_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header">
+          <h5 class="modal-title">إضافة مخزن جديد</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label">اسم المخزن <span class="text-danger">*</span></label>
+              <input type="text" name="name_ar" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">الكود <span class="text-danger">*</span></label>
+              <input type="text" name="code" class="form-control" value="{{ next_code }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">الاسم بالإنجليزي</label>
+              <input type="text" name="name_en" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">الموقع</label>
+              <input type="text" name="location" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">المسؤول</label>
+              <select name="manager_id" class="form-select">
+                <option value="">اختر الموظف</option>
+                {% for e in employees %}<option value="{{ e.id }}">{{ e.full_name_ar }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">القسم</label>
+              <select name="department_id" class="form-select">
+                <option value="">اختر القسم</option>
+                {% for d in departments %}<option value="{{ d.id }}">{{ d.name_ar }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">الحالة</label>
+              <select name="status" class="form-select">
+                <option value="active">نشط</option>
+                <option value="inactive">غير نشط</option>
+              </select>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">الوصف</label>
+              <textarea name="description" class="form-control" rows="2"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ المخزن</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- تعديل مخزن -->
+<div class="modal fade" id="editWarehouseModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" id="editWarehouseForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header">
+          <h5 class="modal-title">تعديل مخزن</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label">اسم المخزن <span class="text-danger">*</span></label>
+              <input type="text" name="name_ar" id="ew_name" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">الكود <span class="text-danger">*</span></label>
+              <input type="text" name="code" id="ew_code" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">الاسم بالإنجليزي</label>
+              <input type="text" name="name_en" id="ew_name_en" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">الموقع</label>
+              <input type="text" name="location" id="ew_location" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">المسؤول</label>
+              <select name="manager_id" id="ew_manager" class="form-select">
+                <option value="">اختر الموظف</option>
+                {% for e in employees %}<option value="{{ e.id }}">{{ e.full_name_ar }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">القسم</label>
+              <select name="department_id" id="ew_department" class="form-select">
+                <option value="">اختر القسم</option>
+                {% for d in departments %}<option value="{{ d.id }}">{{ d.name_ar }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">الحالة</label>
+              <select name="status" id="ew_status" class="form-select">
+                <option value="active">نشط</option>
+                <option value="inactive">غير نشط</option>
+              </select>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">الوصف</label>
+              <textarea name="description" id="ew_description" class="form-control" rows="2"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var modal = document.getElementById('editWarehouseModal');
+  if (!modal) return;
+  modal.addEventListener('show.bs.modal', function (ev) {
+    var btn = ev.relatedTarget;
+    if (!btn) return;
+    document.getElementById('editWarehouseForm').action = "{{ url_for('warehouses.warehouses_edit', id='__ID__') }}".replace('__ID__', btn.dataset.id);
+    document.getElementById('ew_name').value = btn.dataset.name || '';
+    document.getElementById('ew_code').value = btn.dataset.code || '';
+    document.getElementById('ew_name_en').value = btn.dataset.nameEn || '';
+    document.getElementById('ew_location').value = btn.dataset.location || '';
+    document.getElementById('ew_manager').value = btn.dataset.manager || '';
+    document.getElementById('ew_department').value = btn.dataset.department || '';
+    document.getElementById('ew_status').value = btn.dataset.status || 'active';
+    document.getElementById('ew_description').value = btn.dataset.description || '';
+  });
+});
+</script>
 {% endblock %}

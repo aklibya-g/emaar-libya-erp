@@ -501,25 +501,24 @@ def spare_part_add(id):
             flash("الصنف غير موجود", "danger")
             return redirect(url_for("vehicles.vehicle_detail", id=id, tab="parts"))
 
-        if item.current_quantity < quantity:
-            flash(f"الكمية المتوفرة {item.current_quantity} أقل من المطلوبة {quantity}", "danger")
+        from src.modules.warehouses.service import StockError, post_transaction
+
+        try:
+            post_transaction(
+                session,
+                item=item,
+                transaction_type="OUT",
+                quantity=quantity,
+                tx_date=date.today(),
+                unit_price=unit_price or None,
+                destination=f"سيارة {vehicle.plate_number}",
+                reference_type="VEHICLE_SPARE",
+                reference_id=vehicle.id,
+                notes=f"استهلاك قطعة غيار للسيارة {vehicle.plate_number}",
+            )
+        except StockError as e:
+            flash(str(e), "danger")
             return redirect(url_for("vehicles.vehicle_detail", id=id, tab="parts"))
-
-        item.current_quantity -= quantity
-
-        tx = StockTransaction(
-            transaction_number=f"VH-{date.today().strftime('%Y%m%d')}-{generate_uuid()[:8]}",
-            transaction_type="out",
-            date=date.today(),
-            warehouse_id=item.warehouse_id,
-            item_id=item_id,
-            quantity=quantity,
-            unit_price=unit_price,
-            total_price=quantity * unit_price,
-            destination=f"سيارة {vehicle.plate_number}",
-            notes=f"استهلاك قطعة غيار للسيارة {vehicle.plate_number}",
-        )
-        session.add(tx)
 
         spare_part = VehicleSparePart(
             vehicle_id=id,

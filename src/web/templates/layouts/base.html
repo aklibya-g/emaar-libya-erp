@@ -164,7 +164,7 @@
           </a>
           {% endif %}
           {% if not sidebar_perms or (sp_warehouses and sp_warehouses.can_view) %}
-          <a href="{{ url_for('warehouses.warehouses_list') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('warehouses') %}active{% endif %}">
+          <a href="{{ url_for('warehouses.warehouses_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('warehouses') %}active{% endif %}">
             <i class="bi bi-box-seam-fill"></i>
             <span>قسم المخازن</span>
           </a>

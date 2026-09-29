@@ -6,19 +6,15 @@
   <a href="{{ url_for('warehouses.warehouses_item_add') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>إضافة صنف</a>
 </div>
 
-<ul class="nav nav-tabs mb-3">
-  <li class="nav-item"><a class="nav-link" href="{{ url_for('warehouses.warehouses_list') }}">المخازن</a></li>
-  <li class="nav-item"><a class="nav-link active" href="{{ url_for('warehouses.warehouses_items') }}">الأصناف</a></li>
-  <li class="nav-item"><a class="nav-link" href="{{ url_for('warehouses.warehouses_transactions') }}">المعاملات</a></li>
-</ul>
+{% include "warehouses/tabs.html" %}
 
 <div class="card mb-4">
   <div class="card-body">
     <form method="GET" class="row g-2">
-      <div class="col-md-5">
+      <div class="col-md-4">
         <input type="text" name="search" class="form-control" placeholder="بحث بالاسم أو الكود..." value="{{ search }}">
       </div>
-      <div class="col-md-4">
+      <div class="col-md-3">
         <select name="warehouse_id" class="form-select">
           <option value="">جميع المخازن</option>
           {% for wh in warehouses %}
@@ -27,6 +23,12 @@
         </select>
       </div>
       <div class="col-md-3">
+        <div class="form-check mt-2">
+          <input class="form-check-input" type="checkbox" name="low" value="1" id="lowOnly" {% if low_only %}checked{% endif %}>
+          <label class="form-check-label" for="lowOnly" style="color:var(--tone-amber);font-weight:600;">تحت الحد الأدنى فقط</label>
+        </div>
+      </div>
+      <div class="col-md-2">
         <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search me-1"></i>بحث</button>
       </div>
     </form>
@@ -42,9 +44,11 @@
             <th>الكود</th>
             <th>الاسم بالعربي</th>
             <th>المخزن</th>
-            <th>الكمية الحالية</th>
+            <th>المتوفر</th>
+            <th>التالف</th>
             <th>الحد الأدنى</th>
-            <th>السعر</th>
+            <th>القيمة</th>
+            <th>الحالة</th>
             <th>إجراءات</th>
           </tr>
         </thead>
@@ -56,13 +60,22 @@
             <td>{{ item.warehouse.name_ar if item.warehouse else '-' }}</td>
             <td>
               {% if item.min_quantity > 0 and item.current_quantity <= item.min_quantity %}
-              <span class="text-danger fw-bold">{{ item.current_quantity }}</span>
+              <span class="badge" style="background:var(--tone-red-soft);color:var(--tone-red);font-weight:800;">{{ item.current_quantity }}</span>
               {% else %}
-              {{ item.current_quantity }}
+              <span style="font-weight:700;color:var(--text-primary);">{{ item.current_quantity }}</span>
               {% endif %}
             </td>
+            <td>
+              {% if item.damaged_quantity %}
+              <span class="badge" style="background:var(--tone-amber-soft);color:var(--tone-amber);">{{ item.damaged_quantity }}</span>
+              {% else %}<span style="color:var(--text-muted);">0</span>{% endif %}
+            </td>
             <td>{{ item.min_quantity }}</td>
-            <td>{{ '{:,.2f}'.format(item.unit_price) if item.unit_price else '-' }} د.ل</td>
+            <td>{{ '{:,.2f}'.format((item.current_quantity or 0) * (item.unit_price or 0)) }} د.ل</td>
+            <td>
+              {% if item.status == 'active' %}<span class="badge bg-success">نشط</span>
+              {% else %}<span class="badge bg-secondary">غير نشط</span>{% endif %}
+            </td>
             <td>
               <div class="btn-group btn-group-sm">
                 <a href="{{ url_for('warehouses.warehouses_item_edit', id=item.id) }}" class="btn btn-outline-primary" title="تعديل"><i class="bi bi-pencil"></i></a>
@@ -75,7 +88,7 @@
           </tr>
           {% endfor %}
           {% if not items %}
-          <tr><td colspan="7" class="text-center text-muted py-4">لا توجد أصناف</td></tr>
+          <tr><td colspan="9" class="text-center text-muted py-4">لا توجد أصناف</td></tr>
           {% endif %}
         </tbody>
       </table>

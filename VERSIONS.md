@@ -5,11 +5,22 @@
 2. إضافة قيد في هذا السجل: رقم الإصدار، التاريخ، التعديل، السبب، الملفات المتأثرة، طريقة التراجع.
 3. commit في git + tag موسوم `vX.Y` (ابتداءً من v2.5).
 
-**الإصدار الحالي: v2.43** — انظر `AGENTS.md` (آلية الرفع والتراجع).
+**الإصدار الحالي: v2.44** — انظر `AGENTS.md` (آلية الرفع والتراجع).
 
 ---
 
 ## الإصدارات
+
+### v2.44 — 2026-09-29 — أساس قسم المخازن: خدمة مخزون موحّدة + لوحة تحكم ومؤشرات + إصلاحات + بيانات رئيسية كاملة
+- **التعديل:**
+  1. **خدمة مخزون موحّدة** جديدة `src/modules/warehouses/service.py`: دالة `post_transaction()` تعدّل كميات الصنف وتسجّل `StockTransaction` مرقّماً `STK-YYYYMMDD-NNNNN` — الأنواع `IN/OUT/RETURN/DAMAGE/ADJUST` (أحرف كبيرة)، مع فحص التوفّر، ونوع `DAMAGE` ينقل الكمية من المتوفر إلى `damaged_quantity`، و`ADJUST` يقبل السالب مع فحص التوفّر. الأخطاء تُرفع كـ`StockError` برسالة عربية جاهزة للعرض.
+  2. **النموذج:** إضافة `Item.damaged_quantity` (كمية تالفة داخل المخزن) و`StockTransaction.reference_type/reference_id` (ربط الحركة بالمستند المصدر) — تُضاف الأعمدة آلياً عند الإقلاع عبر `_ensure_columns()`.
+  3. **`src/web/routes/warehouses.py` أُعيدت كتابته** (من 192 إلى 706 سطر): لوحة تحكم بمؤشرات (قيمة المخزون، الأصناف، تحت الحد الأدنى، حركات اليوم، الكمية التالفة، المخازن) + أصناف تحت الحد الأدنى + آخر 10 حركات؛ CRUD كامل للمخازن (مع منع الحذف عند وجود أصناف)؛ الأصناف (رصيد افتتاحي يُسجَّل كحركة `IN`، التعديل لا يمسّ الكمية — الحركات وحدها مصدرها، منع حذف صنف له حركات)؛ الموردون (CRUD + منع الحذف عند ارتباط)؛ إضافة فئات/وحدات؛ سجل المعاملات مع فلاتر (النوع/الصنف/المخزن/التاريخ) ونافذة إضافة يدوية (وارد/صادر/تسوية فقط)؛ صلاحيات الكتابة لمدير النظام أو مستخدمي وسمة «المستودعات».
+  4. **قوالب:** إضافة `dashboard.html` (6 بطاقات مؤشرات + جداول) و`suppliers.html` و`tabs.html` (5 تبويبات مشتركة) و`_supplier_fields.html`؛ إعادة كتابة `list.html` (نافذتا إضافة/تعديل مخزن) و`transactions.html` (فلاتر + نافذة معاملة)؛ تطوير `items.html` (أعمدة التالف/القيمة/تحت الحد الأدنى + فلتر) و`item_form.html` (**المورد صار قائمة اختيار** بدل نص، الرصيد الافتتاحي يظهر عند الإنشاء فقط والكمية تظهر للقراءة عند التعديل، أزرار إضافة سريعة للفئة/الوحدة)؛ رابط الشريط الجانبي `base.html` صار يفتح `warehouses.warehouses_dashboard`.
+  5. **إصلاحات:** `vehicles.py` صرف قطع الغيار كان يكتب `transaction_type="out"` (حروف صغيرة — ينكسر التصفية) ويعدّل الكمية مباشرة ← صار عبر الخدمة `post_transaction` بحالة `VEHICLE_SPARE`؛ `settings.py` أسماء جداول وهمية `warehouse_items/warehouse_transactions` ← `items/stock_transactions` (كان الاسترجاع النسخي يتجاوزها ويحذف بيانات صحيحة) وأُضيفت `item_categories/item_units/suppliers`.
+- **السبب:** خطة تمّت مع المستخدم لإعادة بناء قسم المخازن ERP بشكل احترافي (v2.44–v2.50)، وهذا هو الأساس + إصلاح الأعطال الثلاثة المعروفة.
+- **الملفات:** `src/modules/warehouses/service.py` (جديد)، `src/web/routes/warehouses.py`، `src/core/models/base_models.py`، `src/web/routes/vehicles.py`، `src/web/routes/settings.py`، `src/web/templates/warehouses/{dashboard,list,items,item_form,transactions,suppliers,tabs,_supplier_fields}.html`، `src/web/templates/layouts/base.html`، `VERSION`، `VERSIONS.md`.
+- **التراجع:** `git revert` لـ commit هذا الإصدار (يستعيد الأكواد القديمة ويعيد رابط الشريط إلى `/warehouses/list`).
 
 ### v2.43 — 2026-09-29 — إظهار زر «اعتماد/رفض السائقين» بالكامل في لوحة قسم الحركة
 - **التعديل:** في `src/web/templates/movement/dashboard.html` (بطاقات «تنبيهات المتابعة»):
