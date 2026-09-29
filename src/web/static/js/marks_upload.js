@@ -1,6 +1,7 @@
-/* رفع التوقيع والختم — تفاعل كامل (v2.50):
-   نقر لاختيار الملف، معاينة فورية، زر معاينة بشفافية (إزالة الخلفية)،
-   زر ✕ للحذف، ورفع XHR بشريط تقدم داخل نموذج marks-form. */
+/* رفع التوقيع والختم — تفاعل كامل (v2.51):
+   نقر لاختيار الملف، معاينة فورية، زر «ذكاء اصطناعي» يحوّل الخلفية إلى شفافة
+   ويطبّقها على الصورة، مربع حذف ×، رفع XHR بشريط تقدم، ومجسّم تكبير عائم
+   يظهر عند الوقوف على الصورة ويختفي عند إزالة المؤشر. */
 (function () {
   'use strict';
 
@@ -33,7 +34,6 @@
     if (flag) flag.value = '';
     var file = qs(slot, '.mark-file');
     if (file) file.value = '';
-    hidePaper(slot);
     setHint(slot, 'انقر لاختيار صورة');
   }
 
@@ -47,7 +47,6 @@
     if (flag) flag.value = '';
     var file = qs(slot, '.mark-file');
     if (file) file.value = '';
-    hidePaper(slot);
     setHint(slot, 'انقر لاختيار صورة');
   }
 
@@ -114,35 +113,57 @@
       thumb.classList.remove('fading');
       slot.classList.add('dirty');
       slot.dataset.pending = '1';
-      hidePaper(slot);
-      setHint(slot, 'غير محفوظ بعد — اضغط حفظ');
+      setHint(slot, 'غير محفوظ — اضغط ✨ لإزالة الخلفية ثم حفظ');
     };
     reader.readAsDataURL(file.files[0]);
   }
 
-  function hidePaper(slot) {
-    var paper = qs(slot, '.mark-paper');
-    if (paper) { paper.removeAttribute('src'); paper.style.display = 'none'; }
+  /* ===== زر الذكاء الاصطناعي: تحويل الخلفية إلى شفافة وتطبيقها ===== */
+
+  function extFromDataUrl(u) {
+    var m = (u.match(/data:(image\/[a-z0-9.+-]+);/) || [])[1] || 'image/png';
+    var sub = m.split('/')[1].toLowerCase();
+    if (sub === 'jpeg') return '.jpg';
+    if (sub === 'png' || sub === 'webp' || sub === 'gif' || sub === 'bmp') return '.' + sub;
+    return '.png';
   }
 
-  function showPaper(slot, dataUrl, stripped) {
-    var paper = qs(slot, '.mark-paper');
-    if (!paper) return;
-    paper.src = dataUrl;
-    paper.style.display = 'block';
-    setHint(slot, stripped ? 'تمت إزالة الخلفية ✓ — انقر الصورة لإخفائها' : 'المعاينة — انقر الصورة لإخفائها');
-    paper.onclick = function (e) {
-      e.stopPropagation();
-      hidePaper(slot);
-      setHint(slot, 'انقر لاختيار صورة');
-    };
+  function dataUrlToFile(dataUrl, nameBase) {
+    var parts = dataUrl.split(',');
+    var mime = (parts[0].match(/data:(.*?);/) || [])[1] || 'image/png';
+    var bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], nameBase + extFromDataUrl(dataUrl), { type: mime });
   }
 
-  function postPreview(slot, blobOrFile) {
+  function applyAiResult(slot, dataUrl, originalName) {
+    var base = originalName ? originalName.replace(/\.[^.]+$/, '') : (slot.dataset.kind + '_ai');
+    var f = dataUrlToFile(dataUrl, base);
+    var dt = new DataTransfer();
+    dt.items.add(f);
+    var file = qs(slot, '.mark-file');
+    if (file) file.files = dt.files;
+    var thumb = ensureThumb(slot);
+    thumb.src = dataUrl;
+    thumb.classList.remove('fading');
+    slot.classList.add('dirty');
+    slot.dataset.pending = '1';
+  }
+
+  function setAiBusy(slot, busy) {
+    var btn = qs(slot, '.mark-ai');
+    if (!btn) return;
+    btn.disabled = busy;
+    btn.classList.toggle('loading', busy);
+  }
+
+  function aiClean(slot, blobOrFile, originalName) {
+    setAiBusy(slot, true);
+    setHint(slot, 'جارٍ المعالجة بالذكاء الاصطناعي…');
     var fd = new FormData();
-    var name = 'preview.png';
-    var file = blobOrFile instanceof File ? blobOrFile : new File([blobOrFile], name, { type: blobOrFile.type || 'image/png' });
-    fd.append('file', file, file.name || name);
+    var file = blobOrFile instanceof File ? blobOrFile : new File([blobOrFile], 'current.png', { type: blobOrFile.type || 'image/png' });
+    fd.append('file', file, file.name || 'current.png');
     var csrf = '';
     var form = slot.closest('form');
     var token = form ? form.querySelector('input[name="csrf_token"]') : null;
@@ -152,38 +173,125 @@
     xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
     if (csrf) xhr.setRequestHeader('X-CSRFToken', csrf);
     xhr.onload = function () {
+      setAiBusy(slot, false);
       var data = null;
       try { data = JSON.parse(xhr.responseText); } catch (e) { /* ignore */ }
       if (data && data.ok) {
-        showPaper(slot, data.image, data.stripped);
+        applyAiResult(slot, data.image, originalName);
+        if (data.reason === 'stripped') setHint(slot, 'أُزيلت الخلفية ✓ — أصبحت شفافة، اضغط حفظ للحفظ');
+        else if (data.reason === 'already') setHint(slot, 'الخلفية شفافة أصلاً ✓ — اضغط حفظ');
+        else setHint(slot, 'تعذّرت إزالة الخلفية — جرّب صورة بخلفية أفتح');
       } else {
-        setHint(slot, (data && data.message) || 'تعذّرت المعاينة');
+        setHint(slot, (data && data.message) || 'تعذّرت المعالجة');
       }
     };
-    xhr.onerror = function () { setHint(slot, 'خطأ في الاتصال بالمعاينة'); };
+    xhr.onerror = function () {
+      setAiBusy(slot, false);
+      setHint(slot, 'خطأ في الاتصال بالخادم');
+    };
     xhr.send(fd);
   }
 
-  function onPreview(slot) {
+  function onAi(slot) {
+    if (slot.classList.contains('pending-delete')) return;
     var file = qs(slot, '.mark-file');
     if (file && file.files && file.files.length) {
-      postPreview(slot, file.files[0]);
+      aiClean(slot, file.files[0], file.files[0].name);
       return;
     }
     var img = qs(slot, '.mark-thumb');
-    if (img && img.src && !slot.classList.contains('pending-delete')) {
-      setHint(slot, 'جارٍ تجهيز المعاينة…');
+    if (img && img.src && slot.classList.contains('has-image')) {
+      setHint(slot, 'جارٍ جلب الصورة…');
       fetch(img.src)
-        .then(function (r) {
-          if (!r.ok) throw new Error('fetch');
-          return r.blob();
-        })
-        .then(function (b) { postPreview(slot, b); })
+        .then(function (r) { if (!r.ok) throw new Error('fetch'); return r.blob(); })
+        .then(function (b) { aiClean(slot, b, ''); })
         .catch(function () { setHint(slot, 'تعذّرت قراءة الصورة الحالية'); });
       return;
     }
     if (file) { file.value = ''; file.click(); }
   }
+
+  /* ===== مجسّم التكبير العائم عند الوقوف على الصورة ===== */
+
+  var zoomEl = null, zoomShownFor = null, zoomShowTimer = null, zoomHideTimer = null, zoomBound = false;
+
+  function ensureZoom() {
+    if (zoomEl) return zoomEl;
+    zoomEl = document.createElement('div');
+    zoomEl.className = 'img-zoom';
+    zoomEl.setAttribute('aria-hidden', 'true');
+    var im = document.createElement('img');
+    im.alt = '';
+    zoomEl.appendChild(im);
+    document.body.appendChild(zoomEl);
+    return zoomEl;
+  }
+
+  function zoomTriggerFrom(node) {
+    if (!node || !node.closest) return null;
+    var el = node.closest('.mark-thumb, .marks-block .marks-sig img, .marks-block .marks-stamp img');
+    if (!el || el.tagName !== 'IMG' || !el.src) return null;
+    return el;
+  }
+
+  function showZoom(el) {
+    var pop = ensureZoom();
+    var slot = el.closest('.mark-slot');
+    var isStamp = !!el.closest('.marks-stamp') || !!(slot && slot.dataset.kind === 'stamp');
+    pop.classList.toggle('for-stamp', isStamp);
+    pop.querySelector('img').src = el.currentSrc || el.src;
+    var r = el.getBoundingClientRect();
+    var zw = pop.offsetWidth, zh = pop.offsetHeight;
+    var top = r.top - zh - 14;
+    if (top < 12) top = r.bottom + 14;
+    if (top + zh > window.innerHeight - 12) top = Math.max(12, window.innerHeight - zh - 12);
+    var left = r.left + r.width / 2 - zw / 2;
+    left = Math.max(12, Math.min(left, window.innerWidth - zw - 12));
+    pop.style.top = Math.max(12, top) + 'px';
+    pop.style.left = left + 'px';
+    pop.classList.add('show');
+    zoomShownFor = el;
+  }
+
+  function hideZoom(immediate) {
+    clearTimeout(zoomShowTimer);
+    var run = function () {
+      if (zoomEl) zoomEl.classList.remove('show');
+      zoomShownFor = null;
+    };
+    if (immediate) {
+      clearTimeout(zoomHideTimer);
+      run();
+    } else {
+      clearTimeout(zoomHideTimer);
+      zoomHideTimer = setTimeout(run, 70);
+    }
+  }
+
+  function bindZoom() {
+    if (zoomBound) return;
+    zoomBound = true;
+    ensureZoom();
+    document.addEventListener('mouseover', function (e) {
+      var el = zoomTriggerFrom(e.target);
+      if (!el) return;
+      if (zoomShownFor === el && zoomEl.classList.contains('show')) return;
+      clearTimeout(zoomHideTimer);
+      clearTimeout(zoomShowTimer);
+      zoomShowTimer = setTimeout(function () { showZoom(el); }, 140);
+    });
+    document.addEventListener('mouseout', function (e) {
+      var el = zoomTriggerFrom(e.target);
+      if (!el) return;
+      if (zoomShownFor === el) hideZoom(false);
+      else clearTimeout(zoomShowTimer);
+    });
+    window.addEventListener('scroll', function () { hideZoom(true); }, true);
+    window.addEventListener('resize', function () { hideZoom(true); });
+    document.addEventListener('mousedown', function () { hideZoom(true); });
+  }
+
+  /* ===== ربط المربّعات والنموذج ===== */
 
   function bindSlot(slot) {
     if (slot.dataset.bound) return;
@@ -192,13 +300,13 @@
 
     slot.addEventListener('click', function (e) {
       if (e.target.closest('.mark-del')) { e.preventDefault(); e.stopPropagation(); onDelete(slot); return; }
-      if (e.target.closest('.mark-preview-btn')) { e.preventDefault(); e.stopPropagation(); onPreview(slot); return; }
-      if (e.target.closest('.mark-paper')) { return; }
+      if (e.target.closest('.mark-ai')) { e.preventDefault(); e.stopPropagation(); onAi(slot); return; }
       var file = qs(slot, '.mark-file');
       if (file) { file.value = ''; file.click(); }
     });
 
     slot.addEventListener('keydown', function (e) {
+      if (e.target !== slot) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         var file = qs(slot, '.mark-file');
@@ -322,6 +430,7 @@
     var scope = root || document;
     scope.querySelectorAll('.mark-slot').forEach(bindSlot);
     scope.querySelectorAll('form.marks-form').forEach(setupForm);
+    bindZoom();
   }
 
   window.__marksInit = initMarks;

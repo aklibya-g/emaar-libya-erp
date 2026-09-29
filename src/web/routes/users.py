@@ -25,6 +25,22 @@ def _marks_urls(user):
         "stamp_url": url_for("users.user_media", id=user.id, kind="stamp", v=v) if user.stamp_path else None,
     }
 
+
+def _image_has_transparency(data):
+    """هل تحوي الصورة بكسلات شفافة أصلاً (-alpha)؟ تُستخدم للتمييز في reason."""
+    try:
+        import io
+
+        from PIL import Image
+
+        im = Image.open(io.BytesIO(data))
+        if im.mode not in ("RGBA", "LA") and not (im.mode == "P" and "transparency" in im.info):
+            return False
+        alpha = im.convert("RGBA").getchannel("A")
+        return alpha.getextrema()[0] < 255
+    except Exception:
+        return False
+
 SIDEBAR_MODULES = [
     {"key": "dashboard", "name": "الرئيسية", "icon": "bi-house"},
     {"key": "movement", "name": "قسم الحركة", "icon": "bi-bus-front"},
@@ -369,7 +385,10 @@ def user_marks(id):
 @users_bp.route("/marks/preview", methods=["POST"])
 @login_required
 def marks_preview():
-    """معاينة حية: يزيل خلفية الصورة المرفوعة ويعيدها data-URL شفافة."""
+    """زر الذكاء الاصطناعي: يزيل خلفية الصورة ويعيدها data-URL شفافة.
+
+    reason: 'stripped' (أُزيلت) | 'already' (شفافة أصلاً) | 'kept' (تعذّرت الإزالة).
+    """
     import base64
     import mimetypes
 
@@ -382,12 +401,19 @@ def marks_preview():
         return jsonify(ok=False, message=str(e)), 400
 
     stripped = strip_image_background(data)
-    out = stripped if stripped is not None else data
-    mime = "image/png" if stripped is not None else (mimetypes.guess_type(f.filename)[0] or "image/png")
+    if stripped is not None:
+        out, reason = stripped, "stripped"
+    elif _image_has_transparency(data):
+        out, reason = data, "already"
+    else:
+        out, reason = data, "kept"
+
+    mime = "image/png" if reason == "stripped" else (mimetypes.guess_type(f.filename)[0] or "image/png")
     return jsonify(
         ok=True,
         image=f"data:{mime};base64,{base64.b64encode(out).decode()}",
         stripped=stripped is not None,
+        reason=reason,
     )
 
 

@@ -45,8 +45,9 @@
 
 {% macro mark_slot(kind, label, has_image, img_url, action_url) %}
 {#
-  مربّع رفع تفاعلي (v2.50): نقرة تفتح اختيار الملف، معاينة فورية، شريط تقدم
-  عند الحفظ (XHR)، وزر ✕ يحدّد حذف الصورة الحالية بحقل مخفي delete_<kind>=on.
+  مربّع رفع تفاعلي (v2.51): نقرة تفتح اختيار الملف، معاينة فورية، زر «ذكاء اصطناعي»
+  يحوّل الخلفية إلى شفافة ويطبّقها على الصورة، شريط تقدم عند الحفظ (XHR)،
+  وزر ✕ يحدّد حذف الصورة الحالية بحقل مخفي delete_<kind>=on.
   - kind: 'signature' | 'stamp'  (اسم الحقل: <kind>_image)
   - action_url: وجهة الرفع (profile مالك نفسه، أو users.user_marks)
 #}
@@ -60,10 +61,9 @@
       <span>{{ label }}</span>
     </div>
   {% endif %}
-  <button type="button" class="mark-preview-btn" title="معاينة بشفافية" aria-label="معاينة {{ label }}">
-    <i class="bi bi-eye"></i>
+  <button type="button" class="mark-ai" title="تحويل الخلفية إلى شفافة بالذكاء الاصطناعي" aria-label="تحويل خلفية {{ label }} إلى شفافة بالذكاء الاصطناعي">
+    <span class="mark-ai-icon"><i class="bi bi-stars"></i></span><span class="mark-ai-text">ذكاء اصطناعي</span>
   </button>
-  <img class="mark-paper" alt="">
   <input type="file" class="mark-file" name="{{ kind }}_image" accept=".png,.jpg,.jpeg,.webp,.gif,image/*" hidden>
   <input type="hidden" class="mark-flag" name="delete_{{ kind }}" value="">
   <span class="mark-hint">انقر لاختيار صورة</span>
