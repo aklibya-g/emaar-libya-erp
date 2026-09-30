@@ -7,6 +7,7 @@ from typing import Optional, List
 from sqlalchemy import (
     String, Text, Integer, Float, Boolean, DateTime, Date,
     ForeignKey, Index, UniqueConstraint, Enum as SAEnum,
+    LargeBinary,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.sqlite import JSON as SQLiteJSON
@@ -891,6 +892,31 @@ class ApprovalMark(Base, TimestampMixin):
     stamp_path: Mapped[Optional[str]] = mapped_column(String(500), default=None)
 
     user: Mapped[Optional["User"]] = relationship()
+
+
+class Sign(Base, TimestampMixin):
+    """صورة توقيع/ختم مستخدم مخزّنة داخل القاعدة نفسها (BLOB) — v2.54.
+
+    النسخة الدائمة التي لا يحذفها حذف ملفات data/uploads: تُقرأ أولاً
+    عند العرض والطباعة، وإن فُقد ملف القرص أُعيد بناؤه منها تلقائياً.
+    صف واحد لكل مستخدم ونوع (توقيع | ختم).
+    """
+
+    __tablename__ = "signs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # signature | stamp
+    filename: Mapped[Optional[str]] = mapped_column(String(300), default=None)
+    mime: Mapped[str] = mapped_column(String(80), default="image/png")
+    sha256: Mapped[Optional[str]] = mapped_column(String(64), default=None)
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+
+    user: Mapped[Optional["User"]] = relationship()
+
+    __table_args__ = (UniqueConstraint("user_id", "kind", name="uq_signs_user_kind"),)
 
 
 class GeneratedDocument(Base, TimestampMixin):

@@ -186,6 +186,13 @@ def create_app() -> Flask:
     # v2.53: حلّ «صاحب الصفة» — تُستدعى من قوالب صناديق الاعتماد أسفل المستندات
     app.jinja_env.globals["marks_user_for"] = marks_user_for
 
+    # v2.54: مزامنة جدول signs مع ملفات القرص عند الإقلاع (ترحيل + تعافٍ)
+    try:
+        from src.web.routes.users import backfill_signs
+        backfill_signs()
+    except Exception:
+        pass
+
     _last_seen_memory: dict = {}
 
     @app.template_filter("fromjson")

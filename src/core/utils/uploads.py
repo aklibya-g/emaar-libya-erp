@@ -141,12 +141,57 @@ def validate_image_data(file_storage, max_mb=MAX_IMAGE_MB):
     return data, ext
 
 
-def save_image_upload(file_storage, subdir, max_mb=MAX_IMAGE_MB, remove_bg=False):
+def sniff_image_mime(data: bytes) -> str:
+    """يحدد نوع صورة من بايتاتها (v2.54 — لخدمة BLOB من جدول signs)."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:4] == b"BM":
+        return "image/bmp"
+    return "application/octet-stream"
+
+
+def write_upload_bytes(subdir, data, ext=".png"):
+    """يكتب بايتات صورة داخل data/uploads/<subdir>/ ويعيد المسار النسبي (v2.54)."""
+    rel_dir = os.path.join(UPLOADS_ROOT, subdir)
+    os.makedirs(rel_dir, exist_ok=True)
+    rel_path = os.path.join(rel_dir, f"{uuid.uuid4().hex}{ext}").replace("\\", "/")
+    with open(rel_path, "wb") as f:
+        f.write(data)
+    return rel_path
+
+
+def restore_upload_bytes(rel_path, data) -> bool:
+    """يعيد كتابة ملفاً داخل الشجرة بالمسار النسبي نفسه (تعافٍ — v2.54).
+
+    يعيد True إن كُتب الملف، أو False لو كان المسار خارج data/uploads.
+    """
+    if not rel_path:
+        return False
+    norm = os.path.normpath(rel_path)
+    root = os.path.normpath(UPLOADS_ROOT)
+    if os.path.isabs(norm) or not (norm == root or norm.startswith(root + os.sep)):
+        return False
+    if os.path.splitext(norm)[1] not in ALLOWED_IMAGE_EXTS:
+        return False
+    os.makedirs(os.path.dirname(norm), exist_ok=True)
+    with open(norm, "wb") as f:
+        f.write(data)
+    return True
+
+
+def save_image_upload(file_storage, subdir, max_mb=MAX_IMAGE_MB, remove_bg=False, return_data=False):
     """يتحقق من ملف مرفوع (صورة فقط) ويحفظه داخل data/uploads/<subdir>/.
 
     يعيد المسار النسبي بفواصل مائلة مقدّمة. يرفع ValueError برسالة عربية
     عند الرفض (امتداد، حجم، أو ملف تالف).
-    مع remove_bg=True تُزال خلفية الصورة وتُحفظ PNG شفافة (وتصبح الامتداد .png).
+    مع remove_bg=True تُزال خلفية الصورة وتُحفظ PNG شفافاً (وتصبح الامتداد .png).
+    مع return_data=True يعيد (المسار, البايتات) لتخزينها في جدول signs (v2.54).
     """
     data, ext = validate_image_data(file_storage, max_mb=max_mb)
 
@@ -156,12 +201,8 @@ def save_image_upload(file_storage, subdir, max_mb=MAX_IMAGE_MB, remove_bg=False
             data = stripped
             ext = ".png"
 
-    rel_dir = os.path.join(UPLOADS_ROOT, subdir)
-    os.makedirs(rel_dir, exist_ok=True)
-    rel_path = os.path.join(rel_dir, f"{uuid.uuid4().hex}{ext}").replace("\\", "/")
-    with open(rel_path, "wb") as f:
-        f.write(data)
-    return rel_path
+    rel_path = write_upload_bytes(subdir, data, ext=ext)
+    return (rel_path, data) if return_data else rel_path
 
 
 def resolve_upload(rel_path):
