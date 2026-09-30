@@ -1,4 +1,5 @@
 {% extends "layouts/base.html" %}
+{% from "_macros.html" import marks_inline %}
 {% block title %}كشف الرحلات | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 
 {% block extra_css %}
@@ -229,12 +230,14 @@
   </div>
   <div class="print-approvals">
     <div class="print-approval-box" id="printMarketingBox">
-      <div class="dept">قسم التسويق التجاري</div>
+      <div class="dept" style="margin-bottom:6px">قسم التسويق التجاري</div>
+      {{ marks_inline(label='قسم التسويق التجاري') }}
       <div class="line"></div>
       <div class="check" id="printMarketingCheck">بانتظار الاعتماد</div>
     </div>
     <div class="print-approval-box" id="printExecutiveBox">
-      <div class="dept">المدير التنفيذي</div>
+      <div class="dept" style="margin-bottom:6px">المدير التنفيذي</div>
+      {{ marks_inline(label='المدير التنفيذي') }}
       <div class="line"></div>
       <div class="check" id="printExecutiveCheck">بانتظار الاعتماد</div>
     </div>

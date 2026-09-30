@@ -1750,30 +1750,37 @@ def attendance_report_pdf():
     c.setStrokeColor(line_c)
     c.setLineWidth(0.4)
 
+    from src.web.routes.users import draw_marks_pdf
+
     exec_approved = approval and approval.executive_approved
     hr_approved = approval and approval.hr_approved
 
     sig_items = [
-        {"label": ar("مدير قسم الشؤون الادارية"), "x": page_w - margin - 55*mm, "approved": hr_approved},
-        {"label": ar("المدير التنفيذي"), "x": margin, "approved": exec_approved},
+        {"role": "مدير قسم الشؤون الادارية", "label": ar("مدير قسم الشؤون الادارية"), "x": page_w - margin - 55*mm, "approved": hr_approved},
+        {"role": "المدير التنفيذي", "label": ar("المدير التنفيذي"), "x": margin, "approved": exec_approved},
     ]
     for item in sig_items:
         pos = item["x"]
         c.line(pos, y, pos + 50*mm, y)
+        # v2.53: صورة التوقيع يميناً والختم يساراً فوق السطر + اسم صاحب الصفة
+        owner = draw_marks_pdf(c, pos + 25*mm, y, item["role"], max_w=44*mm, max_h=8*mm, gap=1.2*mm)
         c.setFont("Ar", 6)
         c.setFillColor(slate)
         c.drawCentredString(pos + 25*mm, y - 4*mm, item["label"])
+        if owner is not None:
+            c.setFont("Ar", 5.5)
+            c.drawCentredString(pos + 25*mm, y - 8.5*mm, ar(owner.full_name_ar))
 
         if item["approved"]:
             c.saveState()
-            c.translate(pos + 25*mm, y + 4*mm)
+            c.translate(pos + 25*mm, y - 14*mm)
             c.rotate(15)
             c.setFillColor(colors.HexColor("#16a34a"))
-            c.setFont("ArBd", 14)
+            c.setFont("ArBd", 12)
             c.drawCentredString(0, 0, ar("معتمد"))
             c.setStrokeColor(colors.HexColor("#16a34a"))
             c.setLineWidth(1.5)
-            c.roundRect(-18*mm, -3*mm, 36*mm, 6*mm, 3, stroke=1, fill=0)
+            c.roundRect(-16*mm, -3*mm, 32*mm, 6*mm, 3, stroke=1, fill=0)
             c.restoreState()
 
     c.save()

@@ -1,4 +1,5 @@
 {% extends "layouts/base.html" %}
+{% from "_macros.html" import marks_inline %}
 {% block title %}كشف الحضور الشهري | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 
 {% block extra_css %}
@@ -537,10 +538,12 @@
     <div class="attc-sigs">
       <div class="attc-sig">
         {% if approval and approval.hr_approved %}<div class="attc-stamp">معتمد</div>{% endif %}
+        <div style="{% if approval and approval.hr_approved %}margin-top:34px;{% endif %}">{{ marks_inline(label='مدير قسم الشؤون الادارية') }}</div>
         <div class="attc-sig-label">مدير قسم الشؤون الادارية</div>
       </div>
       <div class="attc-sig">
         {% if approval and approval.executive_approved %}<div class="attc-stamp">معتمد</div>{% endif %}
+        <div style="{% if approval and approval.executive_approved %}margin-top:34px;{% endif %}">{{ marks_inline(label='المدير التنفيذي') }}</div>
         <div class="attc-sig-label">المدير التنفيذي</div>
       </div>
     </div>

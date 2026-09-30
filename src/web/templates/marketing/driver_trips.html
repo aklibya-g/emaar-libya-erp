@@ -1,4 +1,5 @@
 {% extends "layouts/base.html" %}
+{% from "_macros.html" import marks_inline %}
 {% block title %}{{ page_title }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 
 {% block extra_css %}
@@ -251,14 +252,14 @@
   <div class="print-approvals" style="display:none;">
     <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 30px; margin-top: 20px;">
       <div style="text-align: center;">
-        <div style="height: 40px;"></div>
-        <div style="border-top: 1px solid #333; width: 70%; margin: 0 auto; padding-top: 5px;">
+        {{ marks_inline(label='رئيس قسم التسويق') }}
+        <div style="border-top: 1px solid #333; width: 70%; margin: 10px auto 0; padding-top: 5px;">
           <strong style="font-size:10pt;">رئيس قسم التسويق</strong>
         </div>
       </div>
       <div style="text-align: center;">
-        <div style="height: 40px;"></div>
-        <div style="border-top: 1px solid #333; width: 70%; margin: 0 auto; padding-top: 5px;">
+        {{ marks_inline(label='المدير العام') }}
+        <div style="border-top: 1px solid #333; width: 70%; margin: 10px auto 0; padding-top: 5px;">
           <strong style="font-size:10pt;">المدير العام</strong>
         </div>
       </div>

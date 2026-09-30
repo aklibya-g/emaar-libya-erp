@@ -133,7 +133,7 @@ def create_app() -> Flask:
     from src.web.routes.warehouses import warehouses_bp
     from src.web.routes.departments import departments_bp
     from src.web.routes.settings import settings_bp
-    from src.web.routes.users import users_bp
+    from src.web.routes.users import users_bp, marks_user_for
     from src.web.routes.reports import reports_bp
     from src.web.routes.hr import hr_bp
     from src.web.routes.driver_hr import driver_hr_bp
@@ -182,6 +182,9 @@ def create_app() -> Flask:
     csrf.exempt(app.view_functions["systemlog.api_online"])
 
     app.register_blueprint(design_lab_bp)
+
+    # v2.53: حلّ «صاحب الصفة» — تُستدعى من قوالب صناديق الاعتماد أسفل المستندات
+    app.jinja_env.globals["marks_user_for"] = marks_user_for
 
     _last_seen_memory: dict = {}
 

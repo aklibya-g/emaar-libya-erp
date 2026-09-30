@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% from "_macros.html" import marks_inline %}<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
@@ -325,7 +325,7 @@
       <div class="approval-box {% if order.marketing_approved %}approved{% endif %}">
         <div class="step-num">1</div>
         <div class="dept">قسم التسويق</div>
-        <div class="signer-name">{{ order.marketing_approved_by or '' }}</div>
+        {{ marks_inline(label='قسم التسويق التجاري', name=order.marketing_approved_by or '', show_stamp=false, sig_h=34) }}
         <div class="line"></div>
         <div class="status">
           {% if order.marketing_approved %}✓ معتمد<span class="date">{{ order.marketing_approved_at.strftime('%d/%m/%Y') if order.marketing_approved_at else '' }}</span>{% else %}بانتظار الاعتماد{% endif %}
@@ -334,7 +334,7 @@
       <div class="approval-box {% if order.movement_approved %}approved{% endif %}">
         <div class="step-num">2</div>
         <div class="dept">قسم الحركة</div>
-        <div class="signer-name">{{ order.movement_approved_by or '' }}</div>
+        {{ marks_inline(label='قسم الحركة', name=order.movement_approved_by or '', show_stamp=false, sig_h=34) }}
         <div class="line"></div>
         <div class="status">
           {% if order.movement_approved %}✓ معتمد<span class="date">{{ order.movement_approved_at.strftime('%d/%m/%Y') if order.movement_approved_at else '' }}</span>{% else %}بانتظار الاعتماد{% endif %}
@@ -343,7 +343,7 @@
       <div class="approval-box {% if order.finance_approved %}approved{% endif %}">
         <div class="step-num">3</div>
         <div class="dept">القسم المالي</div>
-        <div class="signer-name">{{ order.finance_approved_by or '' }}</div>
+        {{ marks_inline(label='اعتماد قسم المالية', name=order.finance_approved_by or '', show_stamp=false, sig_h=34) }}
         <div class="line"></div>
         <div class="status">
           {% if order.finance_approved %}✓ معتمد<span class="date">{{ order.finance_approved_at.strftime('%d/%m/%Y') if order.finance_approved_at else '' }}</span>{% else %}بانتظار الاعتماد{% endif %}
@@ -352,7 +352,7 @@
       <div class="approval-box {% if order.executive_approved %}approved{% endif %}">
         <div class="step-num">4</div>
         <div class="dept">المدير التنفيذي</div>
-        <div class="signer-name">{{ order.executive_approved_by or '' }}</div>
+        {{ marks_inline(label='المدير التنفيذي', name=order.executive_approved_by or '', show_stamp=false, sig_h=34) }}
         <div class="line"></div>
         <div class="status">
           {% if order.executive_approved %}✓ معتمد<span class="date">{{ order.executive_approved_at.strftime('%d/%m/%Y') if order.executive_approved_at else '' }}</span>{% else %}بانتظار الاعتماد{% endif %}

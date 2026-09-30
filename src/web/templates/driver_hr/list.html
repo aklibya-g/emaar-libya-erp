@@ -1,4 +1,5 @@
 {% extends "layouts/base.html" %}
+{% from "_macros.html" import marks_inline %}
 {% block title %}قائمة السائقين | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 
 {% block extra_css %}
@@ -411,32 +412,30 @@
 </section>
 
 <!-- ===== توقيعات وثيقة الطباعة (تظهر في الكشف المطبوع فقط) ===== -->
+{% set stamp_owner = marks_user_for('مدير إدارة الحركة') %}
 <div class="dh-print-sign">
   <div class="sg">
     <div class="sg-t">أُعدّه</div>
     <div class="sg-body">
-      <div class="sg-r"><span class="k">الاسم:</span><span class="v">………………………</span></div>
-      <div class="sg-r"><span class="k">التوقيع:</span><span class="v">…………………</span></div>
+      {{ marks_inline(label='مسؤول إدارة الحركة', show_stamp=false, sig_h=34) }}
       <div class="sg-role">مسؤول إدارة الحركة</div>
     </div>
   </div>
   <div class="sg">
     <div class="sg-t">رَاجَعَه</div>
     <div class="sg-body">
-      <div class="sg-r"><span class="k">الاسم:</span><span class="v">………………………</span></div>
-      <div class="sg-r"><span class="k">التوقيع:</span><span class="v">…………………</span></div>
+      {{ marks_inline(label='مسؤول الموارد البشرية', show_stamp=false, sig_h=34) }}
       <div class="sg-role">مسؤول الموارد البشرية</div>
     </div>
   </div>
   <div class="sg">
     <div class="sg-t">اعتَمَدَه</div>
     <div class="sg-body">
-      <div class="sg-r"><span class="k">الاسم:</span><span class="v">………………………</span></div>
-      <div class="sg-r"><span class="k">التوقيع:</span><span class="v">…………………</span></div>
+      {{ marks_inline(label='مدير إدارة الحركة', show_stamp=false, sig_h=34) }}
       <div class="sg-role">مدير إدارة الحركة</div>
     </div>
   </div>
-  <div class="sg-stamp">مكان<br>الختم</div>
+  <div class="sg-stamp">{% if stamp_owner and stamp_owner.stamp_path %}<img src="{{ url_for('users.user_media', id=stamp_owner.id, kind='stamp') }}" alt="ختم" style="width:82px;height:82px;object-fit:contain;">{% else %}مكان<br>الختم{% endif %}</div>
 </div>
 
 <!-- ===== تذييل الوثيقة (يُتكرر على كل صفحة) ===== -->

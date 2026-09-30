@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% from "_macros.html" import marks_inline %}<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
@@ -210,8 +210,8 @@
     <div class="approval-box" style="grid-template-columns:1fr">
       <div class="approval-item">
         <div class="title">اعتماد قسم المالية</div>
+        {{ marks_inline(label='اعتماد قسم المالية', name=finance_approved_by or '') }}
         <div class="signature-line"></div>
-        <div class="name">{{ finance_approved_by if finance_approved_by else '-------------------' }}</div>
         <div class="date">{{ finance_approved_at.strftime('%Y-%m-%d') if finance_approved_at else '' }}</div>
       </div>
     </div>

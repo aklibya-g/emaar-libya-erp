@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% from "_macros.html" import marks_inline %}<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
@@ -130,9 +130,9 @@
     <div class="footer">
       <div class="notes">ملاحظات: _____________________________________________________________________________</div>
       <div class="sigs">
-        <div class="sig"><div class="sig-line">المدير المباشر</div></div>
-        <div class="sig"><div class="sig-line">مدير قسم الشؤون الادارية</div></div>
-        <div class="sig"><div class="sig-line">المدير العام</div></div>
+        <div class="sig">{{ marks_inline(label='المدير المباشر') }}<div class="sig-line" style="margin-top:6px">المدير المباشر</div></div>
+        <div class="sig">{{ marks_inline(label='مدير قسم الشؤون الادارية') }}<div class="sig-line" style="margin-top:6px">مدير قسم الشؤون الادارية</div></div>
+        <div class="sig">{{ marks_inline(label='المدير العام') }}<div class="sig-line" style="margin-top:6px">المدير العام</div></div>
       </div>
     </div>
   </div>

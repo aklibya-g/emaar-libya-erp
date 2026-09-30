@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% from "_macros.html" import marks_inline %}<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
@@ -181,20 +181,20 @@
     <!-- التوقيعات -->
     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 25px;">
       <div style="text-align: center;">
-        <div style="margin-bottom: 30px;"></div>
-        <div style="border-top: 1px solid #333; width: 80%; margin: 0 auto; padding-top: 5px;">
+        {{ marks_inline(label='جهة العقد') }}
+        <div style="border-top: 1px solid #333; width: 80%; margin: 10px auto 0; padding-top: 5px;">
           <strong>جهة العقد</strong>
         </div>
       </div>
       <div style="text-align: center;">
-        <div style="margin-bottom: 30px;"></div>
-        <div style="border-top: 1px solid #333; width: 80%; margin: 0 auto; padding-top: 5px;">
+        {{ marks_inline(label='قسم التسويق التجاري') }}
+        <div style="border-top: 1px solid #333; width: 80%; margin: 10px auto 0; padding-top: 5px;">
           <strong>قسم التسويق التجاري</strong>
         </div>
       </div>
       <div style="text-align: center;">
-        <div style="margin-bottom: 30px;"></div>
-        <div style="border-top: 1px solid #333; width: 80%; margin: 0 auto; padding-top: 5px;">
+        {{ marks_inline(label='المدير العام') }}
+        <div style="border-top: 1px solid #333; width: 80%; margin: 10px auto 0; padding-top: 5px;">
           <strong>المدير العام</strong>
         </div>
       </div>

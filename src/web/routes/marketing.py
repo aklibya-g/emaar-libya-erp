@@ -1660,39 +1660,44 @@ def school_drivers_pdf():
         c.drawString(page_w/2, y, ar(f"عدد السائقين: {len(entitlements)}"))
         y -= 15 * mm
 
-        # Approval stamps
+        # Approval stamps — v2.53: صورة توقيع وختم صاحب الصفة داخل كل صندوق
         stamp_w = 70 * mm
         stamp_h = 35 * mm
         stamp_gap = 15 * mm
 
+        # صندوق الاعتماد لا يُرسم خارج الصفحة: صفحة جديدة إن لم يتسع
+        if y - stamp_h < 12 * mm:
+            c.showPage()
+            y = page_h - 20 * mm
+
+        from src.web.routes.users import draw_marks_pdf
+
         right_x = page_w - margin - stamp_w
-        left_x = right_x - stamp_w - stamp_gap
+        mid_x = right_x - stamp_w - stamp_gap
+        left_x = mid_x - stamp_w - stamp_gap
 
-        # Marketing stamp (right)
-        c.setStrokeColor(blue)
-        c.setLineWidth(1.2)
-        c.roundRect(right_x, y - stamp_h, stamp_w, stamp_h, 4, stroke=1, fill=0)
-        c.setFillColor(blue)
-        c.setFont("ArBd", 8)
-        c.drawCentredString(right_x + stamp_w/2, y - 6*mm, ar("قسم التسويق التجاري"))
-        c.setFont("Ar", 7)
-        c.setFillColor(slate)
-        c.drawCentredString(right_x + stamp_w/2, y - 14*mm, ar("الاسم: ........................"))
-        c.drawCentredString(right_x + stamp_w/2, y - 21*mm, ar("التوقيع: ........................"))
-        c.drawCentredString(right_x + stamp_w/2, y - 28*mm, ar("التاريخ: ........................"))
-
-        # Executive stamp (left)
-        c.setStrokeColor(green)
-        c.setLineWidth(1.2)
-        c.roundRect(left_x, y - stamp_h, stamp_w, stamp_h, 4, stroke=1, fill=0)
-        c.setFillColor(green)
-        c.setFont("ArBd", 8)
-        c.drawCentredString(left_x + stamp_w/2, y - 6*mm, ar("المدير التنفيذي"))
-        c.setFont("Ar", 7)
-        c.setFillColor(slate)
-        c.drawCentredString(left_x + stamp_w/2, y - 14*mm, ar("الاسم: ........................"))
-        c.drawCentredString(left_x + stamp_w/2, y - 21*mm, ar("التوقيع: ........................"))
-        c.drawCentredString(left_x + stamp_w/2, y - 28*mm, ar("التاريخ: ........................"))
+        approval_boxes = [
+            (right_x, blue, "قسم التسويق التجاري"),
+            (mid_x, green, "المدير التنفيذي"),
+            (left_x, amber, "المحاسب"),
+        ]
+        for bx, clr, role in approval_boxes:
+            c.setStrokeColor(clr)
+            c.setLineWidth(1.2)
+            c.roundRect(bx, y - stamp_h, stamp_w, stamp_h, 4, stroke=1, fill=0)
+            c.setFillColor(clr)
+            c.setFont("ArBd", 8)
+            c.drawCentredString(bx + stamp_w / 2, y - 6 * mm, ar(role))
+            c.setFont("Ar", 6.5)
+            c.setFillColor(slate)
+            owner = draw_marks_pdf(c, bx + stamp_w / 2, y - 24 * mm, role,
+                                   max_w=54 * mm, max_h=12 * mm, gap=1.5 * mm)
+            if owner is not None:
+                c.drawCentredString(bx + stamp_w / 2, y - 9.5 * mm, ar(owner.full_name_ar))
+            else:
+                c.drawCentredString(bx + stamp_w / 2, y - 9.5 * mm, ar("الاسم: ........................"))
+            c.drawCentredString(bx + stamp_w / 2, y - 27 * mm, ar("التوقيع: ........................"))
+            c.drawCentredString(bx + stamp_w / 2, y - 31.5 * mm, ar("التاريخ: ........................"))
 
         c.save()
         buf.seek(0)

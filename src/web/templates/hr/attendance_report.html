@@ -1,4 +1,5 @@
 {% extends "layouts/base.html" %}
+{% from "_macros.html" import marks_inline %}
 {% block title %}كشف الحضور التلقائي | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 {% block content %}
 <style>
@@ -285,13 +286,16 @@
 <!-- Signatures -->
 <div class="signatures-area">
   <div class="sig-box">
-    <div class="sig-line">المدير المباشر</div>
+    {{ marks_inline(label='المدير المباشر') }}
+    <div class="sig-line" style="margin-top:8px">المدير المباشر</div>
   </div>
   <div class="sig-box">
-    <div class="sig-line">مدير قسم الشؤون الادارية</div>
+    {{ marks_inline(label='مدير قسم الشؤون الادارية') }}
+    <div class="sig-line" style="margin-top:8px">مدير قسم الشؤون الادارية</div>
   </div>
   <div class="sig-box">
-    <div class="sig-line">المدير العام</div>
+    {{ marks_inline(label='المدير العام') }}
+    <div class="sig-line" style="margin-top:8px">المدير العام</div>
   </div>
 </div>
 {% endblock %}

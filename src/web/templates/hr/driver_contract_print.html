@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% from "_macros.html" import marks_inline %}<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
@@ -146,8 +146,8 @@
     <div class="sig-section">
       <div class="sig-label">توقيعات الاطراف المعنية</div>
       <div class="sig-row">
-        <div class="sig-box"><div class="sig-stamp">الختم</div><div class="sig-line"></div><div class="sig-title">مدير الشؤون الادارية</div><div class="sig-name">الاسم: ..........................</div></div>
-        <div class="sig-box"><div class="sig-stamp">الختم</div><div class="sig-line"></div><div class="sig-title">المدير التنفيذي</div><div class="sig-name">الاسم: ..........................</div></div>
+        <div class="sig-box">{{ marks_inline(label='مدير الشؤون الادارية') }}<div class="sig-line"></div><div class="sig-title">مدير الشؤون الادارية</div></div>
+        <div class="sig-box">{{ marks_inline(label='المدير التنفيذي') }}<div class="sig-line"></div><div class="sig-title">المدير التنفيذي</div></div>
       </div>
     </div>
 

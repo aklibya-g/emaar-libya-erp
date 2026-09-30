@@ -41,6 +41,108 @@ def _image_has_transparency(data):
     except Exception:
         return False
 
+
+# --- v2.53: حلّ «صاحب الصفة» لصناديق الاعتماد أسفل المستندات المطبوعة/PDF ---
+
+_MARKS_LABEL_ALIASES = {
+    "المدير العام": ["المدير العام", "المدير التنفيذي"],
+    "المدير التنفيذي": ["المدير التنفيذي", "المدير العام"],
+    "مدير قسم الشؤون الادارية": ["مدير قسم الشؤون الادارية", "مدير الشؤون الادارية"],
+    "مدير الشؤون الادارية": ["مدير الشؤون الادارية", "مدير قسم الشؤون الادارية"],
+    "قسم التسويق التجاري": ["قسم التسويق التجاري", "رئيس قسم التسويق"],
+    "رئيس قسم التسويق": ["رئيس قسم التسويق", "قسم التسويق التجاري"],
+    "اعتماد قسم المالية": ["المحاسب", "قسم المالية"],
+    "قسم المالية": ["المحاسب", "قسم المالية"],
+    "مدير إدارة الحركة": ["مدير إدارة الحركة", "مسؤول إدارة الحركة"],
+    "مسؤول إدارة الحركة": ["مسؤول إدارة الحركة", "مدير إدارة الحركة"],
+    "مسؤول الموارد البشرية": ["مسؤول الموارد البشرية", "مدير قسم الشؤون الادارية"],
+}
+_MARKS_EXTERNAL_LABELS = {"جهة العقد"}
+
+
+def marks_user_for(label, fallback=True):
+    """المستخدم صاحب مربع الاعتماد المذكور في `label` (v2.53).
+
+    القاعدة: تطابق `job_title` أو الاسم الكامل أو اسم الدور أولاً (يُفضَّل من لديه
+    توقيع مرفوع)، ثم المستخدم الحالي — هو من يطبع/يصدر المستند — وإن كان المربع
+    لجهة خارجية فلا يُرجِع أحداً. يُستخدم من القوالب: `marks_user_for('المدير التنفيذي')`
+    أو `marks_user_for('خالد علي', false)` للبحث الصارم بلا بديل.
+    """
+    norm = " ".join(str(label or "").split())
+    if not norm:
+        return current_user if (fallback and current_user.is_authenticated) else None
+    if norm in _MARKS_EXTERNAL_LABELS:
+        return None
+    cands = _MARKS_LABEL_ALIASES.get(norm, [norm])
+    rows = []
+    try:
+        from sqlalchemy import or_
+
+        from src.core.models.base_models import Role
+
+        session = get_web_session()
+        rows = (
+            session.query(User)
+            .outerjoin(Role, User.role_id == Role.id)
+            .filter(User.is_deleted == False, User.is_active == True)
+            .filter(or_(
+                User.job_title.in_(cands),
+                User.full_name_ar.in_(cands),
+                Role.name_ar.in_(cands),
+                Role.name.in_(cands),
+            ))
+            .all()
+        )
+    except Exception:
+        rows = []
+    if rows:
+        rows.sort(key=lambda u: (not bool(u.signature_path), not bool(u.stamp_path)))
+        return rows[0]
+    return current_user if (fallback and current_user.is_authenticated) else None
+
+
+def draw_marks_pdf(c, cx, y_line, label, max_w, max_h, gap=1.5):
+    """يرسم صورة التوقيع (يمين) والختم (يسار) فوق سطر الاعتماد في ملف PDF (v2.53).
+
+    يُستدعى من مولّدات PDF (reportlab): `max_w`/`max_h` بوينت، والتوقيع يأخذ نصف
+    العرض والختم النصف الآخر، ويعيد المستخدم صاحب الصور لرسم اسمه بجانبه.
+    """
+    user = marks_user_for(label)
+    if user is None:
+        return None
+    sig = resolve_upload(getattr(user, "signature_path", None))
+    stamp = resolve_upload(getattr(user, "stamp_path", None))
+    if not sig and not stamp:
+        return user
+    try:
+        from PIL import Image
+    except Exception:
+        return user
+    for path, slot in ((sig, 1), (stamp, -1)):
+        if not path:
+            continue
+        try:
+            with Image.open(path) as im:
+                iw, ih = im.size
+        except Exception:
+            continue
+        if iw <= 0 or ih <= 0:
+            continue
+        scale = min((max_w / 2.0) / iw, max_h / ih)
+        w, h = iw * scale, ih * scale
+        sx = cx + slot * (max_w / 4.0)
+        try:
+            c.drawImage(path, sx - w / 2.0, y_line + gap, width=w, height=h,
+                        preserveAspectRatio=False, mask="auto")
+        except Exception:
+            try:
+                c.drawImage(path, sx - w / 2.0, y_line + gap, width=w, height=h,
+                            preserveAspectRatio=False)
+            except Exception:
+                pass
+    return user
+
+
 SIDEBAR_MODULES = [
     {"key": "dashboard", "name": "الرئيسية", "icon": "bi-house"},
     {"key": "movement", "name": "قسم الحركة", "icon": "bi-bus-front"},

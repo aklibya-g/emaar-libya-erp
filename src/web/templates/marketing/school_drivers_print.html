@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% from "_macros.html" import marks_inline %}<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
@@ -277,8 +277,7 @@
     <div class="approval-box">
       <div class="approval-stamp-box">
         <div class="approval-title at-blue">قسم التسويق التجاري</div>
-        <div class="approval-line">الاسم <span class="dots"></span></div>
-        <div class="approval-line">التوقيع <span class="dots"></span></div>
+        {{ marks_inline(label='قسم التسويق التجاري') }}
         <div class="approval-line">التاريخ <span class="dots"></span></div>
         {% if marketing_approved %}
         <div class="approval-stamp as-blue"><i class="bi bi-check-circle me-1"></i>معتمد</div>
@@ -288,8 +287,7 @@
     <div class="approval-box">
       <div class="approval-stamp-box">
         <div class="approval-title at-green">المدير التنفيذي</div>
-        <div class="approval-line">الاسم <span class="dots"></span></div>
-        <div class="approval-line">التوقيع <span class="dots"></span></div>
+        {{ marks_inline(label='المدير التنفيذي') }}
         <div class="approval-line">التاريخ <span class="dots"></span></div>
         {% if executive_approved %}
         <div class="approval-stamp as-green"><i class="bi bi-check-circle me-1"></i>معتمد</div>
@@ -299,8 +297,7 @@
     <div class="approval-box">
       <div class="approval-stamp-box">
         <div class="approval-title at-orange">المحاسب</div>
-        <div class="approval-line">الاسم <span class="dots"></span></div>
-        <div class="approval-line">التوقيع <span class="dots"></span></div>
+        {{ marks_inline(label='المحاسب') }}
         <div class="approval-line">التاريخ <span class="dots"></span></div>
       </div>
     </div>
