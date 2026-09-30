@@ -2111,7 +2111,7 @@ a:hover {
 
 /* --- Print --- */
 @media print {
-  .sidebar, .topbar, .app-footer, .sidebar-toggle {
+  .sidebar, .topbar, .app-footer, .sidebar-toggle, .app-strip {
     display: none !important;
   }
   .main-content {
