@@ -224,3 +224,67 @@ class DriverSuspension(Base, TimestampMixin):
     created_by: Mapped[Optional[str]] = mapped_column(String(100), default=None)
 
     driver: Mapped["Driver"] = relationship()
+
+
+class VehicleStoppage(Base, TimestampMixin):
+    """سجل إيقاف السيارات عن العمل (حوادث/أعطال/خارج الخدمة) — v2.57
+
+    سجل رسمي لحصر السيارات العاطلة: نوع الإيقاف (دائم/مؤقت)، السبب،
+    تاريخ الإيقاف، التاريخ المتوقع للعودة، الصور، وحالة الإغلاق.
+    عند الفتح تتحول الحالة إلى inactive وتُفكّ ارتباط السائق تلقائياً.
+    """
+    __tablename__ = "vehicle_stoppages"
+    __table_args__ = {'extend_existing': True}
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    vehicle_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("vehicles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(10), default="temporary")  # temporary | permanent
+    cause: Mapped[str] = mapped_column(String(30), nullable=False)
+    cause_other: Mapped[Optional[str]] = mapped_column(String(200), default=None)
+    details: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    stop_date: Mapped[date] = mapped_column(Date, nullable=False)
+    expected_return: Mapped[Optional[date]] = mapped_column(Date, default=None)
+    actual_return: Mapped[Optional[date]] = mapped_column(Date, default=None)
+    return_notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    closed: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    bound_driver_name: Mapped[Optional[str]] = mapped_column(String(100), default=None)
+    reported_by: Mapped[Optional[str]] = mapped_column(String(100), default=None)
+    closed_by: Mapped[Optional[str]] = mapped_column(String(100), default=None)
+
+    vehicle = relationship("Vehicle")
+    photos: Mapped[List["VehicleStoppagePhoto"]] = relationship(
+        back_populates="stoppage", cascade="all, delete-orphan",
+        order_by="VehicleStoppagePhoto.created_at",
+    )
+
+    @property
+    def cause_label(self):
+        return STOPPAGE_CAUSES_MAP.get(self.cause, self.cause)
+
+
+class VehicleStoppagePhoto(Base, TimestampMixin):
+    """صور الإيقاف (حوادث/أعطال) — مسار نسبي داخل data/uploads"""
+    __tablename__ = "vehicle_stoppage_photos"
+    __table_args__ = {'extend_existing': True}
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    stoppage_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("vehicle_stoppages.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    path: Mapped[str] = mapped_column(String(500), nullable=False)
+
+    stoppage: Mapped["VehicleStoppage"] = relationship(back_populates="photos")
+
+
+STOPPAGE_CAUSES = [
+    ("accident", "حادث مروري"),
+    ("mechanical", "عطل ميكانيكي"),
+    ("electrical", "عطل كهربائي"),
+    ("maintenance", "صيانة"),
+    ("docs", "تراخيص/تأمين منتهي"),
+    ("management", "طلب الإدارة"),
+    ("other", "أخرى"),
+]
+STOPPAGE_CAUSES_MAP = dict(STOPPAGE_CAUSES)

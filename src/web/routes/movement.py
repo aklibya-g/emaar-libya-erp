@@ -1,11 +1,14 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify
-from flask_login import login_required
+from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, send_file, abort
+from flask_login import login_required, current_user
 from src.core.database.connection import get_web_session
-from src.core.models.vehicle_models import Vehicle, VehicleDriverLog
+from src.core.models.vehicle_models import (
+    Vehicle, VehicleDriverLog, VehicleStoppage, VehicleStoppagePhoto, STOPPAGE_CAUSES,
+)
 from src.core.models.base_models import Driver
 from src.web.routes.marketing import WorkOrder, Trip, WorkOrderBus
+from src.core.utils.uploads import save_image_upload, resolve_upload, delete_upload
 from sqlalchemy import func, and_, or_
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 movement_bp = Blueprint("movement", __name__, url_prefix="/movement")
 
@@ -73,6 +76,10 @@ def movement_dashboard():
             Driver.approval_status == "rejected",
         ).scalar() or 0
 
+        open_stoppages_count = session.query(func.count(VehicleStoppage.id)).filter(
+            VehicleStoppage.closed == False
+        ).scalar() or 0
+
         return render_template("movement/dashboard.html",
                              page_title="قسم الحركة",
                              total_vehicles=total_vehicles,
@@ -93,6 +100,7 @@ def movement_dashboard():
                              approval_pending_count=approval_pending_count,
                              approval_rejected_count=approval_rejected_count,
                              expiring_registration_count=expiring_registration_count,
+                             open_stoppages_count=open_stoppages_count,
                              today=today)
 
 
@@ -103,11 +111,14 @@ def driver_vehicle_binding():
         vehicles = session.query(Vehicle).order_by(Vehicle.plate_number).all()
         drivers = session.query(Driver).filter(Driver.is_deleted == False).order_by(Driver.full_name_ar).all()
         logs = session.query(VehicleDriverLog).order_by(VehicleDriverLog.created_at.desc()).limit(50).all()
+        open_stops = session.query(VehicleStoppage).filter(VehicleStoppage.closed == False).all()
+        open_stop_map = {s.vehicle_id: s for s in open_stops}
         return render_template("movement/binding.html",
                              page_title="ربط السائق بالمركبة",
                              vehicles=vehicles,
                              drivers=drivers,
-                             logs=logs)
+                             logs=logs,
+                             open_stop_map=open_stop_map)
 
 
 @movement_bp.route("/binding/assign", methods=["POST"])
@@ -126,6 +137,12 @@ def assign_driver():
 
         if not vehicle or not driver:
             flash("السيارة أو السائق غير موجود", "danger")
+            return redirect(url_for("movement.driver_vehicle_binding"))
+
+        # v2.57: لا يُربط سائق على سيارة خارج الخدمة (متوقف/صيانة) — حارس خادم
+        if vehicle.status != "active":
+            status_ar = "متوقفة عن العمل" if vehicle.status == "inactive" else "غير نشطة"
+            flash(f"السيارة {vehicle.plate_number} {status_ar} — لا يمكن ربط سائق عليها", "danger")
             return redirect(url_for("movement.driver_vehicle_binding"))
 
         old_log = session.query(VehicleDriverLog).filter(
@@ -316,11 +333,24 @@ def movement_alerts():
             elif today < order.departure_date <= three_days:
                 starting_soon.append({"order_number": order.order_number, "client": client_name, "departure_date": order.departure_date.strftime('%Y-%m-%d')})
 
+        stoppages_overdue = []
+        stoppages_soon = []
+        tomorrow = today + timedelta(days=1)
+        for sp in session.query(VehicleStoppage).filter(VehicleStoppage.closed == False).all():
+            plate = sp.vehicle.plate_number if sp.vehicle else "؟"
+            if sp.kind == "temporary" and sp.expected_return:
+                if sp.expected_return < today:
+                    stoppages_overdue.append({"id": sp.id, "plate": plate, "expected_return": sp.expected_return.strftime('%Y-%m-%d'), "days": (today - sp.expected_return).days})
+                elif sp.expected_return <= tomorrow:
+                    stoppages_soon.append({"id": sp.id, "plate": plate, "expected_return": sp.expected_return.strftime('%Y-%m-%d')})
+
         return jsonify({
             "ending_today": ending_today,
             "ending_soon": ending_soon,
             "starting_today": starting_today,
-            "starting_soon": starting_soon
+            "starting_soon": starting_soon,
+            "stoppages_overdue": stoppages_overdue,
+            "stoppages_soon": stoppages_soon
         })
 
 
@@ -513,3 +543,258 @@ def toggle_driver_status():
         session.commit()
         flash(f"تم {status_label} السائق {driver.full_name_ar} بنجاح", "success")
         return redirect(url_for("movement.suspensions_list"))
+
+
+# ============================================================
+# v2.57 — الإيقافات والحوادث (حصر السيارات العاطلة عن العمل)
+# ============================================================
+
+STOPPAGE_CAUSE_META = {
+    "accident": {"color": "danger", "icon": "bi-car-crash", "label": "حادث مروري"},
+    "mechanical": {"color": "warning", "icon": "bi-tools", "label": "عطل ميكانيكي"},
+    "electrical": {"color": "info", "icon": "bi-lightning-50", "label": "عطل كهربائي"},
+    "maintenance": {"color": "primary", "icon": "bi-gear-wide-connected", "label": "صيانة"},
+    "docs": {"color": "secondary", "icon": "bi-file-earmark-x", "label": "وثائق/تأمين"},
+    "management": {"color": "dark", "icon": "bi-building", "label": "قرار إداري"},
+    "other": {"color": "light", "icon": "bi-question-circle", "label": "أخرى"},
+}
+
+
+@movement_bp.route("/stoppages")
+@login_required
+def stoppages_list():
+    with get_web_session() as session:
+        state = request.args.get("state", "open").strip()
+        cause_f = request.args.get("cause", "").strip()
+        vehicle_f = request.args.get("vehicle", "").strip()
+        q = request.args.get("q", "").strip()
+
+        query = session.query(VehicleStoppage)
+        if state == "open":
+            query = query.filter(VehicleStoppage.closed == False)
+        elif state == "closed":
+            query = query.filter(VehicleStoppage.closed == True)
+
+        if cause_f:
+            query = query.filter(VehicleStoppage.cause == cause_f)
+        if vehicle_f:
+            query = query.filter(VehicleStoppage.vehicle_id == vehicle_f)
+        if q:
+            query = query.join(Vehicle, VehicleStoppage.vehicle_id == Vehicle.id).filter(
+                or_(
+                    Vehicle.plate_number.ilike(f"%{q}%"),
+                    Vehicle.brand.ilike(f"%{q}%"),
+                    Vehicle.model.ilike(f"%{q}%"),
+                    Vehicle.emaar_number.ilike(f"%{q}%"),
+                )
+            )
+
+        stoppages = query.order_by(
+            VehicleStoppage.closed.asc(), VehicleStoppage.created_at.desc()
+        ).all()
+
+        open_count = session.query(func.count(VehicleStoppage.id)).filter(VehicleStoppage.closed == False).scalar() or 0
+        temporary_count = session.query(func.count(VehicleStoppage.id)).filter(VehicleStoppage.closed == False, VehicleStoppage.kind == "temporary").scalar() or 0
+        permanent_count = session.query(func.count(VehicleStoppage.id)).filter(VehicleStoppage.closed == False, VehicleStoppage.kind == "permanent").scalar() or 0
+        accident_count = session.query(func.count(VehicleStoppage.id)).filter(VehicleStoppage.cause == "accident", VehicleStoppage.created_at >= date.today().replace(day=1)).scalar() or 0
+
+        vehicles = session.query(Vehicle).order_by(Vehicle.plate_number).all()
+        today = date.today()
+
+        return render_template("movement/stoppages.html",
+                             page_title="الإيقافات والحوادث",
+                             stoppages=stoppages,
+                             state=state, cause_f=cause_f, vehicle_f=vehicle_f, q=q,
+                             open_count=open_count,
+                             temporary_count=temporary_count,
+                             permanent_count=permanent_count,
+                             accident_count=accident_count,
+                             vehicles=vehicles,
+                             today=today,
+                             cause_meta=STOPPAGE_CAUSE_META)
+
+
+@movement_bp.route("/stoppages/stop", methods=["POST"])
+@login_required
+def stoppages_stop():
+    with get_web_session() as session:
+        vehicle_id = request.form.get("vehicle_id", "").strip()
+        kind = request.form.get("kind", "temporary").strip()
+        cause = request.form.get("cause", "").strip()
+        details = request.form.get("details", "").strip()
+        stop_date_s = request.form.get("stop_date", "").strip()
+        expected_return_s = request.form.get("expected_return", "").strip()
+
+        if not vehicle_id:
+            flash("يجب اختيار السيارة أولاً", "danger")
+            return redirect(url_for("movement.stoppages_list"))
+        if kind not in ("temporary", "permanent"):
+            kind = "temporary"
+        if cause not in STOPPAGE_CAUSE_META:
+            cause = "other"
+
+        vehicle = session.query(Vehicle).get(vehicle_id)
+        if not vehicle:
+            flash("السيارة غير موجودة", "danger")
+            return redirect(url_for("movement.stoppages_list"))
+        if vehicle.status != "active":
+            flash(f"السيارة {vehicle.plate_number} ليست ضمن الحركة النشطة (حالتها الحالية {vehicle.status})", "warning")
+            return redirect(url_for("movement.stoppages_list"))
+        if session.query(func.count(VehicleStoppage.id)).filter(VehicleStoppage.vehicle_id == vehicle_id, VehicleStoppage.closed == False).scalar():
+            flash(f"توجد إيقاف مفتوح مسبقاً للسيارة {vehicle.plate_number}", "warning")
+            return redirect(url_for("movement.stoppages_list"))
+
+        try:
+            stop_date = date.fromisoformat(stop_date_s) if stop_date_s else date.today()
+        except ValueError:
+            stop_date = date.today()
+        if stop_date > date.today():
+            flash("تاريخ الإيقاف لا يمكن أن يكون في المستقبل", "danger")
+            return redirect(url_for("movement.stoppages_list", vehicle=vehicle_id))
+
+        expected_return = None
+        if kind == "temporary":
+            if not expected_return_s:
+                flash("يجب تحديد التاريخ المتوقع للعودة في الإيقاف المؤقت", "danger")
+                return redirect(url_for("movement.stoppages_list", vehicle=vehicle_id))
+            try:
+                expected_return = date.fromisoformat(expected_return_s)
+            except ValueError:
+                expected_return = None
+            if expected_return is None:
+                flash("التاريخ المتوقع للعودة غير صالح", "danger")
+                return redirect(url_for("movement.stoppages_list", vehicle=vehicle_id))
+            if expected_return < stop_date:
+                flash("التاريخ المتوقع للعودة قبل تاريخ الإيقاف", "danger")
+                return redirect(url_for("movement.stoppages_list", vehicle=vehicle_id))
+
+        unbound_driver = None
+        if vehicle.driver_id:
+            old_log = session.query(VehicleDriverLog).filter(
+                VehicleDriverLog.vehicle_id == vehicle_id,
+                VehicleDriverLog.end_date == None
+            ).first()
+            if old_log:
+                old_log.end_date = stop_date
+            drv = session.query(Driver).get(vehicle.driver_id)
+            unbound_driver = drv.full_name_ar if drv else "سائق سابق"
+            vehicle.driver_id = None
+
+        sp = VehicleStoppage(
+            vehicle_id=vehicle_id, kind=kind, cause=cause,
+            cause_other=request.form.get("cause_other", "").strip() or None,
+            details=details or None,
+            stop_date=stop_date, expected_return=expected_return,
+            bound_driver_name=unbound_driver,
+            reported_by=(getattr(current_user, "full_name_ar", None) or current_user.username),
+        )
+        session.add(sp)
+        session.flush()
+
+        n_saved = 0
+        for f in request.files.getlist("photos"):
+            if not f or not f.filename:
+                continue
+            try:
+                rel = save_image_upload(f, "vehicle_stoppages", max_mb=8)
+            except ValueError as e:
+                flash(str(e), "warning")
+                continue
+            session.add(VehicleStoppagePhoto(stoppage_id=sp.id, path=rel))
+            n_saved += 1
+
+        vehicle.status = "inactive"
+        session.commit()
+
+        msg = f"تم إيقاف السيارة {vehicle.plate_number} ({STOPPAGE_CAUSE_META[cause]['label']})"
+        if unbound_driver:
+            msg += f" — فُكّ ارتباط السائق {unbound_driver}"
+        flash(msg, "success")
+        return redirect(url_for("movement.stoppages_list", state="open"))
+
+
+@movement_bp.route("/stoppages/<sp_id>/update", methods=["POST"])
+@login_required
+def stoppages_update(sp_id):
+    with get_web_session() as session:
+        sp = session.query(VehicleStoppage).get(sp_id)
+        if not sp:
+            flash("سجل الإيقاف غير موجود", "danger")
+            return redirect(url_for("movement.stoppages_list"))
+
+        details = request.form.get("details", "").strip()
+        if details:
+            sp.details = (sp.details + "\n" if sp.details else "") + details
+
+        for f in request.files.getlist("photos"):
+            if not f or not f.filename:
+                continue
+            try:
+                rel = save_image_upload(f, "vehicle_stoppages", max_mb=8)
+            except ValueError as e:
+                flash(str(e), "warning")
+                continue
+            session.add(VehicleStoppagePhoto(stoppage_id=sp.id, path=rel))
+
+        session.commit()
+        flash("تم تحديث سجل الإيقاف", "success")
+        return redirect(url_for("movement.stoppages_list"))
+
+
+@movement_bp.route("/stoppages/<sp_id>/return", methods=["POST"])
+@login_required
+def stoppages_return(sp_id):
+    with get_web_session() as session:
+        sp = session.query(VehicleStoppage).get(sp_id)
+        if not sp:
+            flash("سجل الإيقاف غير موجود", "danger")
+            return redirect(url_for("movement.stoppages_list"))
+        if sp.closed:
+            flash("هذا الإيقاف مغلق مسبقاً", "warning")
+            return redirect(url_for("movement.stoppages_list", state="closed"))
+
+        return_notes = request.form.get("return_notes", "").strip()
+        actual_return_s = request.form.get("actual_return", "").strip()
+        try:
+            actual_return = date.fromisoformat(actual_return_s) if actual_return_s else date.today()
+        except ValueError:
+            actual_return = date.today()
+
+        sp.closed = True
+        sp.actual_return = actual_return
+        sp.return_notes = return_notes or None
+        sp.closed_by = (getattr(current_user, "full_name_ar", None) or current_user.username)
+
+        vehicle = session.query(Vehicle).get(sp.vehicle_id)
+        if vehicle and vehicle.status == "inactive":
+            vehicle.status = "active"
+
+        session.commit()
+        plate = vehicle.plate_number if vehicle else ""
+        flash(f"تم إعادة السيارة {plate} للخدمة بنجاح", "success")
+        return redirect(url_for("movement.stoppages_list", state="closed"))
+
+
+@movement_bp.route("/stoppages/photo/<photo_id>")
+@login_required
+def stoppage_photo(photo_id):
+    with get_web_session() as session:
+        photo = session.query(VehicleStoppagePhoto).get(photo_id)
+        if not photo:
+            abort(404)
+        full = resolve_upload(photo.path)
+        if not full:
+            abort(404)
+        return send_file(full, conditional=True)
+
+
+@movement_bp.route("/stoppages/<sp_id>/photo/<photo_id>/delete", methods=["POST"])
+@login_required
+def stoppage_photo_delete(sp_id, photo_id):
+    with get_web_session() as session:
+        photo = session.query(VehicleStoppagePhoto).get(photo_id)
+        if photo and photo.stoppage_id == sp_id:
+            delete_upload(photo.path)
+            session.delete(photo)
+            session.commit()
+        return jsonify({"ok": True})

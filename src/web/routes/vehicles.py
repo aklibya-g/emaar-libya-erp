@@ -7,7 +7,7 @@ from src.core.models.base_models import Warehouse, Item, StockTransaction, gener
 from src.core.models.vehicle_models import (
     Vehicle, VehicleMaintenance, VehicleBreakdown,
     VehicleExpense, VehicleFuel, VehicleSparePart,
-    VehicleDocument, VehicleDriverLog,
+    VehicleDocument, VehicleDriverLog, VehicleStoppage,
 )
 
 vehicle_bp = Blueprint("vehicles", __name__, url_prefix="/vehicles")
@@ -111,9 +111,12 @@ def vehicle_list():
 
         vehicles = q.order_by(Vehicle.plate_number).all()
         vehicle_types = session.query(VehicleType).filter(VehicleType.is_active == True).all()
+        open_stops = session.query(VehicleStoppage).filter(VehicleStoppage.closed == False).all()
+        open_stop_map = {s.vehicle_id: s for s in open_stops}
         return render_template("vehicles/list.html",
             vehicles=vehicles, vehicle_types=vehicle_types,
             search=search, type_id=type_id, status=status,
+            open_stop_map=open_stop_map,
         )
 
 
@@ -273,6 +276,11 @@ def vehicle_detail(id):
             if not driver_photo and vehicle.driver.employee:
                 driver_photo = vehicle.driver.employee.photo_path
 
+        open_stop = session.query(VehicleStoppage).filter(
+            VehicleStoppage.vehicle_id == id,
+            VehicleStoppage.closed == False,
+        ).first()
+
         return render_template("vehicles/detail.html",
             vehicle=vehicle, active_tab=active_tab,
             maintenance=maintenance, breakdowns=breakdowns,
@@ -282,6 +290,7 @@ def vehicle_detail(id):
             total_parts=total_parts, today=date.today(),
             documents=documents, driver_logs=driver_logs,
             drivers=drivers, driver_photo=driver_photo,
+            open_stop=open_stop,
         )
 
 

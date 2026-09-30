@@ -38,13 +38,19 @@
             <select class="form-select" name="vehicle_id" id="vehicleSelect" required>
               <option value="">اختر المركبة</option>
               {% for v in vehicles %}
-              <option value="{{ v.id }}" data-status="{{ v.status }}" data-driver="{{ v.driver.full_name_ar if v.driver else '' }}">
+              <option value="{{ v.id }}" data-status="{{ v.status }}" data-driver="{{ v.driver.full_name_ar if v.driver else '' }}"
+                      {% if v.status != 'active' %}disabled{% endif %}>
                 {{ v.plate_number }} - {{ v.emaar_number or '' }} ({{ v.brand or '' }} {{ v.model or '' }})
                 {% if v.driver %} | السائق: {{ v.driver.full_name_ar }}{% endif %}
-                {% if v.status != 'active' %} [{{ v.status }}]{% endif %}
+                {% if v.status == 'inactive' %} — [متوقف عن العمل]
+                {% elif v.status != 'active' %} — [{{ v.status }}]{% endif %}
               </option>
               {% endfor %}
             </select>
+            <div class="form-text">
+              <i class="bi bi-info-circle me-1"></i>المركبات الموقوفة أو تحت الصيانة معطّلة —
+              أعد خدمتها من <a href="{{ url_for('movement.stoppages_list') }}">صفحة الإيقافات والحوادث</a>.
+            </div>
           </div>
           <div class="mb-3">
             <label class="form-label">السائق <span class="text-danger">*</span></label>
@@ -120,6 +126,11 @@
                   {% if v.status == 'active' %}<span class="badge bg-success">نشط</span>
                   {% elif v.status == 'maintenance' %}<span class="badge bg-warning text-dark">صيانة</span>
                   {% else %}<span class="badge bg-secondary">متوقف</span>{% endif %}
+                  {% if open_stop_map.get(v.id) %}
+                  <span class="badge bg-danger mt-1 d-block" style="font-size:10px" title="{{ open_stop_map[v.id].cause_label }}">
+                    <i class="bi bi-octagon-fill me-1"></i>إيقاف: {{ open_stop_map[v.id].cause_label }}
+                  </span>
+                  {% endif %}
                 </td>
                 <td>
                   {% if v.driver %}

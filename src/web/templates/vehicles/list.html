@@ -74,7 +74,11 @@
         <tbody>
           {% for v in vehicles %}
           <tr>
-            <td class="fw-bold">{{ v.plate_number }}</td>
+            <td class="fw-bold">{{ v.plate_number }}
+              {% if open_stop_map.get(v.id) %}
+              <span class="badge bg-danger d-block mt-1" style="font-size:10px" title="إيقاف مفتوح — {{ open_stop_map[v.id].cause_label }}"><i class="bi bi-octagon-fill me-1"></i>موقف عن العمل</span>
+              {% endif %}
+            </td>
             <td>{{ v.emaar_number or '-' }}</td>
             <td>{{ v.vehicle_type.name_ar if v.vehicle_type else '-' }}</td>
             <td>{{ v.brand or '-' }}</td>
@@ -90,6 +94,11 @@
               <div class="btn-group btn-group-sm">
                 <a href="{{ url_for('vehicles.vehicle_detail', id=v.id) }}" class="btn btn-outline-info" title="تفاصيل"><i class="bi bi-eye"></i></a>
                 <a href="{{ url_for('vehicles.vehicle_edit', id=v.id) }}" class="btn btn-outline-primary" title="تعديل"><i class="bi bi-pencil"></i></a>
+                {% if v.status == 'active' and not open_stop_map.get(v.id) %}
+                <a href="{{ url_for('movement.stoppages_list', action='stop', vehicle=v.id) }}" class="btn btn-outline-danger" title="إيقاف عن العمل"><i class="bi bi-octagon-half"></i></a>
+                {% elif open_stop_map.get(v.id) %}
+                <a href="{{ url_for('movement.stoppages_list', state='open', vehicle=v.id) }}" class="btn btn-outline-danger" title="سجل الإيقاف المفتوح"><i class="bi bi-exclamation-octagon-fill"></i></a>
+                {% endif %}
               </div>
             </td>
           </tr>

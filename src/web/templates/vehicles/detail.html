@@ -8,10 +8,39 @@
       <p class="page-subtitle mb-0">{{ vehicle.vehicle_type.name_ar if vehicle.vehicle_type else '' }}</p>
     </div>
   </div>
-  <a href="{{ url_for('vehicles.vehicle_list') }}" class="back-btn-header">
-    <i class="bi bi-arrow-right"></i> قائمة المركبات
+  <div class="d-flex gap-2">
+    {% if vehicle.status == 'active' and not open_stop %}
+    <a href="{{ url_for('movement.stoppages_list', action='stop', vehicle=vehicle.id) }}" class="btn btn-danger">
+      <i class="bi bi-octagon-half me-1"></i> إيقاف عن العمل
+    </a>
+    {% elif open_stop %}
+    <a href="{{ url_for('movement.stoppages_list', state='open', vehicle=vehicle.id) }}" class="btn btn-outline-danger">
+      <i class="bi bi-exclamation-octagon-fill me-1"></i> سجل الإيقاف
+    </a>
+    {% endif %}
+    <a href="{{ url_for('vehicles.vehicle_list') }}" class="back-btn-header">
+      <i class="bi bi-arrow-right"></i> قائمة المركبات
+    </a>
+  </div>
+</div>
+
+{% if open_stop %}
+<div class="alert d-flex align-items-center justify-content-between gap-3 mb-4" style="background:rgba(220,53,69,.1);border:1px solid rgba(220,53,69,.4);border-radius:14px;color:var(--text-primary)">
+  <div class="d-flex align-items-center gap-2">
+    <i class="bi bi-exclamation-octagon-fill fs-4" style="color:#dc3545"></i>
+    <div style="font-size:13.5px">
+      <b>هذه السيارة موقوفة عن العمل</b> — السبب: {{ open_stop.cause_label }} · أُوقفت في
+      <bdi>{{ open_stop.stop_date.strftime('%Y-%m-%d') }}</bdi>
+      {% if open_stop.kind == 'temporary' and open_stop.expected_return %} · العودة المتوقعة: <bdi>{{ open_stop.expected_return.strftime('%Y-%m-%d') }}</bdi>{% endif %}
+      {% if open_stop.bound_driver_name %} · فُكّ ارتباط السائق: <b>{{ open_stop.bound_driver_name }}</b>{% endif %}
+      <br><span class="text-muted" style="font-size:12.5px">لا يمكن ربط سائق عليها حتى إعادة للخدمة من صفحة الإيقافات.</span>
+    </div>
+  </div>
+  <a href="{{ url_for('movement.stoppages_list', state='open', vehicle=vehicle.id) }}" class="btn btn-sm btn-outline-danger flex-shrink-0">
+    <i class="bi bi-box-arrow-up-left me-1"></i> فتح السجل
   </a>
 </div>
+{% endif %}
 
 <ul class="nav nav-tabs mb-4">
   <li class="nav-item"><a class="nav-link {% if active_tab == 'info' %}active{% endif %}" href="?tab=info">المعلومات</a></li>

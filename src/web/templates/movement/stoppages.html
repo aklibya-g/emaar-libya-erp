@@ -1,0 +1,581 @@
+{% extends "layouts/base.html" %}
+{% from "_macros.html" import marks_inline %}
+{% block title %}الإيقافات والحوادث | قسم الحركة{% endblock %}
+
+{% block extra_css %}
+<style>
+  .sp-chipbar { display:flex; flex-wrap:wrap; gap:8px; }
+  .sp-chip { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:999px;
+    border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-secondary);
+    font-size:13px; font-weight:600; text-decoration:none; transition:.2s; }
+  .sp-chip:hover { border-color:var(--accent, #0d6efd); color:var(--text-primary); transform:translateY(-1px); }
+  .sp-chip.active { background:var(--gradient-brand, linear-gradient(135deg,#0d6efd,#6610f2)); border-color:transparent; color:#fff; box-shadow:0 4px 14px rgba(13,110,253,.3); }
+  .sp-chip .cnt { background:rgba(255,255,255,.22); border-radius:10px; padding:0 7px; font-size:11.5px; }
+  .sp-chip:not(.active) .cnt { background:rgba(127,127,127,.15); }
+
+  .sp-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:16px;
+    overflow:hidden; transition:.25s; position:relative; }
+  .sp-card:hover { transform:translateY(-3px); box-shadow:0 12px 30px rgba(0,0,0,.14); }
+  .sp-card::before { content:""; position:absolute; inset-inline-start:0; top:0; bottom:0; width:5px; background:var(--sp-color, #6c757d); }
+  .sp-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 10px 14px; }
+  .sp-plate { font-size:17px; font-weight:800; color:var(--text-primary); direction:ltr; }
+  .sp-meta { font-size:12.5px; color:var(--text-secondary); padding:0 16px; }
+  .sp-details { font-size:13px; color:var(--text-primary); padding:8px 16px 4px; min-height:24px;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .sp-dates { display:flex; flex-wrap:wrap; gap:14px; padding:8px 16px; font-size:12.5px; color:var(--text-secondary); }
+  .sp-dates i { color:var(--sp-color, #6c757d); }
+  .sp-count { font-weight:800; }
+  .sp-count.over { color:#ef4444; }
+  .sp-count.soon { color:#f59e0b; }
+  .sp-count.ok { color:#10b981; }
+  .sp-photos { display:flex; gap:6px; padding:4px 16px 10px; flex-wrap:wrap; }
+  .sp-photos img { width:54px; height:54px; object-fit:cover; border-radius:9px; border:1px solid var(--border-color);
+    cursor:zoom-in; transition:.2s; }
+  .sp-photos img:hover { transform:scale(1.08); border-color:var(--sp-color,#6c757d); }
+  .sp-actions { display:flex; gap:8px; padding:10px 16px 14px; border-top:1px dashed var(--border-color); }
+
+  .sp-seg { display:flex; background:rgba(127,127,127,.1); border-radius:14px; padding:5px; gap:5px; }
+  .sp-seg input { display:none; }
+  .sp-seg label { flex:1; text-align:center; padding:9px 8px; border-radius:10px; font-size:13.5px;
+    font-weight:700; color:var(--text-secondary); cursor:pointer; transition:.2s; border:1px solid transparent; }
+  .sp-seg input:checked + label { background:#fff; color:#0d6efd; border-color:rgba(13,110,253,.35);
+    box-shadow:0 4px 12px rgba(0,0,0,.12); }
+
+  .sp-causes { display:flex; flex-wrap:wrap; gap:8px; }
+  .sp-causes input { display:none; }
+  .sp-causes label { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:999px;
+    border:1.5px solid var(--border-color); font-size:13px; font-weight:600; color:var(--text-secondary);
+    cursor:pointer; background:var(--bg-card); transition:.2s; }
+  .sp-causes label:hover { transform:translateY(-2px); }
+  .sp-causes input:checked + label { color:#fff; border-color:transparent; background:var(--hex, #64748b); box-shadow:0 6px 16px rgba(0,0,0,.25); }
+
+  .sp-drop { border:2px dashed var(--border-color); border-radius:14px; padding:22px 14px; text-align:center;
+    cursor:pointer; color:var(--text-secondary); transition:.2s; background:rgba(127,127,127,.04); }
+  .sp-drop:hover, .sp-drop.drag { border-color:#0d6efd; color:#0d6efd; background:rgba(13,110,253,.06); }
+  .sp-drop input { display:none; }
+  .sp-filelist { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .sp-filelist span { font-size:12px; background:rgba(13,110,253,.12); color:#0d6efd; border-radius:8px; padding:3px 9px; }
+
+  #spLightbox { position:fixed; inset:0; background:rgba(0,0,0,.88); z-index:9999; display:none;
+    align-items:center; justify-content:center; cursor:zoom-out; }
+  #spLightbox.show { display:flex; }
+  #spLightbox img { max-width:92vw; max-height:92vh; border-radius:10px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+
+  .sp-print { display:none; }
+
+  @media print {
+    .page-header, .sp-screen { display:none !important; }
+    .sp-print { display:block !important; }
+    body { background:#fff !important; }
+    .sp-print table { width:100%; border-collapse:collapse; font-size:12px; }
+    .sp-print th, .sp-print td { border:1px solid #444; padding:6px 8px; text-align:center; }
+    .sp-print th { background:#eee; }
+    .sp-print .sp-sigs { display:flex; justify-content:space-between; gap:40px; margin-top:34px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('movement.movement_dashboard') }}" class="back-btn-header"><i class="bi bi-arrow-right"></i> لوحة التحكم</a>
+    <div>
+      <h4 class="page-title mb-1"><i class="bi bi-exclamation-octagon-fill me-2"></i>الإيقافات والحوادث</h4>
+      <div style="font-size:13px;opacity:.85">حصر السيارات العاطلة عن العمل وإعادة للخدمة</div>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-light" onclick="window.print()"><i class="bi bi-printer me-1"></i> طباعة السجل</button>
+    <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#spStopModal" id="spOpenStop">
+      <i class="bi bi-octagon-half me-1"></i> إيقاف سيارة
+    </button>
+  </div>
+</div>
+
+<div class="sp-screen">
+  <!-- KPIs -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+      <div class="stat-card stat-red">
+        <div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-value">{{ open_count }}</div><div class="stat-label">سيارات موقوفة الآن</div></div>
+          <div class="stat-icon"><i class="bi bi-pause-circle-fill"></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card stat-yellow">
+        <div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-value">{{ temporary_count }}</div><div class="stat-label">إيقاف مؤقت</div></div>
+          <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card stat-purple">
+        <div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-value">{{ permanent_count }}</div><div class="stat-label">إيقاف دائم</div></div>
+          <div class="stat-icon"><i class="bi bi-slash-circle"></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card stat-blue">
+        <div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-value">{{ accident_count }}</div><div class="stat-label">حوادث هذا الشهر</div></div>
+          <div class="stat-icon"><i class="bi bi-exclamation-diamond-fill"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <form method="GET" class="row g-3 align-items-end">
+        <div class="col-lg-5">
+          <label class="form-label">الحالة</label>
+          <div class="sp-chipbar">
+            <a class="sp-chip {% if state == 'open' %}active{% endif %}" href="{{ url_for('movement.stoppages_list', state='open', cause=cause_f, vehicle=vehicle_f, q=q) }}"><i class="bi bi-pause-circle"></i> مفتوحة <span class="cnt">{{ open_count }}</span></a>
+            <a class="sp-chip {% if state == 'closed' %}active{% endif %}" href="{{ url_for('movement.stoppages_list', state='closed', cause=cause_f, vehicle=vehicle_f, q=q) }}"><i class="bi bi-check2-circle"></i> مغلقة/معاد للخدمة</a>
+            <a class="sp-chip {% if state == 'all' %}active{% endif %}" href="{{ url_for('movement.stoppages_list', state='all', cause=cause_f, vehicle=vehicle_f, q=q) }}"><i class="bi bi-collection-fill"></i> الكل</a>
+          </div>
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <label class="form-label">السبب</label>
+          <select name="cause" class="form-select">
+            <option value="">كل الأسباب</option>
+            {% for key, meta in cause_meta.items() %}
+            <option value="{{ key }}" {% if cause_f == key %}selected{% endif %}>{{ meta.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-lg-3 col-md-4">
+          <label class="form-label">السيارة</label>
+          <select name="vehicle" class="form-select">
+            <option value="">كل السيارات</option>
+            {% for v in vehicles %}
+            <option value="{{ v.id }}" {% if vehicle_f == v.id %}selected{% endif %}>{{ v.plate_number }} — {{ v.brand or '' }} {{ v.model or '' }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <div class="input-group">
+            <input type="text" name="q" class="form-control" placeholder="بحث لوحة/ماركة..." value="{{ q }}">
+            <button class="btn btn-primary"><i class="bi bi-search"></i></button>
+          </div>
+        </div>
+        <input type="hidden" name="state" value="{{ state }}">
+      </form>
+    </div>
+  </div>
+
+  <!-- Cards -->
+  {% if stoppages %}
+  <div class="row g-3">
+    {% for s in stoppages %}
+    {% set meta = cause_meta.get(s.cause, cause_meta.get('other')) %}
+    {% set hex = {'accident':'#ef4444','mechanical':'#f59e0b','electrical':'#0ea5e9','maintenance':'#6366f1','docs':'#64748b','management':'#10b981','other':'#8b5cf6'}.get(s.cause, '#64748b') %}
+    <div class="col-xl-4 col-md-6">
+      <div class="sp-card" style="--sp-color:{{ hex }}">
+        <div class="sp-card-head">
+          <div>
+            <div class="sp-plate">{{ s.vehicle.plate_number if s.vehicle else '—' }}</div>
+            <div style="font-size:12px;color:var(--text-secondary)">{{ s.vehicle.emaar_number or '' }} · {{ (s.vehicle.brand or '') ~ ' ' ~ (s.vehicle.model or '') }}</div>
+          </div>
+          <div class="text-end">
+            <span class="badge" style="background:{{ hex }}"><i class="bi {{ meta.icon }} me-1"></i>{{ meta.label }}</span>
+            <div class="mt-1">
+              {% if s.kind == 'temporary' %}<span class="badge bg-warning text-dark">مؤقت</span>
+              {% else %}<span class="badge bg-dark">دائم</span>{% endif %}
+              {% if s.closed %}<span class="badge bg-success">مغلق</span>
+              {% else %}<span class="badge bg-danger">مفتوح</span>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="sp-meta">
+          <i class="bi bi-calendar-event me-1"></i>أُوقفت: <bdi>{{ s.stop_date.strftime('%Y-%m-%d') }}</bdi>
+          {% if s.bound_driver_name %} · <i class="bi bi-person-x me-1"></i>فُكّ ارتباط: <b>{{ s.bound_driver_name }}</b>{% endif %}
+        </div>
+
+        {% if s.details %}
+        <div class="sp-details" title="{{ s.details }}"><i class="bi bi-journal-text me-1"></i>{{ s.details }}</div>
+        {% endif %}
+
+        {% if not s.closed and s.kind == 'temporary' and s.expected_return %}
+        {% set dl = (s.expected_return - today).days %}
+        <div class="sp-dates">
+          <span><i class="bi bi-arrow-repeat me-1"></i>العودة المتوقعة: <bdi>{{ s.expected_return.strftime('%Y-%m-%d') }}</bdi></span>
+          <span class="sp-count {% if dl < 0 %}over{% elif dl <= 1 %}soon{% else %}ok{% endif %}">
+            {% if dl < 0 %}<i class="bi bi-exclamation-triangle me-1"></i>متأخر {{ -dl }} يوم
+            {% elif dl == 0 %}<i class="bi bi-hourglass-split me-1"></i>العودة اليوم
+            {% else %}<i class="bi bi-hourglass-bottom me-1"></i>متبقي {{ dl }} يوم{% endif %}
+          </span>
+        </div>
+        {% elif s.closed and s.actual_return %}
+        <div class="sp-dates">
+          <span><i class="bi bi-check2-circle me-1"></i>أُعيدت: <bdi>{{ s.actual_return.strftime('%Y-%m-%d') }}</bdi></span>
+          {% if s.return_notes %}<span><i class="bi bi-journal-check me-1"></i>{{ s.return_notes }}</span>{% endif %}
+        </div>
+        {% endif %}
+
+        {% if s.photos %}
+        <div class="sp-photos">
+          {% for ph in s.photos %}
+          <img src="{{ url_for('movement.stoppage_photo', photo_id=ph.id) }}" alt="صورة" loading="lazy"
+               onclick="event.stopPropagation();openSpLightbox(this.src)">
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="sp-actions">
+          {% if not s.closed %}
+          <button class="btn btn-sm btn-success flex-fill" data-bs-toggle="modal" data-bs-target="#spReturnModal"
+                  data-id="{{ s.id }}" data-plate="{{ s.vehicle.plate_number if s.vehicle else '' }}">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>إعادة للخدمة
+          </button>
+          {% endif %}
+          <button class="btn btn-sm btn-outline-primary flex-fill" data-bs-toggle="modal" data-bs-target="#spDetailModal"
+                  data-id="{{ s.id }}" data-plate="{{ s.vehicle.plate_number if s.vehicle else '' }}"
+                  data-meta="{{ meta.label }}" data-kind="{{ 'مؤقت' if s.kind == 'temporary' else 'دائم' }}"
+                  data-stop="{{ s.stop_date.strftime('%Y-%m-%d') }}"
+                  data-expected="{{ s.expected_return.strftime('%Y-%m-%d') if s.expected_return else '' }}"
+                  data-actual="{{ s.actual_return.strftime('%Y-%m-%d') if s.actual_return else '' }}"
+                  data-driver="{{ s.bound_driver_name or '' }}" data-closed="{{ 1 if s.closed else 0 }}"
+                  data-reporter="{{ s.reported_by or '' }}" data-closer="{{ s.closed_by or '' }}"
+                  {% if s.details %}data-details="{{ s.details }}"{% endif %}>
+            <i class="bi bi-info-circle me-1"></i>التفاصيل
+          </button>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="card-body text-center py-5">
+      <i class="bi bi-shield-check fs-1 d-block mb-3" style="color:#10b981"></i>
+      <h5 class="text-muted">لا توجد إيقافات مطابقة</h5>
+      <p class="text-muted mb-3" style="font-size:13.5px">كل السيارات ضمن الحركة النشطة — أو غيّر معايير التصفية.</p>
+      <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#spStopModal">
+        <i class="bi bi-octagon-half me-1"></i> إيقاف سيارة
+      </button>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ============ طباعة السجل ============ -->
+<div class="sp-print">
+  <div style="text-align:center;margin-bottom:10px">
+    <div style="font-size:18px;font-weight:800">شركة إعمار ليبيا لنقل الركاب</div>
+    <div style="font-size:15px;font-weight:700">سجل الإيقافات والحوادث — قسم الحركة</div>
+    <div style="font-size:11px">الحالة: {% if state == 'open' %}المفتوحة{% elif state == 'closed' %}المغلقة{% else %}الكل{% endif %} · تاريخ الطباعة: {{ today.strftime('%Y-%m-%d') }}</div>
+  </div>
+  <table>
+    <thead>
+      <tr><th>#</th><th>رقم اللوحة</th><th>رقم إعمار</th><th>السيارة</th><th>النوع</th><th>السبب</th><th>تاريخ الإيقاف</th><th>العودة المتوقعة</th><th>العودة الفعلية</th><th>السائق المفكوك</th><th>الحالة</th></tr>
+    </thead>
+    <tbody>
+      {% for s in stoppages %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ s.vehicle.plate_number if s.vehicle else '—' }}</td>
+        <td>{{ s.vehicle.emaar_number or '—' }}</td>
+        <td>{{ ((s.vehicle.brand or '') ~ ' ' ~ (s.vehicle.model or '')).strip() or '—' }}</td>
+        <td>{{ 'مؤقت' if s.kind == 'temporary' else 'دائم' }}</td>
+        <td>{{ cause_meta.get(s.cause, cause_meta.get('other')).label }}</td>
+        <td>{{ s.stop_date.strftime('%Y-%m-%d') }}</td>
+        <td>{{ s.expected_return.strftime('%Y-%m-%d') if s.expected_return else '—' }}</td>
+        <td>{{ s.actual_return.strftime('%Y-%m-%d') if s.actual_return else '—' }}</td>
+        <td>{{ s.bound_driver_name or '—' }}</td>
+        <td>{{ 'مغلق' if s.closed else 'مفتوح' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="11">لا توجد سجلات</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="sp-sigs">
+    <div>{{ marks_inline(label='مسؤول قسم الحركة', show_stamp=false, sig_h=40) }}</div>
+    <div>{{ marks_inline(label='المدير العام') }}</div>
+  </div>
+</div>
+
+<!-- ============ نافذة الإيقاف ============ -->
+<div class="modal fade" id="spStopModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <form class="modal-content" method="POST" action="{{ url_for('movement.stoppages_stop') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header" style="background:var(--gradient-danger, linear-gradient(135deg,#ef4444,#b91c1c));color:#fff;border:none">
+        <h5 class="modal-title"><i class="bi bi-octagon-fill me-2"></i>إيقاف سيارة عن العمل</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-warning d-flex align-items-start gap-2" style="border-radius:12px">
+          <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+          <div style="font-size:13px">
+            <b>عند الإيقاف تلقائياً:</b> تُفكّ ارتباط السائق الحالي، تتحول الحالة إلى
+            <span class="badge bg-secondary">متوقف</span>، ولا يمكن ربط سائق عليها حتى إعادة للخدمة.
+            <div id="spDriverHint" class="mt-1 fw-bold d-none"></div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">السيارة <span class="text-danger">*</span></label>
+          <select name="vehicle_id" id="spVehicle" class="form-select" required>
+            <option value="">— اختر السيارة —</option>
+            {% for v in vehicles %}{% if v.status == 'active' %}
+            <option value="{{ v.id }}" data-driver="{{ v.driver.full_name_ar if v.driver else '' }}"
+                    data-name="{{ v.plate_number }} — {{ (v.brand or '') ~ ' ' ~ (v.model or '') }}">
+              {{ v.plate_number }} — {{ v.brand or '' }} {{ v.model or '' }}{% if v.driver %} | السائق: {{ v.driver.full_name_ar }}{% endif %}
+            </option>
+            {% endif %}{% endfor %}
+          </select>
+          <div class="form-text">تظهر السيارات النشطة فقط — الموقوفة/الصيانة مستبعدة.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">نوع الإيقاف <span class="text-danger">*</span></label>
+          <div class="sp-seg">
+            <input type="radio" name="kind" id="spKindT" value="temporary" checked>
+            <label for="spKindT"><i class="bi bi-arrow-repeat me-1"></i>مؤقت (تاريخ عودة)</label>
+            <input type="radio" name="kind" id="spKindP" value="permanent">
+            <label for="spKindP"><i class="bi bi-slash-circle me-1"></i>دائم (خارج الخدمة)</label>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">سبب الإيقاف <span class="text-danger">*</span></label>
+          <div class="sp-causes">
+            {% for key, meta in cause_meta.items() %}
+            <input type="radio" name="cause" id="spCause_{{ key }}" value="{{ key }}" {% if loop.first %}checked{% endif %}>
+            <label for="spCause_{{ key }}" style="--hex:{{ {'accident':'#ef4444','mechanical':'#f59e0b','electrical':'#0ea5e9','maintenance':'#6366f1','docs':'#64748b','management':'#10b981','other':'#8b5cf6'}.get(key,'#64748b') }}">
+              <i class="bi {{ meta.icon }}"></i>{{ meta.label }}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label class="form-label">تاريخ الإيقاف <span class="text-danger">*</span></label>
+            <input type="date" name="stop_date" class="form-select" value="{{ today.strftime('%Y-%m-%d') }}" max="{{ today.strftime('%Y-%m-%d') }}" required>
+          </div>
+          <div class="col-md-4" id="spExpectedWrap">
+            <label class="form-label">العودة المتوقعة <span class="text-danger">*</span></label>
+            <input type="date" name="expected_return" class="form-select" id="spExpected">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">الصور (اختياري)</label>
+            <label class="sp-drop" id="spDrop" style="padding:12px">
+              <i class="bi bi-cloud-arrow-up fs-5 d-block"></i>
+              <span style="font-size:12.5px">صور الحادث/العطل — حتى 8MB للصورة</span>
+              <input type="file" name="photos" id="spPhotos" accept="image/*" multiple>
+            </label>
+            <div class="sp-filelist" id="spFileList"></div>
+          </div>
+        </div>
+
+        <div class="mb-1">
+          <label class="form-label">التفاصيل / الملاحظات</label>
+          <textarea name="details" class="form-control" rows="3" placeholder="وصف الحادث أو العطل، جهة الإبلاغ، رقم التبليغ..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="border:none">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+        <button type="submit" class="btn btn-danger px-4" onclick="return confirm('تأكيد إيقاف السيارة وفك ارتباط السائق؟')">
+          <i class="bi bi-octagon-fill me-1"></i> تأكيد الإيقاف
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ نافذة إعادة للخدمة ============ -->
+<div class="modal fade" id="spReturnModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" method="POST" id="spReturnForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header" style="background:var(--gradient-success, linear-gradient(135deg,#10b981,#047857));color:#fff;border:none">
+        <h5 class="modal-title"><i class="bi bi-arrow-counterclockwise me-2"></i>إعادة <span id="spReturnPlate"></span> للخدمة</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-success d-flex gap-2" style="border-radius:12px;font-size:13px">
+          <i class="bi bi-check-circle-fill fs-5"></i>
+          <div>ستعود الحالة إلى <span class="badge bg-success">نشط</span> وتُتاح إعادة ربط السائق من صفحة الربط.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">تاريخ إعادة للخدمة</label>
+          <input type="date" name="actual_return" class="form-select" value="{{ today.strftime('%Y-%m-%d') }}" max="{{ today.strftime('%Y-%m-%d') }}">
+        </div>
+        <div class="mb-1">
+          <label class="form-label">ملاحظات الإغلاق</label>
+          <textarea name="return_notes" class="form-control" rows="3" placeholder="تم إصلاح العطل في... / جاهزة للعمل..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="border:none">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+        <button type="submit" class="btn btn-success px-4"><i class="bi bi-check2-circle me-1"></i> تأكيد الإعادة</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ نافذة التفاصيل ============ -->
+<div class="modal fade" id="spDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--gradient-brand, linear-gradient(135deg,#0d6efd,#6610f2));color:#fff;border:none">
+        <h5 class="modal-title"><i class="bi bi-clipboard2-data me-2"></i>تفاصيل إيقاف <span id="spDetPlate"></span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3 mb-3" style="font-size:13.5px">
+          <div class="col-sm-6"><b>السبب:</b> <span id="spDetMeta"></span></div>
+          <div class="col-sm-6"><b>النوع:</b> <span id="spDetKind"></span></div>
+          <div class="col-sm-6"><b>تاريخ الإيقاف:</b> <bdi id="spDetStop"></bdi></div>
+          <div class="col-sm-6"><b>العودة المتوقعة:</b> <bdi id="spDetExpected"></bdi></div>
+          <div class="col-sm-6"><b>العودة الفعلية:</b> <bdi id="spDetActual"></bdi></div>
+          <div class="col-sm-6"><b>السائق المفكوك:</b> <span id="spDetDriver"></span></div>
+          <div class="col-sm-6"><b>سجّله:</b> <span id="spDetReporter"></span></div>
+          <div class="col-sm-6"><b>أغلقه:</b> <span id="spDetCloser"></span></div>
+          <div class="col-12"><b>التفاصيل:</b><div id="spDetDetails" class="mt-1" style="white-space:pre-wrap;color:var(--text-secondary)"></div></div>
+        </div>
+        <form id="spUpdateForm" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label">إضافة ملاحظة/تحديث</label>
+              <textarea name="details" class="form-control" rows="2" placeholder="أضف تحديثاً على سجل الإيقاف..."></textarea>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">صور إضافية</label>
+              <input type="file" name="photos" class="form-control" accept="image/*" multiple>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>إضافة التحديث</button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer" style="border:none">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="spLightbox" onclick="this.classList.remove('show')"><img id="spLightboxImg" src="" alt="صورة">
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  function openSpLightbox(src) {
+    document.getElementById('spLightboxImg').src = src;
+    document.getElementById('spLightbox').classList.add('show');
+  }
+  window.openSpLightbox = openSpLightbox;
+
+  var params = new URLSearchParams(location.search);
+
+  // فتح نافذة الإيقاف مسبقاً مع تحديد سيارة (?action=stop&vehicle=<id>)
+  if (params.get('action') === 'stop') {
+    var vid = params.get('vehicle');
+    if (vid) {
+      var sel = document.getElementById('spVehicle');
+      if (sel) sel.value = vid;
+      spSyncDriver();
+    }
+    var m = bootstrap.Modal.getOrCreateInstance(document.getElementById('spStopModal'));
+    m.show();
+  }
+
+  // مزامنة تنبيه السائق المفكوك
+  function spSyncDriver() {
+    var sel = document.getElementById('spVehicle');
+    var hint = document.getElementById('spDriverHint');
+    if (!sel || !hint) return;
+    var opt = sel.options[sel.selectedIndex];
+    var drv = opt ? opt.getAttribute('data-driver') : '';
+    if (drv) {
+      hint.innerHTML = '<i class="bi bi-person-x me-1"></i>سيُفكّ ارتباط السائق: ' + drv;
+      hint.classList.remove('d-none');
+    } else {
+      hint.classList.add('d-none');
+    }
+  }
+  var vsel = document.getElementById('spVehicle');
+  if (vsel) vsel.addEventListener('change', spSyncDriver);
+  spSyncDriver();
+
+  // نوع الإيقاف: إخفاء/إظهار تاريخ العودة
+  function spSyncKind() {
+    var permanent = document.getElementById('spKindP').checked;
+    var wrap = document.getElementById('spExpectedWrap');
+    var input = document.getElementById('spExpected');
+    wrap.style.opacity = permanent ? '.45' : '1';
+    input.disabled = permanent;
+    input.required = !permanent;
+    if (permanent) input.value = '';
+  }
+  document.getElementById('spKindT').addEventListener('change', spSyncKind);
+  document.getElementById('spKindP').addEventListener('change', spSyncKind);
+  spSyncKind();
+
+  // قائمة الملفات المختارة
+  var photos = document.getElementById('spPhotos');
+  if (photos) {
+    photos.addEventListener('change', function () {
+      var list = document.getElementById('spFileList');
+      list.innerHTML = '';
+      Array.prototype.forEach.call(this.files, function (f) {
+        var s = document.createElement('span');
+        s.innerHTML = '<i class="bi bi-image me-1"></i>' + f.name;
+        list.appendChild(s);
+      });
+    });
+  }
+
+  // نافذة الإعادة للخدمة
+  var retModal = document.getElementById('spReturnModal');
+  retModal.addEventListener('show.bs.modal', function (e) {
+    var btn = e.relatedTarget;
+    document.getElementById('spReturnForm').action =
+      '/movement/stoppages/' + btn.getAttribute('data-id') + '/return';
+    document.getElementById('spReturnPlate').textContent = btn.getAttribute('data-plate');
+  });
+
+  // نافذة التفاصيل
+  var detModal = document.getElementById('spDetailModal');
+  var detId = '';
+  detModal.addEventListener('show.bs.modal', function (e) {
+    var b = e.relatedTarget;
+    detId = b.getAttribute('data-id');
+    document.getElementById('spUpdateForm').action = '/movement/stoppages/' + detId + '/update';
+    document.getElementById('spDetPlate').textContent = b.getAttribute('data-plate');
+    document.getElementById('spDetMeta').textContent = b.getAttribute('data-meta');
+    document.getElementById('spDetKind').textContent = b.getAttribute('data-kind');
+    document.getElementById('spDetStop').textContent = b.getAttribute('data-stop');
+    document.getElementById('spDetExpected').textContent = b.getAttribute('data-expected') || '—';
+    document.getElementById('spDetActual').textContent = b.getAttribute('data-actual') || '—';
+    document.getElementById('spDetDriver').textContent = b.getAttribute('data-driver') || '—';
+    document.getElementById('spDetReporter').textContent = b.getAttribute('data-reporter') || '—';
+    document.getElementById('spDetCloser').textContent = b.getAttribute('data-closer') || '—';
+    document.getElementById('spDetDetails').textContent = b.getAttribute('data-details') || 'لا توجد تفاصيل.';
+  });
+
+  document.getElementById('spUpdateForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var fd = new FormData(this);
+    fetch(this.action, { method: 'POST', body: fd })
+      .then(function (r) { location.reload(); })
+      .catch(function () { location.reload(); });
+  });
+})();
+</script>
+{% endblock %}

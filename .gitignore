@@ -13,6 +13,7 @@ data/backups/
 data/server_*.txt
 data/uploads/users/
 data/uploads/marks/
+data/uploads/vehicle_stoppages/
 backup/
 design_backup/
 .ruff_cache/
