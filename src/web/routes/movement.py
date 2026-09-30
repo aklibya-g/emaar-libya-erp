@@ -76,10 +76,6 @@ def movement_dashboard():
             Driver.approval_status == "rejected",
         ).scalar() or 0
 
-        open_stoppages_count = session.query(func.count(VehicleStoppage.id)).filter(
-            VehicleStoppage.closed == False
-        ).scalar() or 0
-
         return render_template("movement/dashboard.html",
                              page_title="قسم الحركة",
                              total_vehicles=total_vehicles,
@@ -100,7 +96,6 @@ def movement_dashboard():
                              approval_pending_count=approval_pending_count,
                              approval_rejected_count=approval_rejected_count,
                              expiring_registration_count=expiring_registration_count,
-                             open_stoppages_count=open_stoppages_count,
                              today=today)
 
 

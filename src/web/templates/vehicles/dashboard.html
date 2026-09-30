@@ -194,52 +194,61 @@
       </div>
       <div class="card-body pt-0">
         <div class="row g-2">
-          <div class="col-md-3 col-6">
+          <div class="col-md-4 col-6">
             <a href="{{ url_for('vehicles.vehicle_list') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#667eea15,#764ba215);border:1px solid #667eea30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-list-ul mb-1" style="font-size:1.6rem;color:#667eea;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">قائمة السيارات</div>
             </a>
           </div>
-          <div class="col-md-3 col-6">
+          <div class="col-md-4 col-6">
             <a href="{{ url_for('vehicles.vehicle_add') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#11998e15,#38ef7d15);border:1px solid #11998e30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-plus-lg mb-1" style="font-size:1.6rem;color:#11998e;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">إضافة سيارة</div>
             </a>
           </div>
-          <div class="col-md-3 col-6">
+          <div class="col-md-4 col-6">
             <a href="{{ url_for('maintenance.dashboard') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#f5576c15,#ff6b6b15);border:1px solid #f5576c30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-wrench mb-1" style="font-size:1.6rem;color:#f5576c;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">قسم الصيانة</div>
             </a>
           </div>
-          <div class="col-md-3 col-6">
+          <div class="col-md-4 col-6">
             <a href="{{ url_for('vehicles.vehicle_types_list') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#4facfe15,#00f2fe15);border:1px solid #4facfe30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-tags mb-1" style="font-size:1.6rem;color:#4facfe;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">أنواع السيارات</div>
             </a>
           </div>
-          <div class="col-md-3 col-6">
+          <div class="col-md-4 col-6">
             <a href="{{ url_for('vehicles.expiring_insurance') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#f59e0b15,#f59e0b10);border:1px solid #f59e0b30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-shield-check mb-1" style="font-size:1.6rem;color:#f59e0b;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">التأمينات</div>
             </a>
           </div>
-          <div class="col-md-3 col-6">
+          <div class="col-md-4 col-6">
             <a href="{{ url_for('vehicles.expiring_registration') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#0dcaf015,#0dcaf010);border:1px solid #0dcaf030;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-clipboard2-check mb-1" style="font-size:1.6rem;color:#0dcaf0;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">الفحص الفني</div>
             </a>
           </div>
-          <div class="col-md-3 col-6">
+          <div class="col-md-4 col-6">
             <a href="{{ url_for('movement.driver_vehicle_binding') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#667eea15,#764ba215);border:1px solid #667eea30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-person-vcard mb-1" style="font-size:1.6rem;color:#667eea;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">ربط السائق</div>
             </a>
           </div>
-          <div class="col-md-3 col-6">
+          <div class="col-md-4 col-6">
             <a href="{{ url_for('movement.driver_trips_overview') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#11998e15,#38ef7d15);border:1px solid #11998e30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-diagram-3 mb-1" style="font-size:1.6rem;color:#11998e;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">توزيع السائقين</div>
+            </a>
+          </div>
+          <div class="col-md-4 col-6">
+            <a href="{{ url_for('movement.stoppages_list') }}" class="d-block text-decoration-none p-3 rounded-3 text-center position-relative" style="background:linear-gradient(135deg,#ef444415,#b91c1c15);border:1px solid #ef444430;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+              <i class="bi bi-exclamation-octagon-fill mb-1" style="font-size:1.6rem;color:#ef4444;"></i>
+              <div style="color:var(--text-primary);font-size:13px;font-weight:600;">الإيقافات والحوادث</div>
+              {% if open_stoppages_count %}
+              <span class="badge rounded-pill position-absolute" style="top:6px;inset-inline-end:8px;font-size:11px;font-weight:800;background:#dc3545;color:#fff;">{{ open_stoppages_count }}</span>
+              {% endif %}
             </a>
           </div>
         </div>

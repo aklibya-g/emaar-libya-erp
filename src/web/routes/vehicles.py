@@ -68,6 +68,11 @@ def vehicle_dashboard():
 
         assigned_count = session.query(Vehicle).filter(Vehicle.driver_id.isnot(None)).count()
 
+        from sqlalchemy import func as sa_func
+        open_stoppages_count = session.query(sa_func.count(VehicleStoppage.id)).filter(
+            VehicleStoppage.closed == False
+        ).scalar() or 0
+
         return render_template("vehicles/dashboard.html",
             total_vehicles=total_vehicles,
             active_vehicles=active_vehicles,
@@ -84,6 +89,7 @@ def vehicle_dashboard():
             vehicle_types=vehicle_types,
             recent_maintenance=recent_maintenance,
             assigned_count=assigned_count,
+            open_stoppages_count=open_stoppages_count,
             today=today,
         )
 
