@@ -272,7 +272,7 @@
     .att-month-table tfoot td.att-total-days { display: none !important; }
     .att-month-table tbody td:first-child { position: static !important; white-space: normal !important; font-size: 9px; }
     /* اسم الموظف 13px في الطباعة والشاشة معاً — طلب المستخدم v2.56 */
-    .att-month-table tbody td:first-child > div:first-child { font-size: 13px !important; font-weight: 700; line-height: 1.15; }
+    .att-month-table tbody td:first-child > div:first-child { font-size: 16px !important; font-weight: 700; line-height: 1.15; }
     .att-month-table tbody td:first-child > div:last-child { line-height: 1.1; }
     .att-badge { width: 16px; height: 16px; font-size: 8.5px; border-radius: 4px; border-width: 1px; }
     .att-summary-cell { font-size: 10.5px; }
@@ -462,7 +462,7 @@
           {% for emp_id, emp_data in monthly_data.items() %}
           <tr>
             <td>
-              <div style="font-size:13px;font-weight:700;color:#1e293b">{{ emp_data.name }}</div>
+              <div style="font-size:16px;font-weight:700;color:#1e293b">{{ emp_data.name }}</div>
               <div style="font-size:9px;color:#94a3b8;margin-top:1px">{{ emp_data.number }}</div>
             </td>
             {% for day in range(1, period_dates|length + 1) %}

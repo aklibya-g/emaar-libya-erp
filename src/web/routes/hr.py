@@ -1419,7 +1419,7 @@ def attendance_report_pdf():
     c = pdf_canvas.Canvas(buf, pagesize=landscape(A4))
 
     margin = 10 * mm
-    name_w = 46 * mm
+    name_w = 50 * mm
     num_w = 16 * mm
     fixed_w = name_w + num_w
     stats_w = 36 * mm
@@ -1613,14 +1613,14 @@ def attendance_report_pdf():
         c.line(margin, y - row_h, margin + fixed_w + total_days*col_w + stats_w, y - row_h)
 
         x = page_w - margin
-        # اسم الموظف bigger (10.5pt، وعمود أوسع 46mm) — قصّ/تقليص تلقائي ليبقى داخل العمود
-        # (إزالة الرموز غير المدعومة في الخط مثل ♚ التي تظهر مربعات سوداء)
+        # اسم الموظف bigger (12pt ≈ 16px في HTML، وعمود أوسع 50mm) — قصّ/تقليص تلقائي
+        # ليبقى داخل العمود (إزالة الرموز غير المدعومة في الخط مثل ♚ التي تظهر مربعات سوداء)
         nm = re.sub(r"[^0-9A-Za-z\u0600-\u06FF\u0750-\u077F\s\-_().,']", "", row["name"] or "")
-        name_size = 10.5
+        name_size = 12.0
         name_avail = name_w - 2.5 * mm
         while c.stringWidth(ar(nm), "Ar", name_size) > name_avail and len(nm) > 6:
             nm = nm[:-1]
-        while name_size > 9.0 and c.stringWidth(ar(nm), "Ar", name_size) > name_avail:
+        while name_size > 10.5 and c.stringWidth(ar(nm), "Ar", name_size) > name_avail:
             name_size -= 0.5
         c.setFillColor(navy)
         c.setFont("Ar", name_size)
