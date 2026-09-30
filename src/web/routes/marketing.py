@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import current_user, login_required
-from datetime import datetime, date
+from datetime import datetime, date, time
 from sqlalchemy import func, extract, and_, or_
 from sqlalchemy.orm import joinedload
 from src.core.database.connection import get_web_session
@@ -32,6 +32,27 @@ def generate_next_order_number(session):
         num += 1
         order_number = str(num)
     return order_number
+
+
+def parse_departure_time(form):
+    """قراءة زمن الخروج من النموذج (12 ساعة ص/م) وإرجاع time أو None — v2.59"""
+    h = form.get("departure_time_hour")
+    m = form.get("departure_time_minute")
+    p = form.get("departure_time_ampm")
+    if not h or not m:
+        return None
+    try:
+        hh = int(h)
+        mm = int(m)
+    except (TypeError, ValueError):
+        return None
+    if not 1 <= hh <= 12 or not 0 <= mm <= 59:
+        return None
+    if p == "م" and hh != 12:
+        hh += 12
+    elif p == "ص" and hh == 12:
+        hh = 0
+    return time(hh % 24, mm)
 
 
 def check_driver_availability(session, driver_name, start_date, end_date, exclude_order_id=None):
@@ -570,6 +591,7 @@ def work_order_add():
                 adjustment_value=float(request.form["adjustment_value"]) if request.form.get("adjustment_value") else None,
                 adjustment_type=request.form.get("adjustment_type") or None,
                 departure_date=start_date if isinstance(start_date, date) else None,
+                departure_time=parse_departure_time(request.form),
                 return_date=end_date if isinstance(end_date, date) else None,
                 notes=request.form.get("notes"),
                 is_draft=True,
@@ -766,6 +788,7 @@ def work_order_edit(order_id):
             ret = request.form.get("return_date")
             if dep:
                 order.departure_date = datetime.strptime(dep, "%Y-%m-%d").date()
+            order.departure_time = parse_departure_time(request.form)
             if ret:
                 order.return_date = datetime.strptime(ret, "%Y-%m-%d").date()
             order.is_draft = True

@@ -9,6 +9,28 @@ from src.core.models.base_models import User
 from src.app.config import ensure_directories, settings as app_settings
 
 
+def fmt_time_12(value) -> str:
+    """تحويل زمن الرحلة (time أو نص) إلى صيغة 12 ساعة مع ص/م بدل 24 ساعة."""
+    if value is None or value == "":
+        return "-"
+    if isinstance(value, str):
+        for fmt in ("%H:%M:%S", "%H:%M", "%I:%M:%S %p", "%I:%M %p"):
+            try:
+                from datetime import datetime as _d
+                value = _d.strptime(value.strip(), fmt).time()
+                break
+            except ValueError:
+                continue
+        else:
+            return value
+    h = int(getattr(value, "hour", 0))
+    m = int(getattr(value, "minute", 0))
+    period = "ص" if h < 12 else "م"
+    h12 = h % 12 or 12
+    return f"{h12:02d}:{m:02d} {period}"
+
+
+
 def user_is_admin(user) -> bool:
     if getattr(user, "username", None) == "admin":
         return True
@@ -185,6 +207,9 @@ def create_app() -> Flask:
 
     # v2.53: حلّ «صاحب الصفة» — تُستدعى من قوالب صناديق الاعتماد أسفل المستندات
     app.jinja_env.globals["marks_user_for"] = marks_user_for
+
+    # v2.59: عرض زمن الرحلة بصيغة 12 ساعة (ص/م) بدل الصيغة العسكرية 24 ساعة
+    app.jinja_env.globals["fmt_time_12"] = fmt_time_12
 
     # v2.54: مزامنة جدول signs مع ملفات القرص عند الإقلاع (ترحيل + تعافٍ)
     try:

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, date
+from datetime import datetime, date, time
 from typing import Optional, List
 
 from sqlalchemy import (
-    String, Text, Integer, Float, Boolean, DateTime, Date,
+    String, Text, Integer, Float, Boolean, DateTime, Date, Time,
     ForeignKey, Index, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -126,6 +126,7 @@ class WorkOrder(Base, TimestampMixin):
 
     # التواريخ
     departure_date: Mapped[Optional[date]] = mapped_column(Date, default=None)  # تاريخ خروج الحافلة
+    departure_time: Mapped[Optional[time]] = mapped_column(Time, default=None)  # زمن خروج الرحلة (يُعرض 12 ساعة ص/م)
     return_date: Mapped[Optional[date]] = mapped_column(Date, default=None)  # تاريخ عودة الحافلة
 
     # الحالة
