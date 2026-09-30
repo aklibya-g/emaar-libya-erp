@@ -43,9 +43,10 @@
 </div>
 {% endmacro %}
 
-{% macro marks_inline(label='', owner=false, name=none, date=none, show_stamp=true, sig_h=46, stamp_sz=64) %}
+{% macro marks_inline(label='', owner=false, name=none, date=none, show_stamp=true, sig_h=46, stamp_sz=96) %}
 {#
-  صندوق توقيع مضمّن بأنماط inline (v2.53 — الختم كُبّر v2.55): ينزل صورة التوقيع
+  صندوق توقيع مضمّن بأنماط inline (v2.53 — الختم كُبّر v2.55 ثم v2.60 إلى 96px ≈ 25مم):
+  ينزل صورة التوقيع
   والختم والاسم والصفة داخل أي مربع اعتماد أسفل مستند مطبوع أو صفحة طباعة —
   ويعمل في قوالب الطباعة المستقلة التي لا تقرأ style.css وفي الصفحات العادية.
   قاعدة حلّ الصاحب: owner صريح إن أُمرِر، وإلا إن كان هناك `name` (اسم مُسجَّل لمعتمِد)
