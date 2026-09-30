@@ -277,12 +277,14 @@ def backfill_signs():
         sess.close()
 
 
-def draw_marks_pdf(c, cx, y_line, label, max_w, max_h, gap=1.5):
+def draw_marks_pdf(c, cx, y_line, label, max_w, max_h, gap=1.5, stamp_max_h=None):
     """يرسم صورة التوقيع (يمين) والختم (يسار) فوق سطر الاعتماد في ملف PDF (v2.53).
 
     يُستدعى من مولّدات PDF (reportlab): `max_w`/`max_h` بوينت، والتوقيع يأخذ نصف
     العرض والختم النصف الآخر، ويعيد المستخدم صاحب الصور لرسم اسمه بجانبه.
     v2.54: يقرأ الصور من جدول signs (بايتات) فتُطبع حتى لو فُقدت ملفات القرص.
+    v2.61: `stamp_max_h` اختياري لتكبير الختم وحده (مطابقة HTML 96px ≈ 25.4مم)
+    دون تكبير التوقيع — وكل من لم يمرره يبقى على سلوكه القديم.
     """
     user = marks_user_for(label)
     if user is None:
@@ -309,7 +311,8 @@ def draw_marks_pdf(c, cx, y_line, label, max_w, max_h, gap=1.5):
             continue
         if iw <= 0 or ih <= 0:
             continue
-        scale = min((max_w / 2.0) / iw, max_h / ih)
+        cap_h = stamp_max_h if (slot == -1 and stamp_max_h) else max_h
+        scale = min((max_w / 2.0) / iw, cap_h / ih)
         w, h = iw * scale, ih * scale
         sx = cx + slot * (max_w / 4.0)
         # reportlab لا يقبل BytesIO مباشرة — يلفّه في ImageReader

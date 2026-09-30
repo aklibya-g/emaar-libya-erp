@@ -1704,7 +1704,8 @@ def attendance_report_pdf():
         y -= row_h
 
     # كتلة الختام (بيانات + مفتاح + توقيعات) — صفحة جديدة إن لم يتسع الحجم
-    if y < 56 * mm:
+    # v2.61: الحجز 32مم بدل 13 — الختم 25.4مم فوق السطر (مطابقة HTML 96px)
+    if y < 74 * mm:
         c.showPage()
         page_no += 1
         y = page_h - 4 * mm
@@ -1746,7 +1747,7 @@ def attendance_report_pdf():
         c.drawRightString(cursor, y, lbl_shaped)
         cursor -= c.stringWidth(lbl_shaped, "Ar", 6.5) + 4 * mm
 
-    y -= 13 * mm
+    y -= 32 * mm
     c.setStrokeColor(line_c)
     c.setLineWidth(0.4)
 
@@ -1755,25 +1756,28 @@ def attendance_report_pdf():
     exec_approved = approval and approval.executive_approved
     hr_approved = approval and approval.hr_approved
 
+    # v2.61: نصّ «قسم الشؤون الادارية» بدل «مدير قسم…» (نفس مربعات HTML) +
+    # سطر 65مم وختم 25.4مم وتوقيع 12.2مم (96px/46px)
     sig_items = [
-        {"role": "مدير قسم الشؤون الادارية", "label": ar("مدير قسم الشؤون الادارية"), "x": page_w - margin - 55*mm, "approved": hr_approved},
+        {"role": "قسم الشؤون الادارية", "label": ar("قسم الشؤون الادارية"), "x": page_w - margin - 70*mm, "approved": hr_approved},
         {"role": "المدير التنفيذي", "label": ar("المدير التنفيذي"), "x": margin, "approved": exec_approved},
     ]
     for item in sig_items:
         pos = item["x"]
-        c.line(pos, y, pos + 50*mm, y)
+        c.line(pos, y, pos + 65*mm, y)
         # v2.53: صورة التوقيع يميناً والختم يساراً فوق السطر + اسم صاحب الصفة
-        owner = draw_marks_pdf(c, pos + 25*mm, y, item["role"], max_w=44*mm, max_h=8*mm, gap=1.2*mm)
-        c.setFont("Ar", 6)
+        owner = draw_marks_pdf(c, pos + 32.5*mm, y, item["role"], max_w=65*mm,
+                               max_h=12.2*mm, gap=1.2*mm, stamp_max_h=25.4*mm)
+        c.setFont("ArBd", 8)
         c.setFillColor(slate)
-        c.drawCentredString(pos + 25*mm, y - 4*mm, item["label"])
+        c.drawCentredString(pos + 32.5*mm, y - 4*mm, item["label"])
         if owner is not None:
-            c.setFont("Ar", 5.5)
-            c.drawCentredString(pos + 25*mm, y - 8.5*mm, ar(owner.full_name_ar))
+            c.setFont("ArBd", 7)
+            c.drawCentredString(pos + 32.5*mm, y - 8.5*mm, ar(owner.full_name_ar))
 
         if item["approved"]:
             c.saveState()
-            c.translate(pos + 25*mm, y - 14*mm)
+            c.translate(pos + 32.5*mm, y - 13*mm)
             c.rotate(15)
             c.setFillColor(colors.HexColor("#16a34a"))
             c.setFont("ArBd", 12)
