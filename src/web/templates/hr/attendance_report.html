@@ -43,21 +43,34 @@
   .rep-print-head { display: none; text-align: center; margin-bottom: 10px; }
   .rep-print-head .rp-title { font-size: 15px; font-weight: 700; color: #0f172a; }
   .rep-print-head .rp-sub { font-size: 11px; color: #475569; margin-top: 2px; }
-  @page { size: A4 landscape; margin: 8mm; }
+  /* v2.55: هوامش أصغر ليقع الكشف والتوقيعات في ورقة واحدة (إلا إن كان الجدول كبيراً) */
+  @page { size: A4 landscape; margin: 4mm 5mm; }
   @media print {
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .no-print, .page-header { display: none !important; }
-    .rep-print-head { display: block !important; }
+    .rep-print-head { display: block !important; margin-bottom: 3px; }
+    .rep-print-head .rp-title { font-size: 13px; }
+    .rep-print-head .rp-sub { font-size: 10px; }
     html, body { overflow: visible !important; }
-    .card .card-body { overflow: visible !important; }
+    .card .card-body { overflow: visible !important; padding: 6px 8px !important; }
+    .card { margin-bottom: 6px !important; }
+    .summary-cards { grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 6px; }
+    .summary-card { padding: 6px; }
+    .summary-card .num { font-size: 15px; }
+    .summary-card .lbl { font-size: 9px; }
     .att-table { font-size: 9px; }
     .att-table thead { display: table-header-group; }
-    .att-table thead th { position: static !important; background: #1e40af !important; color: #fff !important; -webkit-print-color-adjust: exact; font-size: 8px; }
-    .att-table tbody td { padding: 3px 2px; }
+    .att-table thead th { position: static !important; background: #1e40af !important; color: #fff !important; -webkit-print-color-adjust: exact; font-size: 8px; padding: 4px 3px; }
+    .att-table tbody td { padding: 2px 1.5px; }
     .att-table .name-col { min-width: 0 !important; white-space: normal !important; }
-    .s-badge { width: 15px; height: 15px; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .summary-cards { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .s-badge { width: 14px; height: 14px; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     tr { page-break-inside: avoid; }
+    /* كتلة الملاحظات + التوقيعات: تصغير يبقى كله في الصفحة نفسها */
+    .card.mt-4 { margin-top: 6px !important; }
+    .card.mt-4 .card-header { padding: 5px 12px !important; }
+    .notes-box { min-height: 26px; padding: 6px; margin-top: 0; background: #fff; }
+    .signatures-area { margin-top: 8px !important; padding-top: 6px !important; }
+    .sig-line { margin-top: 4px !important; font-size: 10.5px; }
   }
 </style>
 

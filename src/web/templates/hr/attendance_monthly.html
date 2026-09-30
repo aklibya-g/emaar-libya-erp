@@ -240,8 +240,8 @@
     padding: 7px 12px; margin-top: 8px;
   }
   .attc-legend .attc-legend-title { font-size: 12px; font-weight: 800; color: #0f172a; }
-  .attc-sigs { display: flex; justify-content: space-between; margin-top: 36px; padding: 0 40px; }
-  .attc-sig { position: relative; width: 34%; text-align: center; padding-top: 32px; }
+  .attc-sigs { display: flex; justify-content: space-between; margin-top: 24px; padding: 0 24px; }
+  .attc-sig { position: relative; width: 34%; text-align: center; padding-top: 28px; }
   .attc-sig-label {
     border-top: 1.5px solid #334155; padding-top: 6px;
     font-size: 11.5px; font-weight: 700; color: #334155;
@@ -254,7 +254,8 @@
     background: rgba(255, 255, 255, 0.75); pointer-events: none;
   }
 
-  @page { size: A4 landscape; margin: 4mm 6mm; }
+  /* v2.55: هوامش أصغر ليقع الجدول والختام في ورقة واحدة (إلا إن كان الجدول كبيراً) */
+  @page { size: A4 landscape; margin: 3mm 4mm; }
   @media print {
     .att-header, .att-filters, .att-legend, .att-stats, .att-actions, .att-toast, .breadcrumb { display: none !important; }
     .att-table-wrap { border: none !important; box-shadow: none !important; overflow: visible !important; }
@@ -265,28 +266,38 @@
     .app-wrapper, .main-content { min-height: 0 !important; height: auto !important; }
     .att-page { max-width: none !important; padding: 0 !important; }
     .table-responsive { overflow: visible !important; }
-    .att-print-head { display: block !important; margin-bottom: 4px; }
+    .att-print-head { display: block !important; margin-bottom: 2px; }
+    .att-print-head .ph-title { font-size: 13px; }
+    .att-print-head .ph-sub { font-size: 10px; }
     .att-month-table thead { display: table-header-group; }
-    .att-month-table thead th { position: static !important; background: #1e293b !important; font-size: 8px; padding: 3px 2px; }
+    .att-month-table thead th { position: static !important; background: #1e293b !important; font-size: 7.5px; padding: 2px 1px; }
     .att-month-table thead th:first-child { min-width: 90px; }
-    .att-month-table tbody td { position: static !important; padding: 2px 2px; border-bottom: 1px solid #cbd5e1; }
-    .att-month-table tfoot td { padding: 2px 2px; border-top: 1.5px solid #1e293b; }
+    .att-month-table tbody td { position: static !important; padding: 1.5px 1px; border-bottom: 1px solid #cbd5e1; }
+    .att-month-table tfoot td { padding: 1.5px 1px; border-top: 1.5px solid #1e293b; }
     /* خانة مجموع «عدد الايام» تُخفى في الطباعة فقط (يبقى المجموع على الشاشة) */
     .att-month-table tfoot td.att-total-days { display: none !important; }
     .att-month-table tbody td:first-child { position: static !important; white-space: normal !important; font-size: 9px; }
     /* تكبير اسم الموظف في الطباعة فقط (الشاشة تبقى 11px) — طلب المستخدم v2.33 */
-    .att-month-table tbody td:first-child > div:first-child { font-size: 13px !important; font-weight: 700; }
-    .att-badge { width: 16px; height: 16px; font-size: 8px; border-radius: 4px; border-width: 1px; }
+    .att-month-table tbody td:first-child > div:first-child { font-size: 13px !important; font-weight: 700; line-height: 1.15; }
+    .att-month-table tbody td:first-child > div:last-child { line-height: 1.1; }
+    .att-badge { width: 14px; height: 14px; font-size: 7.5px; border-radius: 4px; border-width: 1px; }
     .att-summary-cell { font-size: 9px; }
     .att-month-table tr { page-break-inside: avoid; }
     .att-month-table, .att-month-table * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     /* كتلة الختام: تُطبع كاملة أسفل الشيت في الصفحة نفسها */
-    .att-close { page-break-inside: avoid; break-inside: avoid; margin-top: 4px; }
-    .attc-total { padding: 5px 14px; }
-    .attc-meta { margin-top: 4px; }
-    .attc-legend { margin-top: 4px; padding: 5px 12px; }
-    .attc-sigs { page-break-inside: avoid; break-inside: avoid; margin-top: 14px; }
-    .attc-sig { padding-top: 24px; }
+    .att-close { page-break-inside: avoid; break-inside: avoid; margin-top: 2px; }
+    .attc-total { padding: 3px 8px; }
+    .attc-total-title { font-size: 12px; }
+    .attc-total-nums { font-size: 13px; gap: 10px; }
+    .attc-meta { margin-top: 3px; font-size: 9.5px; }
+    .attc-legend { margin-top: 3px; padding: 3px 8px; gap: 8px; }
+    .attc-legend .attc-legend-title { font-size: 11px; }
+    .att-legend-item { font-size: 10px; gap: 5px; }
+    .att-legend-dot { width: 12px; height: 12px; font-size: 7.5px; }
+    .attc-sigs { page-break-inside: avoid; break-inside: avoid; margin-top: 6px; padding: 0 14px; }
+    .attc-sig { padding-top: 18px; }
+    .attc-sig-label { font-size: 10.5px; padding-top: 4px; }
+    .attc-stamp { font-size: 13px; padding: 2px 10px; }
     .attc-total, .attc-legend, .attc-stamp, .attc-sig-label, .attc-total-nums, .att-legend-dot {
       -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
@@ -538,12 +549,12 @@
     <div class="attc-sigs">
       <div class="attc-sig">
         {% if approval and approval.hr_approved %}<div class="attc-stamp">معتمد</div>{% endif %}
-        <div style="{% if approval and approval.hr_approved %}margin-top:34px;{% endif %}">{{ marks_inline(label='مدير قسم الشؤون الادارية') }}</div>
+        <div style="{% if approval and approval.hr_approved %}margin-top:16px;{% endif %}">{{ marks_inline(label='مدير قسم الشؤون الادارية') }}</div>
         <div class="attc-sig-label">مدير قسم الشؤون الادارية</div>
       </div>
       <div class="attc-sig">
         {% if approval and approval.executive_approved %}<div class="attc-stamp">معتمد</div>{% endif %}
-        <div style="{% if approval and approval.executive_approved %}margin-top:34px;{% endif %}">{{ marks_inline(label='المدير التنفيذي') }}</div>
+        <div style="{% if approval and approval.executive_approved %}margin-top:16px;{% endif %}">{{ marks_inline(label='المدير التنفيذي') }}</div>
         <div class="attc-sig-label">المدير التنفيذي</div>
       </div>
     </div>

@@ -43,14 +43,14 @@
 </div>
 {% endmacro %}
 
-{% macro marks_inline(label='', owner=false, name=none, date=none, show_stamp=true, sig_h=46, stamp_sz=46) %}
+{% macro marks_inline(label='', owner=false, name=none, date=none, show_stamp=true, sig_h=46, stamp_sz=64) %}
 {#
-  صندوق توقيع مضمّن بأنماط inline (v2.53): ينزل صورة التوقيع والختم والاسم والصفة
-  داخل أي مربع اعتماد أسفل مستند مطبوع أو صفحة طباعة — ويعمل في قوالب الطباعة
-  المستقلة التي لا تقرأ style.css وفي الصفحات العادية معاً.
+  صندوق توقيع مضمّن بأنماط inline (v2.53 — الختم كُبّر v2.55): ينزل صورة التوقيع
+  والختم والاسم والصفة داخل أي مربع اعتماد أسفل مستند مطبوع أو صفحة طباعة —
+  ويعمل في قوالب الطباعة المستقلة التي لا تقرأ style.css وفي الصفحات العادية.
   قاعدة حلّ الصاحب: owner صريح إن أُمرِر، وإلا إن كان هناك `name` (اسم مُسجَّل لمعتمِد)
-  يُبحث عنه صارماً باسمه الكامل أولاً، ثم يعود إلى صاحب `label` (الدور/القسم) ثم
-  المستخدم الحالي — فينزل التوقيع في كل مطبوعة يطبعها صاحب الصفة.
+  يُبحث عنه صارماً باسمه الكامل أولاً، ثم يعود إلى صاحب `label` (الدور/القسم) —
+  والبحث يقرأ من بيانات المستخدم (الوصف والاسم) — ثم المستخدم الحالي.
   - label: عنوان المربع — يُمرَّر إلى marks_user_for لحلّ صاحب الصفة.
   - owner: كائن مستخدم صريح يتجاوز label؛ و`none` صريحاً = بلا صاحب (مربّعات متقطعة).
   - name: الاسم السجل للمعتمد (يُعرض إن وُجد ويُبحث عنه أولاً) — يُمرَّر دائماً كسلسلة.
@@ -79,9 +79,9 @@
     {% endif %}
     {% if show_stamp %}
       {% if stamp_url %}
-      <img src="{{ stamp_url }}" alt="ختم" style="width:{{ stamp_sz }}px;height:{{ stamp_sz }}px;object-fit:contain;background:#fff;border-radius:50%;padding:3px;">
+      <img src="{{ stamp_url }}" alt="ختم" style="width:{{ stamp_sz }}px;height:{{ stamp_sz }}px;object-fit:contain;background:#fff;border-radius:50%;padding:2px;">
       {% else %}
-      <span style="display:inline-flex;align-items:center;justify-content:center;width:{{ stamp_sz }}px;height:{{ stamp_sz }}px;border:1px dashed currentColor;border-radius:50%;opacity:.45;font-size:7.5px;line-height:1.25;text-align:center;padding:4px;">مكان الختم</span>
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:{{ stamp_sz }}px;height:{{ stamp_sz }}px;border:1px dashed currentColor;border-radius:50%;opacity:.45;font-size:8.5px;line-height:1.25;text-align:center;padding:4px;">مكان الختم</span>
       {% endif %}
     {% endif %}
   </span>

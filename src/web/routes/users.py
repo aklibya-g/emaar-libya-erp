@@ -65,11 +65,14 @@ _MARKS_EXTERNAL_LABELS = {"جهة العقد"}
 
 
 def marks_user_for(label, fallback=True):
-    """المستخدم صاحب مربع الاعتماد المذكور في `label` (v2.53).
+    """المستخدم صاحب مربع الاعتماد المذكور في `label` (v2.53 — مُحسّن v2.55).
 
     القاعدة: تطابق `job_title` أو الاسم الكامل أو اسم الدور أولاً (يُفضَّل من لديه
-    توقيع مرفوع)، ثم المستخدم الحالي — هو من يطبع/يصدر المستند — وإن كان المربع
-    لجهة خارجية فلا يُرجِع أحداً. يُستخدم من القوالب: `marks_user_for('المدير التنفيذي')`
+    توقيع مرفوع)، ثم **مطابقة تحتوية** (v2.55): العنوان يقرأ صاحبه من بيانات
+    المستخدم نفسه — وصف «قسم الشؤون الادارية» يكفي لتطابق مربع «مدير قسم
+    الشؤون الادارية» فتُقرأ الاسم والصفة من سجل صاحب الوصف، ثم المستخدم الحالي
+    — هو من يطبع/يصدر المستند — وإن كان المربع لجهة خارجية فلا يُرجِع أحداً.
+    يُستخدم من القوالب: `marks_user_for('المدير التنفيذي')`
     أو `marks_user_for('خالد علي', false)` للبحث الصارم بلا بديل.
     """
     norm = " ".join(str(label or "").split())
@@ -99,6 +102,33 @@ def marks_user_for(label, fallback=True):
         )
     except Exception:
         rows = []
+    if not rows:
+        # مطابقة تحتوية (v2.55): أطول وصف/دور يطابق العنوان يفوز، ثم من لديه توقيع
+        try:
+            from src.core.models.base_models import Role
+
+            session = get_web_session()
+            pool = (
+                session.query(User)
+                .outerjoin(Role, User.role_id == Role.id)
+                .filter(User.is_deleted == False, User.is_active == True)
+                .all()
+            )
+            scored = []
+            for u in pool:
+                for f in (u.job_title, u.role.name_ar if u.role else None):
+                    if not f:
+                        continue
+                    f = " ".join(str(f).split())
+                    if len(f) < 4:
+                        continue
+                    if any(len(c) >= 4 and (f in c or c in f) for c in cands):
+                        scored.append((-len(f), not bool(u.signature_path), u))
+            if scored:
+                scored.sort(key=lambda t: (t[0], t[1]))
+                rows = [scored[0][2]]
+        except Exception:
+            rows = []
     if rows:
         rows.sort(key=lambda u: (not bool(u.signature_path), not bool(u.stamp_path)))
         return rows[0]
