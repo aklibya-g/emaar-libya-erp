@@ -203,6 +203,11 @@ def create_app() -> Flask:
     csrf.exempt(app.view_functions["systemlog.api_ping"])
     csrf.exempt(app.view_functions["systemlog.api_online"])
 
+    # v2.63: سجل تقارير الطباعة (الصفحات عبر beforeprint من المتصفح،
+    # وملفات PDF عبر خطاف after_request أسفله)
+    from src.web.routes.print_logs import printlogs_bp
+    app.register_blueprint(printlogs_bp)
+
     app.register_blueprint(design_lab_bp)
 
     # v2.53: حلّ «صاحب الصفة» — تُستدعى من قوالب صناديق الاعتماد أسفل المستندات
@@ -286,6 +291,24 @@ def create_app() -> Flask:
     @app.teardown_appcontext
     def close_session(exc=None):
         close_web_session()
+
+    @app.after_request
+    def log_pdf_prints(response):
+        """v2.63: أي تنزيل PDF (تقرير/كشف/مراسلة) يُسجَّل كعملية طباعة فعلية."""
+        try:
+            from flask import has_request_context
+            from flask import request as _req
+            from flask_login import current_user as _cu
+            if (has_request_context() and _req.method == "GET"
+                    and response.status_code == 200 and _cu.is_authenticated):
+                ct = (response.content_type or "").lower()
+                cd = (response.headers.get("Content-Disposition") or "").lower()
+                if "application/pdf" in ct or ".pdf" in cd:
+                    from src.web.routes.print_logs import record_pdf
+                    record_pdf(_req, response, _cu)
+        except Exception:
+            pass
+        return response
 
     @app.context_processor
     def inject_globals():

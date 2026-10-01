@@ -1,0 +1,143 @@
+{% extends "layouts/base.html" %}
+{% block title %}سجل تقارير الطباعة | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block extra_css %}
+<style>
+  .pl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 14px; margin-bottom: 20px; }
+  .pl-stat { background: var(--bg-card,#fff); border: 1px solid var(--border-color,#e2e8f0); border-radius: 14px; padding: 16px 18px; display:flex; align-items:center; gap:12px; }
+  .pl-stat .ico { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; color:#fff; flex-shrink:0; }
+  .pl-stat .num { font-size:22px; font-weight:800; color:var(--text-primary,#1e293b); line-height:1; }
+  .pl-stat .lbl { font-size:12px; color:var(--text-secondary,#64748b); margin-top:4px; }
+  .pl-card { background: var(--bg-card,#fff); border: 1px solid var(--border-color,#e2e8f0); border-radius: 16px; overflow:hidden; }
+  .pl-card .hd { padding:14px 18px; border-bottom:1px solid var(--border-color,#f1f5f9); font-weight:700; font-size:14px; display:flex; align-items:center; gap:8px; }
+  .pl-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .pl-table th { background:var(--bg-hover,#f8fafc); color:var(--text-secondary,#64748b); font-size:11.5px; font-weight:700; padding:10px 14px; text-align:right; white-space:nowrap; }
+  .pl-table td { padding:10px 14px; border-top:1px solid var(--border-color,#f1f5f9); color:var(--text-primary,#1e293b); vertical-align:middle; }
+  .pl-table tr:hover td { background:var(--bg-hover,#f8fafc); }
+  .pl-filters { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center; }
+  .pl-filters select, .pl-filters input[type=text] { font-size:13px; border-radius:9px; border:1px solid var(--border-color,#e2e8f0); background:var(--bg-card,#fff); color:var(--text-primary,#1e293b); padding:7px 12px; }
+  .badge-kind { font-size:11px; padding:3px 10px; border-radius:20px; font-weight:700; white-space:nowrap; }
+  .kind-pdf { background:#fee2e2; color:#b91c1c; }
+  .kind-page { background:#dbeafe; color:#1d4ed8; }
+  .muted-sm { font-size:11.5px; color:var(--text-secondary,#94a3b8); }
+  .pl-url { display:block; font-size:11px; color:var(--text-secondary,#94a3b8); direction:ltr; text-align:left; max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .btn-xs { font-size:12px; padding:4px 10px; border-radius:8px; }
+  @media (max-width:768px){ .pl-table { font-size:12px; } .pl-table th, .pl-table td { padding:8px 8px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('dashboard.dashboard_view') }}" class="back-btn-header">
+        <i class="bi bi-arrow-right"></i> لوحة التحكم
+      </a>
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard_view') }}">لوحة التحكم</a></li>
+            <li class="breadcrumb-item active">سجل تقارير الطباعة</li>
+          </ol>
+        </nav>
+        <h1><i class="bi bi-printer me-2"></i>سجل تقارير الطباعة</h1>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- إحصاءات -->
+<div class="pl-stats">
+  <div class="pl-stat">
+    <div class="ico" style="background:linear-gradient(135deg,#10b981,#059669);"><i class="bi bi-printer-fill"></i></div>
+    <div><div class="num">{{ today_count }}</div><div class="lbl">طبعات اليوم</div></div>
+  </div>
+  <div class="pl-stat">
+    <div class="ico" style="background:linear-gradient(135deg,#0ea5e9,#2563eb);"><i class="bi bi-calendar-week-fill"></i></div>
+    <div><div class="num">{{ week_count }}</div><div class="lbl">آخر 7 أيام</div></div>
+  </div>
+  <div class="pl-stat">
+    <div class="ico" style="background:linear-gradient(135deg,#f59e0b,#d97706);"><i class="bi bi-archive-fill"></i></div>
+    <div><div class="num">{{ total_count }}</div><div class="lbl">الإجمالي (يُحتفظ به دائماً)</div></div>
+  </div>
+</div>
+
+<!-- فلاتر -->
+<form class="pl-filters" method="get">
+  <input type="text" name="q" value="{{ search }}" placeholder="بحث في العنوان…">
+  <select name="user" onchange="this.form.submit()">
+    <option value="">كل المستخدمين</option>
+    {% for u in users %}
+    <option value="{{ u.id }}" {% if user_filter == u.id %}selected{% endif %}>{{ u.full_name_ar }}</option>
+    {% endfor %}
+  </select>
+  <select name="kind" onchange="this.form.submit()">
+    <option value="">الكل (صفحة / PDF)</option>
+    <option value="page" {% if kind_filter == 'page' %}selected{% endif %}>صفحات</option>
+    <option value="pdf" {% if kind_filter == 'pdf' %}selected{% endif %}>ملفات PDF</option>
+  </select>
+  <select name="days" onchange="this.form.submit()">
+    {% for d in ['1','7','30','90','365'] %}
+    <option value="{{ d }}" {% if days == d %}selected{% endif %}>آخر {{ d }} يوم</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-outline-secondary btn-sm" type="submit" title="تطبيق"><i class="bi bi-search"></i></button>
+</form>
+
+<!-- الجدول -->
+<div class="pl-card">
+  <div class="hd"><i class="bi bi-journal-text"></i> عمليات الطباعة <span class="muted-sm">({{ entries|length }} صف — حتى 300)</span></div>
+  {% if entries %}
+  <div style="overflow-x:auto;">
+    <table class="pl-table">
+      <thead>
+        <tr>
+          <th>العنوان</th><th>النوع</th><th>القسم</th><th>طُبع بواسطة</th><th>التاريخ والوقت</th><th class="text-center">إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ e.title_ar }}</div>
+            <span class="pl-url" title="{{ e.url }}">{{ e.url }}</span>
+          </td>
+          <td>
+            {% if e.kind == 'pdf' %}
+            <span class="badge-kind kind-pdf">PDF</span>
+            {% else %}
+            <span class="badge-kind kind-page">صفحة</span>
+            {% endif %}
+          </td>
+          <td>{{ module_ar.get(e.module, e.module or '-') }}</td>
+          <td>{{ names.get(e.user_id, e.username or '-') }}</td>
+          <td class="muted-sm">{{ e.printed_at.strftime('%Y-%m-%d %H:%M:%S') if e.printed_at else '-' }}</td>
+          <td class="text-center" style="white-space:nowrap;">
+            {% if can_open %}
+            <a class="btn btn-outline-primary btn-xs" href="{{ e.url }}" target="_blank" rel="noopener"
+               title="{% if e.kind == 'pdf' %}إعادة تنزيل الملف{% else %}فتح الصفحة دون طباعة{% endif %}">
+              <i class="bi bi-eye"></i> عرض
+            </a>
+            {% if e.kind == 'page' %}
+            <a class="btn btn-primary btn-xs" href="{{ e.url }}{% if '?' in e.url %}&{% else %}?{% endif %}autoprint=1" target="_blank" rel="noopener"
+               title="إعادة فتح الصفحة وطباعتها تلقائياً">
+              <i class="bi bi-printer"></i> إعادة طباعة
+            </a>
+            {% else %}
+            <a class="btn btn-primary btn-xs" href="{{ e.url }}" target="_blank" rel="noopener" title="إعادة تنزيل ملف PDF">
+              <i class="bi bi-printer"></i> إعادة طباعة
+            </a>
+            {% endif %}
+            {% else %}
+            <span class="muted-sm" title="لا تملك صلاحية فتح وإعادة طباعة التقارير"><i class="bi bi-lock"></i> معطّل</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center text-muted py-5"><i class="bi bi-moon fs-3 d-block mb-2"></i>لا توجد عمليات طباعة في هذه الفترة</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -38,6 +38,8 @@
     City,
     VehicleType,
     LicenseType,
+    PrintLog,
+    UserSidebarPermission,
 )
 
 __all__ = [
@@ -80,4 +82,6 @@ __all__ = [
     "City",
     "VehicleType",
     "LicenseType",
+    "PrintLog",
+    "UserSidebarPermission",
 ]

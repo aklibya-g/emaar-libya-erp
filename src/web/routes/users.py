@@ -493,6 +493,17 @@ def users_add():
                 )
                 session.add(perm)
 
+            # v2.63: صلاحيات سجل تقارير الطباعة (رؤية القائمة + فتح/إعادة الطباعة)
+            for _key, _field in (("printlogs", "printlog_view"), ("printlogs_open", "printlog_open")):
+                session.add(UserSidebarPermission(
+                    user_id=user.id,
+                    module_name=_key,
+                    can_view=request.form.get(_field) == "on",
+                    can_add=False,
+                    can_edit=False,
+                    can_delete=False,
+                ))
+
             for dept in departments:
                 if request.form.get(f"corr_{dept.id}_send") or request.form.get(f"corr_{dept.id}_receive"):
                     corr = UserCorrespondencePermission(
@@ -577,6 +588,26 @@ def users_edit(id):
                     can_delete=request.form.get(f"sidebar_{mod['key']}_delete") == "on",
                 )
                 session.add(perm)
+
+        # v2.63: صلاحيات سجل تقارير الطباعة (upsert)
+        for _key, _field in (("printlogs", "printlog_view"), ("printlogs_open", "printlog_open")):
+            _val = request.form.get(_field) == "on"
+            _existing = session.query(UserSidebarPermission).filter(
+                UserSidebarPermission.user_id == id,
+                UserSidebarPermission.module_name == _key
+            ).first()
+            if _existing:
+                _existing.can_view = _val
+                _existing.can_add = _existing.can_edit = _existing.can_delete = False
+            else:
+                session.add(UserSidebarPermission(
+                    user_id=id,
+                    module_name=_key,
+                    can_view=_val,
+                    can_add=False,
+                    can_edit=False,
+                    can_delete=False,
+                ))
 
         for dept in departments:
             existing_corr = session.query(UserCorrespondencePermission).filter(

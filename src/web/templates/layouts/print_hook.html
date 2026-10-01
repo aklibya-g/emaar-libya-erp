@@ -1,0 +1,42 @@
+{# v2.63: خطاف الطباعة العام — يسجّل كل طباعة فعلية + يدعم إعادة الطباعة التلقائية (autoprint=1) #}
+{% if current_user.is_authenticated %}
+<script>
+(function () {
+  var CSRF = "{{ csrf_token() }}";
+  var REC_URL = "{{ url_for('printlogs.record') }}";
+
+  function stripSuffix(t) {
+    var i = t.indexOf(" | شركة");
+    return (i >= 0 ? t.slice(0, i) : t).trim();
+  }
+
+  function rec(kind) {
+    try {
+      fetch(REC_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF },
+        body: JSON.stringify({
+          title: stripSuffix(document.title || ""),
+          url: location.pathname + location.search,
+          kind: kind || "page"
+        }),
+        keepalive: true
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  // يُطلق عند فتح نافذة الطباعة (زر الطباعة أو Ctrl+P) — لا يُسجَّل فتح الصفحة وحده
+  window.addEventListener("beforeprint", function () { rec("page"); });
+
+  // إعادة الطباعة: ?autoprint=1 يطبع تلقائياً بعد تحميل الصفحة
+  try {
+    var p = new URLSearchParams(location.search);
+    if (p.get("autoprint") === "1") {
+      var go = function () { setTimeout(function () { window.print(); }, 350); };
+      if (document.readyState === "complete") go();
+      else window.addEventListener("load", go);
+    }
+  } catch (e) {}
+})();
+</script>
+{% endif %}

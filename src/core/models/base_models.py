@@ -1143,3 +1143,26 @@ class ApprovalStep(Base, TimestampMixin):
     description: Mapped[Optional[str]] = mapped_column(Text, default=None)
 
     required_approver: Mapped[Optional["User"]] = relationship()
+
+
+class PrintLog(Base):
+    """سجل تقارير الطباعة (v2.63)
+    يُسجَّل كل طباعة فعلية للصفحات (beforeprint) وكل تنزيل PDF،
+    مع الحساب الذي طبعها والوقت، لإعادة الفتح وإعادة الطباعة لاحقاً.
+    """
+    __tablename__ = "print_logs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    title_ar: Mapped[str] = mapped_column(String(300), nullable=False)
+    url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), default="page")  # page | pdf
+    module: Mapped[Optional[str]] = mapped_column(String(50), default=None, index=True)
+    user_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id"), default=None, index=True
+    )
+    username: Mapped[Optional[str]] = mapped_column(String(50), default=None)
+    printed_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False, index=True
+    )
+
+    user: Mapped[Optional["User"]] = relationship()

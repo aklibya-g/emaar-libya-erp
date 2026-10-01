@@ -199,6 +199,40 @@
     </div>
   </div>
 
+  <!-- v2.63: صلاحيات سجل تقارير الطباعة -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <span><i class="bi bi-printer me-2"></i>صلاحيات سجل تقارير الطباعة</span>
+    </div>
+    <div class="card-body">
+      {% set sp_pl = sidebar_perms.get('printlogs') if sidebar_perms else None %}
+      {% set sp_pl_open = sidebar_perms.get('printlogs_open') if sidebar_perms else None %}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="border rounded p-3 h-100">
+            <label class="form-check-label fw-bold">
+              <input type="checkbox" name="printlog_view" class="form-check-input me-2"
+                {% if not user or not sp_pl or sp_pl.can_view %}checked{% endif %}>
+              رؤية سجل تقارير الطباعة
+            </label>
+            <div class="form-text mt-1">إظهار القائمة الجانبية «سجل تقارير الطباعة» وفتح صفحة السجل</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="border rounded p-3 h-100">
+            <label class="form-check-label fw-bold">
+              <input type="checkbox" name="printlog_open" class="form-check-input me-2"
+                {% if not user or not sp_pl_open or sp_pl_open.can_view %}checked{% endif %}>
+              فتح وإعادة طباعة التقارير
+            </label>
+            <div class="form-text mt-1">تفعيل زرّي «عرض» و«إعادة طباعة» أمام كل صف في السجل</div>
+          </div>
+        </div>
+      </div>
+      <div class="form-text mt-3"><i class="bi bi-info-circle me-1"></i>الافتراضي: الجميع يرى السجل ويستطيع إعادة طباعة تقاريره ما لم تُلغَ الصلاحية من هنا.</div>
+    </div>
+  </div>
+
   <!-- Correspondence Permissions -->
   <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
