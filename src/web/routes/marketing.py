@@ -10,6 +10,9 @@ from src.core.models.marketing_models import (
 )
 from src.core.models.base_models import Driver, UserSidebarPermission
 from src.core.models.vehicle_models import Vehicle
+# v2.71: توليد أرقام المطالبات يُعاد استخدامه من finance (ترتيب رقمي حقيقي —
+# كان order_by(id.desc()) هنا يلتقط UUID عشوائياً فيولّد رقماً مكرّراً → 500)
+from src.web.routes.finance import _next_number
 
 
 marketing_bp = Blueprint("marketing", __name__, url_prefix="/marketing")
@@ -1091,16 +1094,6 @@ def work_order_approve(order_id):
                     FinancialClaim.work_order_id == order.id
                 ).first()
                 if not existing_claim:
-                    def _next_claim_number(s):
-                        last = s.query(FinancialClaim).order_by(FinancialClaim.id.desc()).first()
-                        if last and last.claim_number:
-                            try:
-                                num = int(last.claim_number.split("-")[-1]) + 1
-                            except:
-                                num = 1
-                        else:
-                            num = 1
-                        return f"FC-{date.today().year}-{num:04d}"
                     route_parts = []
                     if order.trip_from:
                         route_parts.append(order.trip_from)
@@ -1109,7 +1102,7 @@ def work_order_approve(order_id):
                     route_desc = " ← ".join(route_parts) if route_parts else order.destination or "-"
                     final_val = order.final_value or order.total_value or 0
                     claim = FinancialClaim(
-                        claim_number=_next_claim_number(session),
+                        claim_number=_next_number(session, "FC", FinancialClaim, "claim_number"),
                         work_order_id=order.id,
                         client_id=order.client_id,
                         contract_id=order.contract_id,
