@@ -11,8 +11,9 @@ from src.core.models.marketing_models import (
 from src.core.models.base_models import Driver, UserSidebarPermission
 from src.core.models.vehicle_models import Vehicle
 # v2.71: توليد أرقام المطالبات يُعاد استخدامه من finance (ترتيب رقمي حقيقي —
-# كان order_by(id.desc()) هنا يلتقط UUID عشوائياً فيولّد رقماً مكرّراً → 500)
-from src.web.routes.finance import _next_number
+# كان order_by(id.desc()) هنا يلتقط UUID عشوائياً فيولّد رقماً مكرراً → 500)
+# v2.74: بوابة السداد في اعتماد القسم المالي + مزامنة المطالبة مع كل عرض
+from src.web.routes.finance import _next_number, _sync_claim_amounts, _reconcile_claim_notifications
 
 
 marketing_bp = Blueprint("marketing", __name__, url_prefix="/marketing")
@@ -715,12 +716,21 @@ def work_order_detail(order_id):
         all_orders = session.query(WorkOrder).filter(
             WorkOrder.is_deleted == False
         ).all()
+        # v2.74: مطالبة الأمر لعرض حالة السداد في صندوق الاعتماد المالي
+        # (المزامنة تضمن أن المتبقي/الحالة محدثين، وتُطوي إشعارات التحصيل القديمة)
+        from src.core.models.marketing_models import FinancialClaim
+        claim = session.query(FinancialClaim).filter(
+            FinancialClaim.work_order_id == order.id
+        ).first()
+        if claim and _sync_claim_amounts(session, claim):
+            session.commit()
         return render_template(
             "marketing/work_order_detail.html",
             page_title=f"أمر تشغيل رقم {order.order_number}",
             order=order,
             all_orders=all_orders,
             now_datetime=datetime.utcnow(),
+            claim=claim,
         )
 
 
@@ -1077,6 +1087,27 @@ def work_order_approve(order_id):
             if prev_field and not getattr(order, prev_field, False):
                 flash(f"يجب اعتماد {prev_step.name} أولاً", "danger")
                 return redirect(url_for("marketing.work_order_detail", order_id=order_id))
+        # v2.74: القسم المالي لا يُسمح له باعتماد أمر لم تُحصَّل قيمته بعد
+        # (الزر يظهر لكن الضغط عليه يعود بتنبيه «لم يتم سداد هذا الأمر بعد»)
+        fin_claim = None
+        if department == "finance":
+            from src.core.models.marketing_models import FinancialClaim
+            fin_claim = session.query(FinancialClaim).filter(
+                FinancialClaim.work_order_id == order.id
+            ).first()
+            if fin_claim:
+                _sync_claim_amounts(session, fin_claim)
+                if not fin_claim.is_fully_paid:
+                    session.commit()  # حفظ تحديثات المزامنة قبل إعادة التوجيه
+                    remaining = float(fin_claim.remaining_amount or 0)
+                    flash(
+                        f"لم يتم سداد قيمة هذا الأمر بعد — المتبقي {remaining:,.0f} د.ل من "
+                        f"المطالبة {fin_claim.claim_number}. يجب تحصيلها بالكامل قبل اعتماد القسم المالي.",
+                        "warning",
+                    )
+                    return redirect(
+                        url_for("marketing.work_order_detail", order_id=order_id) + "#finance-approval"
+                    )
         target_field = field_map.get(current_step.name)
         if target_field:
             setattr(order, target_field, True)
@@ -1184,6 +1215,10 @@ def work_order_approve(order_id):
                                 status="pending",
                             )
                             session.add(ent)
+        # v2.74: بعد اعتماد المالية تُطوى إشعارات «في انتظار اعتمادك» فوراً
+        # (لا حاجة لانتظار فتح صفحات المالية لتطويتها)
+        if fin_claim:
+            _reconcile_claim_notifications(session, fin_claim)
         session.commit()
         flash(f"تم اعتماد {current_step.name} بنجاح", "success")
         return redirect(url_for("marketing.work_order_detail", order_id=order_id))
