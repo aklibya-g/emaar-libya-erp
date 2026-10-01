@@ -73,11 +73,57 @@ def _sync_claim_amounts(session, claim):
     total = float(session.query(func.sum(PaymentReceipt.amount_received)).filter(
         PaymentReceipt.financial_claim_id == claim.id,
     ).scalar() or 0)
-    was_fully = bool(claim.is_fully_paid)
     changed = _apply_claim_amounts(claim, confirmed, total)
-    # v2.70: لحظة اكتمال التحصيل ← إشعار لمن يملك صلاحية الاعتماد
-    if changed and claim.is_fully_paid and not was_fully:
-        _notify_claim_collected(session, claim)
+    # v2.72: مزامنة دائمة لحالة الإشعارات مع التحصيل/الاعتماد
+    # تُرجع True عند أي تعديل — حتى يُلزَم المسار حتى لو لم تتغير القيم
+    if _reconcile_claim_notifications(session, claim):
+        changed = True
+    return changed
+
+
+def _reconcile_claim_notifications(session, claim):
+    """v2.72: مواءمة إشعارات المطالبة مع حالتها الحالية — تُستدعى مع كل مزامنة.
+
+    القواعد (لا تتكرر ولا تُنتج إشعارات قديمة خاطئة):
+    - المطالبة محصّلة بالكامل:
+        • كل إشعارات «مطالبة جديدة بانتظار التحصيل» تصبح مقروءة (شريط
+          التنبيهات لا يبقى يعرض حالة قديمة).
+        • أمر التشغيل «غير معتمد مالياً» ← يوجد إشعار «تم التحصيل… في انتظار
+          اعتمادك» (ينشئ عند الحاجة — يشمل المطالبات التي تحصّلت قبل v2.70).
+        • أمر التشغيل «معتمد مالياً» ← إشعارات «في انتظار الاعتماد» تصبح
+          مقروءة (انتهى دورها) ولا يُنشأ إشعار انتظار جديد.
+    - المطالبة لم تعد محصّلة (عكس تأكيد/حذف إيصال) ← تُحذف إشعارات
+      «تم التحصيل» لأنها لم تعد صحيحة.
+
+    تُرجع True إذا نفّذت أي تعديل (لتُدمج في نتيجة المزامنة حتى تُلزَم
+    المسارات بالـcommit — كانت التعديلات تُلغى عند تخطّي الـcommit الشرطي).
+    """
+    from src.core.models.base_models import Notification
+
+    pending_q = session.query(Notification).filter(
+        Notification.reference_id == claim.id,
+        Notification.notification_type == "finance_claim_pending",
+    )
+    collected_q = session.query(Notification).filter(
+        Notification.reference_id == claim.id,
+        Notification.notification_type == "finance_claim_fully_collected",
+    )
+
+    if not claim.is_fully_paid:
+        return bool(collected_q.delete(synchronize_session=False))
+
+    now = datetime.utcnow()
+    changed = bool(pending_q.filter(Notification.is_read == False).update(
+        {"is_read": True, "read_at": now}, synchronize_session=False))
+
+    wo = None
+    if claim.work_order_id:
+        wo = session.query(WorkOrder).filter(WorkOrder.id == claim.work_order_id).first()
+    if wo and wo.finance_approved:
+        changed = bool(collected_q.filter(Notification.is_read == False).update(
+            {"is_read": True, "read_at": now}, synchronize_session=False)) or changed
+    else:
+        changed = bool(_notify_claim_collected(session, claim)) or changed
     return changed
 
 
@@ -96,7 +142,7 @@ def _notify_claim_collected(session, claim):
         Notification.reference_id == claim.id,
     ).first()
     if already:
-        return
+        return False
 
     final = float(claim.final_value or 0)
     client_txt = ""
@@ -122,6 +168,7 @@ def _notify_claim_collected(session, claim):
                     return True
         return False
 
+    created = False
     for u in session.query(User).filter(
         User.is_active == True, User.is_deleted == False
     ).all():
@@ -134,6 +181,8 @@ def _notify_claim_collected(session, claim):
                 reference_id=claim.id,
                 reference_type="financial_claim",
             ))
+            created = True
+    return created
 
 
 def _sync_all_claims(session):
@@ -152,6 +201,10 @@ def _sync_all_claims(session):
     for claim in session.query(FinancialClaim).all():
         if _apply_claim_amounts(claim, float(confirmed_by.get(claim.id) or 0),
                                 float(totals.get(claim.id) or 0)):
+            changed = True
+        # v2.72: تمرير كل مطالبة — يضمن تحديث شريط التنبيهات دائماً + لحاق
+        # المطالبات المحصّلة قبل v2.70
+        if _reconcile_claim_notifications(session, claim):
             changed = True
     return changed
 
@@ -514,6 +567,9 @@ def approve_claim(claim_id):
             if wo.marketing_approved and wo.movement_approved:
                 wo.status = "finance_approved"
 
+        session.flush()
+        # v2.72: فور الاعتماد ← إشعار «في انتظار الاعتماد» يصبح مقروءاً
+        _reconcile_claim_notifications(session, claim)
         session.commit()
         flash("تم اعتماد المطالبة المالية", "success")
         return redirect(url_for("finance.claim_detail", claim_id=claim_id))
