@@ -3224,6 +3224,10 @@ def notification_read(id):
                 return redirect(url_for("marketing.work_order_detail",
                                         order_id=_cl.work_order_id) + "#finance-approval")
             return redirect(url_for("finance.claim_detail", claim_id=notif.reference_id))
+        if notif.notification_type == "work_order_awaiting_movement" and notif.reference_id:
+            # v2.75: فتح مربع «قسم الحركة» في صفحة أمر التشغيل مباشرة
+            return redirect(url_for("marketing.work_order_detail",
+                                    order_id=notif.reference_id) + "#movement-approval")
         if notif.notification_type in ("driver_pending_executive", "driver_approved", "driver_rejected", "driver_comment") and notif.reference_id:
             return redirect(url_for("drivers.drivers_detail", id=notif.reference_id))
     return redirect(url_for("hr.notifications_list"))
@@ -3254,10 +3258,17 @@ def notifications_count():
     latest = unread_q.order_by(Notification.created_at.desc()).first()
     payload = {"count": count, "is_admin": bool(current_user.is_admin)}
     if latest:
+        # v2.75: رابط مباشر حسب نوع المرجع — نقرة البلاطة المنبثقة تفتح الهدف
+        latest_url = url_for("hr.notifications_list")
+        if latest.reference_type == "work_order" and latest.reference_id:
+            latest_url = url_for("marketing.work_order_detail",
+                                 order_id=latest.reference_id)
+        elif latest.reference_type == "financial_claim" and latest.reference_id:
+            latest_url = url_for("finance.claim_detail", claim_id=latest.reference_id)
         payload["latest"] = {
             "title": latest.title or "",
             "message": latest.message or "",
             "type": latest.notification_type or "",
-            "url": url_for("hr.notifications_list"),
+            "url": latest_url,
         }
     return jsonify(payload)

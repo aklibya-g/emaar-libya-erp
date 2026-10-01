@@ -319,14 +319,33 @@ def movement_alerts():
         for order in active_orders:
             client_name = order.client.name_ar if order.client else ""
             if order.return_date == today:
-                ending_today.append({"order_number": order.order_number, "client": client_name, "return_date": order.return_date.strftime('%Y-%m-%d')})
+                ending_today.append({"id": order.id, "order_number": order.order_number, "client": client_name, "return_date": order.return_date.strftime('%Y-%m-%d')})
             elif today < order.return_date <= three_days:
-                ending_soon.append({"order_number": order.order_number, "client": client_name, "return_date": order.return_date.strftime('%Y-%m-%d')})
+                ending_soon.append({"id": order.id, "order_number": order.order_number, "client": client_name, "return_date": order.return_date.strftime('%Y-%m-%d')})
 
             if order.departure_date == today:
-                starting_today.append({"order_number": order.order_number, "client": client_name, "departure_date": order.departure_date.strftime('%Y-%m-%d')})
+                starting_today.append({"id": order.id, "order_number": order.order_number, "client": client_name, "departure_date": order.departure_date.strftime('%Y-%m-%d')})
             elif today < order.departure_date <= three_days:
-                starting_soon.append({"order_number": order.order_number, "client": client_name, "departure_date": order.departure_date.strftime('%Y-%m-%d')})
+                starting_soon.append({"id": order.id, "order_number": order.order_number, "client": client_name, "departure_date": order.departure_date.strftime('%Y-%m-%d')})
+
+        # v2.75: الأوامر بانتظار اعتماد الحركة — بلاطة أولى في لوحة الحركة
+        # (+ خلفية للإشعارات: الأوامر التي اعتُمدت قبل هذه النسخة بلا تنبيه)
+        pending_qs = session.query(WorkOrder).filter(
+            WorkOrder.status == "marketing_approved",
+            WorkOrder.is_deleted == False,
+        ).order_by(WorkOrder.created_at.desc()).limit(15).all()
+        if pending_qs:
+            from src.web.routes.marketing import _notify_awaiting_movement
+            created = 0
+            for po in pending_qs:
+                created += _notify_awaiting_movement(session, po)
+            if created:
+                session.commit()
+        pending_movement = [
+            {"id": po.id, "order_number": po.order_number,
+             "client": po.client.name_ar if po.client else ""}
+            for po in pending_qs
+        ]
 
         stoppages_overdue = []
         stoppages_soon = []
@@ -340,6 +359,7 @@ def movement_alerts():
                     stoppages_soon.append({"id": sp.id, "plate": plate, "expected_return": sp.expected_return.strftime('%Y-%m-%d')})
 
         return jsonify({
+            "pending_movement": pending_movement,
             "ending_today": ending_today,
             "ending_soon": ending_soon,
             "starting_today": starting_today,

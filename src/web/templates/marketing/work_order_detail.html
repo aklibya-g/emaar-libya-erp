@@ -347,7 +347,7 @@
         <!-- 2. الحركة -->
         {% set mov_done = order.movement_approved %}
         {% set mov_open = mkt_done and not mov_done %}
-        <div class="mb-3 p-3 rounded" style="border: 2px solid {% if mov_done %}#198754{% elif mov_open %}#0d6efd{% else %}#e9ecef{% endif %}; background: {% if mov_done %}#d1e7dd{% elif mov_open %}#cfe2ff{% else %}#f5f5f5{% endif %}; opacity: {% if mov_done %}1{% elif mov_open %}1{% else %}0.7{% endif %}">
+        <div id="movement-approval" class="mb-3 p-3 rounded" style="scroll-margin-top:100px; border: 2px solid {% if mov_done %}#198754{% elif mov_open %}#0d6efd{% else %}#e9ecef{% endif %}; background: {% if mov_done %}#d1e7dd{% elif mov_open %}#cfe2ff{% else %}#f5f5f5{% endif %}; opacity: {% if mov_done %}1{% elif mov_open %}1{% else %}0.7{% endif %}">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <span class="fw-bold"><i class="bi bi-2-circle-fill me-2" style="color:{% if mov_done %}#198754{% elif mov_open %}#0d6efd{% else %}#adb5bd{% endif %}"></i>قسم الحركة</span>
             {% if mov_done %}

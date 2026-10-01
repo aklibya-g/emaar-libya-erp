@@ -96,8 +96,10 @@ def dashboard_view():
     ).count()
 
     work_order_alerts = []
+    # v2.75: تشمل الأوامر قيد الانتظار (لأن «مسودة» فقط كانت تُخفي الأوامر
+    # المعتمدة من التسويق وبانتظار الحركة/المالي/المدير التنفيذي)
     draft_orders = session.query(WorkOrder).filter(
-        WorkOrder.status == "draft",
+        WorkOrder.status.in_(["draft", "marketing_approved", "movement_approved", "finance_approved"]),
         WorkOrder.is_deleted == False
     ).order_by(WorkOrder.created_at.desc()).limit(20).all()
     for order in draft_orders:

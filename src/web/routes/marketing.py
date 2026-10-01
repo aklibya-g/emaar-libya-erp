@@ -1045,6 +1045,41 @@ def work_order_delete_all():
         return redirect(url_for("marketing.work_orders_list"))
 
 
+def _notify_awaiting_movement(session, order):
+    """v2.75: إشعار إدارة الحركة (من لديهم صلاحية عرض الحركة + الأدمن) بأن أمر
+    التشغيل بانتظار اعتمادهم — زيادة عدّاد الإشعارات تستدعي عزّ الجرس والصوت
+    على حساباتهم عبر مراقِب base (كل 5 ثوانٍ). لا تكرار لكل (مستخدم، أمر)."""
+    from src.core.models.base_models import Notification, User, UserSidebarPermission
+    from src.web.app import user_is_admin
+    viewer_ids = {sp.user_id for sp in session.query(UserSidebarPermission).filter(
+        UserSidebarPermission.module_name == "movement",
+        UserSidebarPermission.can_view == True).all()}
+    created = 0
+    for u in session.query(User).filter(
+            User.is_active == True, User.is_deleted == False).all():
+        if not (u.id in viewer_ids or user_is_admin(u)):
+            continue
+        exists = session.query(Notification).filter(
+            Notification.user_id == u.id,
+            Notification.notification_type == "work_order_awaiting_movement",
+            Notification.reference_id == order.id,
+        ).first()
+        if exists:
+            continue
+        session.add(Notification(
+            user_id=u.id,
+            title="أمر تشغيل بانتظار اعتماد الحركة",
+            message=(f"أمر تشغيل رقم {order.order_number} للعميل "
+                     f"{order.client.name_ar if order.client else '-'} "
+                     f"بانتظار اعتماد قسم الحركة"),
+            notification_type="work_order_awaiting_movement",
+            reference_id=order.id,
+            reference_type="work_order",
+        ))
+        created += 1
+    return created
+
+
 @marketing_bp.route("/work-orders/<order_id>/approve", methods=["POST"])
 @login_required
 def work_order_approve(order_id):
@@ -1215,6 +1250,10 @@ def work_order_approve(order_id):
                                 status="pending",
                             )
                             session.add(ent)
+        # v2.75: تنبيه إدارة الحركة (جرس + صوت + بلاطة لوحة الحركة) فور اعتماد
+        # التسويق — وإلا لم يصل أي تنبيه لحساب مدير الحركة
+        if department == "marketing" and order.marketing_approved:
+            _notify_awaiting_movement(session, order)
         # v2.74: بعد اعتماد المالية تُطوى إشعارات «في انتظار اعتمادك» فوراً
         # (لا حاجة لانتظار فتح صفحات المالية لتطويتها)
         if fin_claim:
