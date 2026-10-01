@@ -1480,7 +1480,7 @@ def attendance_report_pdf():
             c.line(cx + 1.9 * mm, cy + 1.2 * mm, cx + 3.5 * mm, cy + 3.0 * mm)
         else:
             c.setFillColor(white)
-            c.setFont("ArBd", 6)
+            c.setFont("ArBd", 6.5)
             c.drawCentredString(cx + swc / 2, cy + 1 * mm, short)
 
     def draw_top_bar(y):
@@ -1506,7 +1506,7 @@ def attendance_report_pdf():
         c.setFillColor(hdr_bg)
         c.roundRect(margin, y - 3*mm, page_w - margin*2, 9*mm, 3, fill=1, stroke=0)
         c.setFillColor(navy)
-        c.setFont("ArBd", 11)
+        c.setFont("ArBd", 10.5)
         c.drawCentredString(page_w/2, y - 0.5*mm, ar(title))
         return y - 12 * mm
 
@@ -1515,7 +1515,7 @@ def attendance_report_pdf():
         c.setFillColor(hdr_bg)
         c.roundRect(x, y - hdr_h, name_w + num_w, hdr_h, 2, fill=1, stroke=0)
         c.setFillColor(navy)
-        c.setFont("ArBd", 7)
+        c.setFont("ArBd", 7.5)
         name_lbl = ar("اسم السائق" if person_type == "drivers" else "اسم الموظف")
         c.drawCentredString(x + num_w + name_w/2, y - hdr_h + hdr_h/2 - 1.2*mm, name_lbl)
         c.drawCentredString(x + num_w/2, y - hdr_h + hdr_h/2 - 1.2*mm, ar("الرقم"))
@@ -1529,22 +1529,28 @@ def attendance_report_pdf():
                 c.setFillColor(hdr_bg_alt if i % 2 == 0 else hdr_bg)
             c.rect(dx, y - hdr_h, col_w, hdr_h, fill=1, stroke=0)
             c.setFillColor(red if weekend else navy)
-            c.setFont("Helvetica-Bold", 6.5)
+            c.setFont("Helvetica-Bold", 7)
             c.drawCentredString(dx + col_w/2, y - hdr_h + 4.6*mm, str(period_dates[i].day))
-            c.setFont("ArBd", 4.5)
+            c.setFont("ArBd", 5.5)
             c.setFillColor(red if weekend else slate)
             c.drawCentredString(dx + col_w/2, y - hdr_h + 1.3*mm, wd_initial[period_dates[i].weekday()])
 
         sx = page_w - margin - fixed_w - total_days * col_w - stats_w
         sw = stats_w / 4
         # أعمدة مطابقة لجدول الطباعة: غ | أ | ج | عدد الايام (من اليمين لليسار)
+        # v2.65: رؤوس الإحصاء 4.5/6.5 ← 6/7pt مع تصغير تلقائي لئلا يتجاوز العمود 9مم
         labels = [("غ", red), ("أ", purple), ("ج", blue_s), ("عدد الايام", amber)]
         for i, (lbl, clr) in enumerate(reversed(labels)):
             c.setFillColor(clr)
             c.rect(sx + i*sw, y - hdr_h, sw, hdr_h, fill=1, stroke=0)
             c.setFillColor(white)
-            c.setFont("ArBd", 4.5 if len(lbl) > 3 else 6.5)
-            c.drawCentredString(sx + i*sw + sw/2, y - hdr_h + hdr_h/2 - 1.2*mm, ar(lbl))
+            hdr_lbl = ar(lbl)
+            hdr_size = 6 if len(lbl) > 3 else 7
+            # حدّ مرن: يسمح بتجاوز 1مم داخل عمود 9مم لئلا يهبط «عدد الايام» إلى 4.5pt
+            while hdr_size > 5.5 and c.stringWidth(hdr_lbl, "ArBd", hdr_size) > sw + 1 * mm:
+                hdr_size -= 0.5
+            c.setFont("ArBd", hdr_size)
+            c.drawCentredString(sx + i*sw + sw/2, y - hdr_h + hdr_h/2 - 1.2*mm, hdr_lbl)
 
         c.setStrokeColor(edge_c)
         c.setLineWidth(0.4)
@@ -1632,7 +1638,7 @@ def attendance_report_pdf():
             num_font, num_draw = "Ar", ar(num_raw)
         else:
             num_font, num_draw = "Helvetica", num_raw
-        num_size = 8.0
+        num_size = 7.5
         num_avail = num_w - 1.5 * mm
         while num_size > 5.5 and c.stringWidth(num_draw, num_font, num_size) > num_avail:
             num_size -= 0.5
@@ -1693,11 +1699,11 @@ def attendance_report_pdf():
         c.line(margin, y, page_w - margin, y)
         c.line(margin, y - row_h, page_w - margin, y - row_h)
         c.setFillColor(navy)
-        c.setFont("ArBd", 6.5)
+        c.setFont("ArBd", 7.5)
         c.drawRightString(page_w - margin - 2 * mm, y - row_h + 2.1 * mm, ar("الاجمالي الكلي"))
         for i, (val, clr) in enumerate([(total_a, red), (total_o, purple), (total_l, blue_s)]):
             c.setFillColor(clr)
-            c.setFont("Helvetica-Bold", 7.5)
+            c.setFont("Helvetica-Bold", 8)
             c.drawCentredString(sx + (3 - i) * sw + sw / 2, y - row_h + 2.2 * mm, str(val))
         for bx in (margin, sx + stats_w, page_w - margin, page_w - margin - fixed_w + num_w):
             c.line(bx, y, bx, y - row_h)
@@ -1734,18 +1740,18 @@ def attendance_report_pdf():
     c.roundRect(margin, y - 3*mm, page_w - margin*2, 8*mm, 2, fill=1, stroke=0)
     cursor = page_w - margin - 3*mm
     c.setFillColor(navy)
-    c.setFont("ArBd", 6.5)
+    c.setFont("ArBd", 7)
     prefix = ar("مفتاح الرموز:")
     c.drawRightString(cursor, y, prefix)
-    cursor -= c.stringWidth(prefix, "ArBd", 6.5) + 3 * mm
+    cursor -= c.stringWidth(prefix, "ArBd", 7) + 3 * mm
     for short_l, lbl_l, clr_l in legend_items:
         draw_chip(cursor - 4.5 * mm, y - 1.8 * mm, short_l, clr_l)
         cursor -= 6 * mm
         c.setFillColor(slate)
-        c.setFont("Ar", 6.5)
+        c.setFont("Ar", 7)
         lbl_shaped = ar(lbl_l)
         c.drawRightString(cursor, y, lbl_shaped)
-        cursor -= c.stringWidth(lbl_shaped, "Ar", 6.5) + 4 * mm
+        cursor -= c.stringWidth(lbl_shaped, "Ar", 7) + 4 * mm
 
     y -= 32 * mm
     c.setStrokeColor(line_c)
