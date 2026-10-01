@@ -73,7 +73,67 @@ def _sync_claim_amounts(session, claim):
     total = float(session.query(func.sum(PaymentReceipt.amount_received)).filter(
         PaymentReceipt.financial_claim_id == claim.id,
     ).scalar() or 0)
-    return _apply_claim_amounts(claim, confirmed, total)
+    was_fully = bool(claim.is_fully_paid)
+    changed = _apply_claim_amounts(claim, confirmed, total)
+    # v2.70: لحظة اكتمال التحصيل ← إشعار لمن يملك صلاحية الاعتماد
+    if changed and claim.is_fully_paid and not was_fully:
+        _notify_claim_collected(session, claim)
+    return changed
+
+
+def _notify_claim_collected(session, claim):
+    """v2.70: إشعار «تم تحصيل المطالبة وفي انتظار الاعتماد».
+
+    - يُرسل مرة واحدة فقط لكل مطالبة (فحص الإشعار القائم يمنع التكرار).
+    - المستلمون: من يملكون صلاحية اعتماد المطالبات (is_finance أو is_admin)
+      بنفس منطق approve_claim — لا يُرسل للمستخدمين العاديين.
+    """
+    from src.core.models.base_models import Notification, User
+    from src.web.app import user_is_admin
+
+    already = session.query(Notification).filter(
+        Notification.notification_type == "finance_claim_fully_collected",
+        Notification.reference_id == claim.id,
+    ).first()
+    if already:
+        return
+
+    final = float(claim.final_value or 0)
+    client_txt = ""
+    if claim.client:
+        client_txt = f" للجهة {claim.client.name_ar}"
+    order_txt = f" - أمر تشغيل رقم {claim.order_number}" if claim.order_number else ""
+    title = "مطالبة مالية تم تحصيلها - في انتظار اعتمادك"
+    message = (f"تم تحصيل المطالبة رقم {claim.claim_number}{client_txt} بالكامل "
+               f"بمبلغ {final:,.0f} د.ل{order_txt}، وهي الآن في انتظار اعتمادك المالي.")
+
+    def _approver(u):
+        if u.username == "admin" or user_is_admin(u):
+            return True
+        dept = getattr(u, "department", None)
+        if dept and getattr(dept, "code", None) == "FIN":
+            return True
+        role = getattr(u, "role", None)
+        if role:
+            role_name = getattr(role, "name", None) or ""
+            role_name_ar = getattr(role, "name_ar", None) or ""
+            for kw in ("finance", "financial", "مالية", "مالي"):
+                if kw.lower() in role_name.lower() or kw.lower() in role_name_ar.lower():
+                    return True
+        return False
+
+    for u in session.query(User).filter(
+        User.is_active == True, User.is_deleted == False
+    ).all():
+        if _approver(u):
+            session.add(Notification(
+                user_id=u.id,
+                title=title,
+                message=message,
+                notification_type="finance_claim_fully_collected",
+                reference_id=claim.id,
+                reference_type="financial_claim",
+            ))
 
 
 def _sync_all_claims(session):

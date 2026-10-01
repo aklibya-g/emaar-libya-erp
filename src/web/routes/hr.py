@@ -3213,7 +3213,7 @@ def notification_read(id):
         session.commit()
         if notif.notification_type == "leave_pending_executive" and notif.reference_id:
             return redirect(url_for("hr.leave_list", tab="pending_executive"))
-        if notif.notification_type == "finance_claim_pending" and notif.reference_id:
+        if notif.notification_type in ("finance_claim_pending", "finance_claim_fully_collected") and notif.reference_id:
             return redirect(url_for("finance.claim_detail", claim_id=notif.reference_id))
         if notif.notification_type in ("driver_pending_executive", "driver_approved", "driver_rejected", "driver_comment") and notif.reference_id:
             return redirect(url_for("drivers.drivers_detail", id=notif.reference_id))
