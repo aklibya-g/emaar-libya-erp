@@ -428,6 +428,23 @@ class PaymentReceipt(Base, TimestampMixin):
     work_order: Mapped["WorkOrder"] = relationship(foreign_keys=[work_order_id])
     client: Mapped["MarketingClient"] = relationship(foreign_keys=[client_id])
 
+    # خصائص عرض مساعدة (v2.64) — القوالب كانت تقرأ حقولاً غير موجودة فترمي 500
+    @property
+    def amount(self):
+        return self.amount_received
+
+    @property
+    def claim_id(self):
+        return self.financial_claim_id
+
+    @property
+    def claim_number(self):
+        return self.claim.claim_number if self.claim else None
+
+    @property
+    def client_name(self):
+        return self.client.name_ar if self.client else None
+
 
 # ============================================================
 # DRIVER PAYOUT (سند صرف سائقين)

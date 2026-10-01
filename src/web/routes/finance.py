@@ -14,16 +14,86 @@ finance_bp = Blueprint("finance", __name__, url_prefix="/finance")
 
 
 def _next_number(session, prefix, table, field):
-    last = session.query(table).order_by(desc(table.id)).first()
-    if last and getattr(last, field, None):
-        try:
-            num = int(getattr(last, field).split("-")[-1]) + 1
-        except (ValueError, IndexError):
-            num = 1
-    else:
-        num = 1
+    """v2.64: الترقيم من أعلى رقم موجود فعلياً.
+
+    كان يرتّب بـ desc(id) — مع مفتاح UUID كان الاختيار عشوائياً فيتكرر الرقم
+    عند وجود أكثر من سند/مطالبة.
+    """
     year = date.today().year
+    rows = session.query(getattr(table, field)).filter(
+        getattr(table, field).like(f"{prefix}-{year}-%")).all()
+    nums = []
+    for (val,) in rows:
+        try:
+            nums.append(int(str(val).split("-")[-1]))
+        except (ValueError, TypeError):
+            continue
+    num = (max(nums) + 1) if nums else 1
     return f"{prefix}-{year}-{num:04d}"
+
+
+def _apply_claim_amounts(claim, confirmed, total):
+    """v2.64: تطبيق القيم المحسوبة على أعمدة المطالبة وتحديد حالتها.
+
+    - received_amount = مجموع الإيصالات المؤكَّدة فقط (المال المستلم فعلياً).
+    - remaining_amount = القيمة النهائية − مجموع كل الإيصالات (مسودة + مؤكَّد)
+      حتى لا تُضاف إيصالات فوق قيمة المطالبة وتُحسب المسودة في «المتبقي».
+    - الإغلاق (fully_paid) لا يحدث إلا عند اكتمال المتبقي واستلام كل الدفعة.
+    """
+    final = float(claim.final_value or 0)
+    confirmed = float(confirmed)
+    remaining = max(0.0, final - float(total))
+    status = claim.status
+    fully = bool(claim.is_fully_paid)
+    if remaining <= 0 and confirmed >= final:
+        status = "fully_paid"
+        fully = True
+    elif confirmed > 0 and status != "fully_paid":
+        status = "partially_paid"
+    changed = (
+        claim.received_amount != confirmed
+        or claim.remaining_amount != remaining
+        or claim.status != status
+        or bool(claim.is_fully_paid) != fully
+    )
+    claim.received_amount = confirmed
+    claim.remaining_amount = remaining
+    claim.status = status
+    claim.is_fully_paid = fully
+    return changed
+
+
+def _sync_claim_amounts(session, claim):
+    """v2.64: إعادة حساب أعمدة مطالبة واحدة (flush صريح لأن autoflush معطّل)."""
+    session.flush()
+    confirmed = float(session.query(func.sum(PaymentReceipt.amount_received)).filter(
+        PaymentReceipt.financial_claim_id == claim.id,
+        PaymentReceipt.status == "confirmed",
+    ).scalar() or 0)
+    total = float(session.query(func.sum(PaymentReceipt.amount_received)).filter(
+        PaymentReceipt.financial_claim_id == claim.id,
+    ).scalar() or 0)
+    return _apply_claim_amounts(claim, confirmed, total)
+
+
+def _sync_all_claims(session):
+    """v2.64: مزامنة دفعة واحدة لكل المطالبات (يُستدعى من لوحة القائمة قبل التجميعات)."""
+    session.flush()
+    totals = dict(session.query(
+        PaymentReceipt.financial_claim_id,
+        func.sum(PaymentReceipt.amount_received),
+    ).group_by(PaymentReceipt.financial_claim_id).all())
+    confirmed_by = dict(session.query(
+        PaymentReceipt.financial_claim_id,
+        func.sum(PaymentReceipt.amount_received),
+    ).filter(PaymentReceipt.status == "confirmed").group_by(
+        PaymentReceipt.financial_claim_id).all())
+    changed = False
+    for claim in session.query(FinancialClaim).all():
+        if _apply_claim_amounts(claim, float(confirmed_by.get(claim.id) or 0),
+                                float(totals.get(claim.id) or 0)):
+            changed = True
+    return changed
 
 
 # ============================================================
@@ -34,6 +104,8 @@ def _next_number(session, prefix, table, field):
 @login_required
 def finance_dashboard():
     with get_web_session() as session:
+        if _sync_all_claims(session):
+            session.commit()
         today = date.today()
         current_month = today.month
         current_year = today.year
@@ -192,6 +264,8 @@ def finance_alerts():
 @login_required
 def claims_list():
     with get_web_session() as session:
+        if _sync_all_claims(session):
+            session.commit()
         status = request.args.get("status", None)
         client_id = request.args.get("client_id", None)
         month = request.args.get("month", None)
@@ -229,6 +303,8 @@ def claim_detail(claim_id):
         if not claim:
             flash("المطالبة غير موجودة", "danger")
             return redirect(url_for("finance.claims_list"))
+        if _sync_claim_amounts(session, claim):
+            session.commit()
 
         receipts = session.query(PaymentReceipt).filter(
             PaymentReceipt.financial_claim_id == claim_id
@@ -249,6 +325,10 @@ def add_receipt(claim_id):
         if not claim:
             flash("المطالبة غير موجودة", "danger")
             return redirect(url_for("finance.claims_list"))
+
+        # v2.64: المتبقي يُحسب من كل الإيصالات (مسودة + مؤكَّد) لا من العمود القديم
+        if _sync_claim_amounts(session, claim):
+            session.commit()
 
         if request.method == "POST":
             amount = float(request.form.get("amount_received", 0) or 0)
@@ -275,6 +355,8 @@ def add_receipt(claim_id):
                 created_by=current_user.full_name_ar if hasattr(current_user, 'full_name_ar') else current_user.username,
             )
             session.add(receipt)
+            session.flush()
+            _sync_claim_amounts(session, claim)
             session.commit()
             flash(f"تم اضافة سند الاستلام {receipt.receipt_number}", "success")
             return redirect(url_for("finance.claim_detail", claim_id=claim_id))
@@ -300,23 +382,40 @@ def confirm_receipt(receipt_id):
 
         claim = session.query(FinancialClaim).filter(FinancialClaim.id == receipt.financial_claim_id).first()
         if claim:
-            total_received = session.query(func.sum(PaymentReceipt.amount_received)).filter(
-                PaymentReceipt.financial_claim_id == claim.id,
-                PaymentReceipt.status == "confirmed"
-            ).scalar() or 0
-            total_received += receipt.amount_received
-
-            claim.received_amount = total_received
-            claim.remaining_amount = max(0, claim.final_value - total_received)
-            if claim.remaining_amount <= 0:
-                claim.is_fully_paid = True
-                claim.status = "fully_paid"
-            else:
-                claim.status = "partially_paid"
+            # v2.64: مزامنة واحدة (flush صريح يضمّ الإيصال الجديد إلى المجاميع)
+            _sync_claim_amounts(session, claim)
 
         session.commit()
         flash(f"تم تأكيد سند الاستلام {receipt.receipt_number}", "success")
         return redirect(url_for("finance.claim_detail", claim_id=receipt.financial_claim_id))
+
+
+@finance_bp.route("/receipts/<receipt_id>/delete", methods=["POST"])
+@login_required
+def delete_receipt(receipt_id):
+    """v2.64: حذف سند «مسودة» فقط (لم يُحتسب في المحصل) — لتصحيح سند أُنشئ بالخطأ."""
+    if not current_user.is_finance and not current_user.is_admin:
+        flash("ليس لديك صلاحية حذف سندات الاستلام", "danger")
+        return redirect(url_for("finance.receipts_list"))
+
+    with get_web_session() as session:
+        receipt = session.query(PaymentReceipt).filter(PaymentReceipt.id == receipt_id).first()
+        if not receipt:
+            flash("سند الاستلام غير موجود", "danger")
+            return redirect(url_for("finance.receipts_list"))
+        if receipt.status != "draft":
+            flash("لا يمكن حذف سند مؤكَّد", "danger")
+            return redirect(url_for("finance.claim_detail", claim_id=receipt.financial_claim_id))
+
+        claim_id = receipt.financial_claim_id
+        receipt_number = receipt.receipt_number
+        session.delete(receipt)
+        claim = session.query(FinancialClaim).filter(FinancialClaim.id == claim_id).first()
+        if claim:
+            _sync_claim_amounts(session, claim)
+        session.commit()
+        flash(f"تم حذف سند المسودة {receipt_number}", "success")
+        return redirect(url_for("finance.claim_detail", claim_id=claim_id))
 
 
 @finance_bp.route("/claims/<claim_id>/approve", methods=["POST"])

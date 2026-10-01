@@ -65,7 +65,7 @@
             <div class="col-md-6">
               <label class="form-label fw-bold" style="font-size:12px">المبلغ المحصل <span class="text-danger">*</span></label>
               <div style="position:relative">
-                <input type="number" name="amount_received" id="amountReceived" class="form-control" required min="1" max="{{ claim.remaining_amount|default(0) }}" step="100" placeholder="0" style="border-radius:10px;padding:12px 50px 12px 14px;font-size:16px;font-weight:700">
+                <input type="number" name="amount_received" id="amountReceived" class="form-control" required min="0" max="{{ claim.remaining_amount|default(0) }}" step="any" placeholder="0" style="border-radius:10px;padding:12px 50px 12px 14px;font-size:16px;font-weight:700">
                 <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:12px;color:#94a3b8;font-weight:600">د.ل</span>
               </div>
               <div id="amountError" class="mt-1" style="font-size:11px;color:#ef4444;display:none">
