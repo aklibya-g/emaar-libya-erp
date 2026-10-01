@@ -310,10 +310,14 @@ def claim_detail(claim_id):
             PaymentReceipt.financial_claim_id == claim_id
         ).order_by(desc(PaymentReceipt.receipt_date)).all()
 
+        # v2.68: علم الاعتماد يُقرأ من أمر العمل (المطالبة لا تملك حقل finance_approved)
+        wo = session.query(WorkOrder).filter(WorkOrder.id == claim.work_order_id).first()
+
         return render_template("finance/claim_detail.html",
             page_title=f"المطالبة المالية - {claim.claim_number}",
             claim=claim,
             receipts=receipts,
+            finance_approved=bool(wo and wo.finance_approved),
         )
 
 
@@ -431,16 +435,25 @@ def approve_claim(claim_id):
             flash("المطالبة غير موجودة", "danger")
             return redirect(url_for("finance.claims_list"))
 
+        # v2.68: الزر لا يُنفَّذ إلا بعد تحصيل كامل القيمة بإيصال مؤكَّد
+        _sync_claim_amounts(session, claim)
+        if claim.status != "fully_paid":
+            flash("لا يمكن الاعتماد المالي: قيمة المطالبة لم تُحصَّل بالكامل — أضف إيصالاً يغطي المتبقي ثم اضغط ✓ تأكيد",
+                  "warning")
+            return redirect(url_for("finance.claim_detail", claim_id=claim_id))
+
         wo = session.query(WorkOrder).filter(WorkOrder.id == claim.work_order_id).first()
+        if wo and wo.finance_approved:
+            flash("المطالبة معتمدة مالياً سابقاً", "info")
+            return redirect(url_for("finance.claim_detail", claim_id=claim_id))
+
         if wo:
             wo.finance_approved = True
             wo.finance_approved_at = datetime.utcnow()
             wo.finance_approved_by = current_user.full_name_ar if hasattr(current_user, 'full_name_ar') else current_user.username
-            if wo.finance_approved and wo.marketing_approved and wo.movement_approved:
+            if wo.marketing_approved and wo.movement_approved:
                 wo.status = "finance_approved"
 
-        if claim.status == "pending":
-            claim.status = "collecting"
         session.commit()
         flash("تم اعتماد المطالبة المالية", "success")
         return redirect(url_for("finance.claim_detail", claim_id=claim_id))
