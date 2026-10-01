@@ -53,6 +53,9 @@ class FlaskUser:
         self.full_name_en = user.full_name_en
         self.role_id = user.role_id
         self.department_id = user.department_id
+        # v2.67: يُنسخ عند الإنشاء (والجلسة مفتوحة) — كان الحذف/الاعتماد يرمي
+        # AttributeError لأن is_finance يقرأ self.department غير الموجود
+        self.department = getattr(user, "department", None)
         self.employee_id = user.employee_id
         self.email = user.email
         self.phone = user.phone
@@ -88,11 +91,14 @@ class FlaskUser:
     def is_finance(self):
         if self.username == "admin":
             return True
-        if self.department and self.department.code == "FIN":
+        # v2.67: وقاية دفاعية — أي نقص في السجل لا يُسقط المسار بـ500
+        dept = getattr(self, "department", None)
+        if dept and getattr(dept, "code", None) == "FIN":
             return True
-        if self.role:
-            role_name = getattr(self.role, 'name', '') or ''
-            role_name_ar = getattr(self.role, 'name_ar', '') or ''
+        role = getattr(self, "role", None)
+        if role:
+            role_name = getattr(role, 'name', '') or ''
+            role_name_ar = getattr(role, 'name_ar', '') or ''
             finance_keywords = ['finance', 'financial', 'مالية', 'مالي']
             for kw in finance_keywords:
                 if kw.lower() in role_name.lower() or kw.lower() in role_name_ar.lower():
