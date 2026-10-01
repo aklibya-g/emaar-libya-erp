@@ -504,6 +504,16 @@ def users_add():
                     can_delete=False,
                 ))
 
+            # v2.69: صلاحية إظهار أدوات تعديل القيمة المالية في التسويق التجاري
+            session.add(UserSidebarPermission(
+                user_id=user.id,
+                module_name="mkt_adjust",
+                can_view=request.form.get("mkt_adjust_view") == "on",
+                can_add=False,
+                can_edit=False,
+                can_delete=False,
+            ))
+
             for dept in departments:
                 if request.form.get(f"corr_{dept.id}_send") or request.form.get(f"corr_{dept.id}_receive"):
                     corr = UserCorrespondencePermission(
@@ -608,6 +618,25 @@ def users_edit(id):
                     can_edit=False,
                     can_delete=False,
                 ))
+
+        # v2.69: صلاحية إظهار أدوات تعديل القيمة المالية في التسويق التجاري (upsert)
+        _mkt_val = request.form.get("mkt_adjust_view") == "on"
+        _mkt_existing = session.query(UserSidebarPermission).filter(
+            UserSidebarPermission.user_id == id,
+            UserSidebarPermission.module_name == "mkt_adjust"
+        ).first()
+        if _mkt_existing:
+            _mkt_existing.can_view = _mkt_val
+            _mkt_existing.can_add = _mkt_existing.can_edit = _mkt_existing.can_delete = False
+        else:
+            session.add(UserSidebarPermission(
+                user_id=id,
+                module_name="mkt_adjust",
+                can_view=_mkt_val,
+                can_add=False,
+                can_edit=False,
+                can_delete=False,
+            ))
 
         for dept in departments:
             existing_corr = session.query(UserCorrespondencePermission).filter(

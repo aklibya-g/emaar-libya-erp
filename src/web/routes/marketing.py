@@ -8,7 +8,7 @@ from src.core.models.marketing_models import (
     MarketingClient, MarketingContract, WorkOrder, WorkOrderBus, WorkOrderAnnex,
     Trip, SchoolDriverEntitlement, MonthlyTripSheet
 )
-from src.core.models.base_models import Driver
+from src.core.models.base_models import Driver, UserSidebarPermission
 from src.core.models.vehicle_models import Vehicle
 
 
@@ -547,12 +547,29 @@ def trip_locations():
         })
 
 
+def _can_adjust(session):
+    """v2.69: صلاحية إظهار أدوات تعديل القيمة المالية (زيادة/تخفيض) في نموذج أمر التشغيل.
+
+    تُدار من صفحة المستخدمين (بطاقة «صلاحيات التسويق التجاري») — الافتراضي مخفية
+    للجميع، ولا يُقبل أي تعديل على أعمدة adjustment_* في النموذج دونها.
+    """
+    if not current_user.is_authenticated:
+        return False
+    sp = session.query(UserSidebarPermission).filter(
+        UserSidebarPermission.user_id == current_user.id,
+        UserSidebarPermission.module_name == "mkt_adjust",
+    ).first()
+    return bool(sp and sp.can_view)
+
+
 @marketing_bp.route("/work-orders/add", methods=["GET", "POST"])
 @login_required
 def work_order_add():
     if request.method == "POST":
         with get_web_session() as session:
             order_number = generate_next_order_number(session)
+            # v2.69: قراءة الحقول المالية غير معتمَدة إلا بصلاحية mkt_adjust
+            can_adjust = _can_adjust(session)
             start_date = request.form.get("departure_date")
             end_date = request.form.get("return_date")
             if start_date and end_date:
@@ -587,9 +604,9 @@ def work_order_add():
                 trip_price=float(request.form.get("trip_price") or 0),
                 total_value=float(request.form.get("total_value") or 0),
                 estimated_distance=float(request.form["estimated_distance"]) if request.form.get("estimated_distance") else None,
-                adjustment_percent=float(request.form["adjustment_percent"]) if request.form.get("adjustment_percent") else None,
-                adjustment_value=float(request.form["adjustment_value"]) if request.form.get("adjustment_value") else None,
-                adjustment_type=request.form.get("adjustment_type") or None,
+                adjustment_percent=float(request.form["adjustment_percent"]) if can_adjust and request.form.get("adjustment_percent") else None,
+                adjustment_value=float(request.form["adjustment_value"]) if can_adjust and request.form.get("adjustment_value") else None,
+                adjustment_type=(request.form.get("adjustment_type") or None) if can_adjust else None,
                 departure_date=start_date if isinstance(start_date, date) else None,
                 departure_time=parse_departure_time(request.form),
                 return_date=end_date if isinstance(end_date, date) else None,
@@ -680,6 +697,7 @@ def work_order_add():
             trip_from_locations=trip_from_locations,
             trip_to_locations=trip_to_locations,
             related_orders=related_orders,
+            can_adjust=_can_adjust(session),
         )
 
 
@@ -764,6 +782,8 @@ def work_order_edit(order_id):
             return redirect(url_for("marketing.work_order_detail", order_id=order.id))
         if request.method == "POST":
             was_active = order.status == "active"
+            # v2.69: دون الصلاحية تُترك قيم التعديل (زيادة/تخفيض) في قاعدة البيانات كما هي
+            can_adjust = _can_adjust(session)
             order.contract_id = request.form.get("contract_id") or None
             order.client_id = request.form.get("client_id")
             order.contact_phone = request.form.get("contact_phone")
@@ -778,9 +798,10 @@ def work_order_edit(order_id):
             order.trip_price = float(request.form.get("trip_price") or 0)
             order.total_value = float(request.form.get("total_value") or 0)
             order.estimated_distance = float(request.form["estimated_distance"]) if request.form.get("estimated_distance") else None
-            order.adjustment_percent = float(request.form["adjustment_percent"]) if request.form.get("adjustment_percent") else None
-            order.adjustment_value = float(request.form["adjustment_value"]) if request.form.get("adjustment_value") else None
-            order.adjustment_type = request.form.get("adjustment_type") or None
+            if can_adjust:
+                order.adjustment_percent = float(request.form["adjustment_percent"]) if request.form.get("adjustment_percent") else None
+                order.adjustment_value = float(request.form["adjustment_value"]) if request.form.get("adjustment_value") else None
+                order.adjustment_type = request.form.get("adjustment_type") or None
             order.notes = request.form.get("notes")
             order.edited_by_user_id = current_user.id if current_user.is_authenticated else None
             order.edited_by_name = current_user.full_name_ar if current_user.is_authenticated else None
@@ -866,6 +887,7 @@ def work_order_edit(order_id):
             trip_from_locations=trip_from_locations,
             trip_to_locations=trip_to_locations,
             related_orders=related_orders,
+            can_adjust=_can_adjust(session),
         )
 
 

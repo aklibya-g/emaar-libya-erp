@@ -233,6 +233,29 @@
     </div>
   </div>
 
+  <!-- v2.69: صلاحيات التسويق التجاري (أدوات تعديل القيمة المالية) -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <span><i class="bi bi-cash-coin me-2"></i>صلاحيات التسويق التجاري</span>
+    </div>
+    <div class="card-body">
+      {% set sp_mkt = sidebar_perms.get('mkt_adjust') if sidebar_perms else None %}
+      <div class="row g-3">
+        <div class="col-md-12">
+          <div class="border rounded p-3 h-100">
+            <label class="form-check-label fw-bold">
+              <input type="checkbox" name="mkt_adjust_view" class="form-check-input me-2"
+                {% if user and sp_mkt and sp_mkt.can_view %}checked{% endif %}>
+              إظهار أدوات تعديل القيمة المالية (زيادة / تخفيض) في أمر التشغيل
+            </label>
+            <div class="form-text mt-1">إظهار خانات «نوع التعديل» و«النسبة» و«قيمة التعديل» و«الإجمالي بعد التعديل» داخل بطاقة «البيانات المالية» في نموذج أمر التشغيل الجديد/التعديل</div>
+          </div>
+        </div>
+      </div>
+      <div class="form-text mt-3"><i class="bi bi-info-circle me-1"></i>الافتراضي: <strong>مخفية</strong> لجميع المستخدمين، ولا تظهر إلا بعد تفعيل الصلاحية هنا.</div>
+    </div>
+  </div>
+
   <!-- Correspondence Permissions -->
   <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">

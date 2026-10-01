@@ -286,7 +286,9 @@
           <label class="form-label">التكلفة بدون تعديل (د.ل)</label>
           <input type="number" class="form-control" name="total_value" id="totalValue" value="{{ order.total_value if order else '' }}" step="0.01" readonly style="background:#f5f5f5;font-weight:bold;color:#666;font-size:1.1rem">
         </div>
-        <div class="col-md-3">
+        {# v2.69: أدوات تعديل القيمة المالية (زيادة/تخفيض) تظهر فقط بصلاحية mkt_adjust —
+           العناصر تبقى في DOM (مخفية) حتى لا تنكسر دالة calculateFinalCost #}
+        <div class="col-md-3" {% if not can_adjust %}style="display:none"{% endif %}>
           <label class="form-label">نوع التعديل</label>
           <div class="d-flex gap-3 align-items-center">
             <div class="form-check">
@@ -299,15 +301,15 @@
             </div>
           </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-3" {% if not can_adjust %}style="display:none"{% endif %}>
           <label class="form-label">نسبة التخفيض أو الزيادة (%)</label>
           <input type="number" class="form-control" name="adjustment_percent" id="adjustmentPercent" value="{{ order.adjustment_percent if order and order.adjustment_percent else '' }}" step="1" min="0" max="100" placeholder="مثال: 10" onchange="calculateFinalCost()" oninput="calculateFinalCost()">
         </div>
-        <div class="col-md-3">
+        <div class="col-md-3" {% if not can_adjust %}style="display:none"{% endif %}>
           <label class="form-label">قيمة التعديل (د.ل)</label>
           <input type="number" class="form-control" name="adjustment_value" id="adjustmentValue" value="{{ order.adjustment_value if order and order.adjustment_value else '' }}" step="0.01" onchange="calculateFinalCost()" oninput="calculateFinalCost()">
         </div>
-        <div class="col-md-3">
+        <div class="col-md-3" {% if not can_adjust %}style="display:none"{% endif %}>
           <label class="form-label">الاجمالي بعد التعديل (د.ل)</label>
           <input type="number" class="form-control" name="total_after_adjustment" id="totalAfterAdjustment" value="{{ order.total_value if order else '' }}" step="0.01" readonly style="background:#e8f5e9;font-weight:bold;color:#2e7d32;font-size:1.1rem">
         </div>
