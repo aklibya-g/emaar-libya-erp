@@ -153,6 +153,31 @@ def dashboard_view():
         unapproved_trips = total_trips_month
         approved_trips = 0
 
+    # v2.81: بطاقة «نقاطي» تظهر لكل حساب عند فتح الشاشة الرئيسية
+    try:
+        from src.core.models.hr_models import PointsTransaction
+        from src.core.models.base_models import Setting
+        _pts_rows = session.query(PointsTransaction).filter(
+            PointsTransaction.user_id == current_user.id).all()
+        points_balance = sum(
+            r.points if r.txn_type == "reward" else -r.points for r in _pts_rows)
+        points_month_rewards = sum(
+            r.points for r in _pts_rows
+            if r.txn_type == "reward" and r.created_at
+            and r.created_at.year == now.year and r.created_at.month == now.month)
+        points_month_deductions = sum(
+            r.points for r in _pts_rows
+            if r.txn_type == "deduction" and r.created_at
+            and r.created_at.year == now.year and r.created_at.month == now.month)
+        _pv_row = session.query(Setting).filter(
+            Setting.key == "points.point_value").first()
+        points_point_value = float(_pv_row.value) if _pv_row and _pv_row.value else 1.0
+    except Exception:
+        points_balance = 0
+        points_month_rewards = 0
+        points_month_deductions = 0
+        points_point_value = 1.0
+
     return render_template("dashboard/index.html",
         employee_count=employee_count,
         driver_count=driver_count,
@@ -182,4 +207,8 @@ def dashboard_view():
         pending_driver_approvals=pending_driver_approvals,
         school_trips_count=school_trips_count,
         today=date.today(),
+        points_balance=points_balance,
+        points_month_rewards=points_month_rewards,
+        points_month_deductions=points_month_deductions,
+        points_point_value=points_point_value,
     )

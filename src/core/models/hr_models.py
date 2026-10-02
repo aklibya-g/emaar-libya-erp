@@ -977,3 +977,22 @@ class PointsTransaction(Base):
         Index("ix_points_txn_user_date", "user_id", "created_at"),
         Index("ix_points_txn_source", "source", "source_ref"),
     )
+
+
+class PointsTemplate(Base):
+    """قالب نقاط جاهز - مخصص لدور (role) او وظيفة (job_title) او للجميع.
+    v2.81: المدير يختار القالب عند منح النقاط فيُملأ النوع/النقاط/السبب تلقائياً."""
+    __tablename__ = "points_templates"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    name_ar: Mapped[str] = mapped_column(String(200), nullable=False)  # اسم القالب المعروض
+    role_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("roles.id"), default=None, index=True
+    )  # scope: دور محدد - NULL يعني غير مقيّد بالدور
+    job_title: Mapped[Optional[str]] = mapped_column(String(100), default=None)
+    # scope: كلمة في الوظيفة (تطابق جزئي) - NULL يعني غير مقيّد بالوظيفة
+    txn_type: Mapped[str] = mapped_column(String(20), nullable=False)  # deduction / reward
+    points: Mapped[float] = mapped_column(Float, nullable=False)  # دائماً موجبة
+    reason: Mapped[str] = mapped_column(Text, nullable=False)  # السبب الافتراضي (قابل للتعديل)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

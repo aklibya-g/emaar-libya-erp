@@ -154,6 +154,106 @@
   </div>
 </div>
 
+<!-- Role/Job Templates (v2.81) -->
+<div class="card mb-4" style="border-radius:14px;border:1px solid var(--border-color,#e2e8f0)">
+  <div class="card-header" style="background:linear-gradient(135deg,#6d28d9,#a78bfa);color:#fff;border-radius:14px 14px 0 0;">
+    <h6 class="mb-0"><i class="bi bi-lightning-charge-fill me-2"></i>قوالب النقاط الجاهزة (حسب الدور / طبيعة العمل)</h6>
+  </div>
+  <div class="card-body" style="padding:14px">
+    <form method="POST" action="{{ url_for('hr.points_templates_add') }}" class="row g-2 align-items-end mb-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-2">
+        <label class="form-label fw-bold" style="font-size:12px">اسم القالب <span class="text-danger">*</span></label>
+        <input type="text" class="form-control form-control-sm" name="name_ar" required placeholder="مثال: تأخر الدوام" style="border-radius:8px">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-bold" style="font-size:12px">الدور (اختياري)</label>
+        <select class="form-select form-select-sm" name="role_id" style="border-radius:8px">
+          <option value="">— جميع الأدوار —</option>
+          {% for r in roles %}
+          <option value="{{ r.id }}">{{ r.name_ar or r.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-bold" style="font-size:12px">وظيفة تحتوي (اختياري)</label>
+        <input type="text" class="form-control form-control-sm" name="job_title" placeholder="مثال: سائق" style="border-radius:8px">
+      </div>
+      <div class="col-md-1">
+        <label class="form-label fw-bold" style="font-size:12px">النوع</label>
+        <select class="form-select form-select-sm" name="txn_type" style="border-radius:8px">
+          <option value="deduction">خصم</option>
+          <option value="reward">مكافأة</option>
+        </select>
+      </div>
+      <div class="col-md-1">
+        <label class="form-label fw-bold" style="font-size:12px">النقاط</label>
+        <input type="number" class="form-control form-control-sm" name="points" required step="0.5" min="0.5" style="border-radius:8px">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-bold" style="font-size:12px">السبب الافتراضي <span class="text-danger">*</span></label>
+        <input type="text" class="form-control form-control-sm" name="reason" required placeholder="يظهر للموظف في إشعاره وسجله" style="border-radius:8px">
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-sm btn-primary w-100" style="border-radius:8px;padding:7px 0"><i class="bi bi-plus-lg"></i> إضافة</button>
+      </div>
+    </form>
+    {% if templates %}
+    <div class="table-responsive">
+      <table class="table table-sm mb-0" style="font-size:12.5px">
+        <thead>
+          <tr style="background:#f5f3ff;color:#5b21b6">
+            <th style="padding:8px">القالب</th>
+            <th style="padding:8px">النطاق (لمن يظهر في نافذة المنح)</th>
+            <th style="padding:8px;text-align:center">النوع</th>
+            <th style="padding:8px;text-align:center">النقاط</th>
+            <th style="padding:8px">السبب الافتراضي</th>
+            <th style="padding:8px;text-align:center">حذف</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in templates %}
+          <tr style="border-bottom:1px solid #f1f5f9">
+            <td style="padding:8px;font-weight:700">{{ t.name_ar }}</td>
+            <td style="padding:8px">
+              {% if t.role_id %}
+              <span style="background:#ede9fe;color:#5b21b6;padding:3px 10px;border-radius:20px;font-weight:700;font-size:11px"><i class="bi bi-person-badge me-1"></i>دور: {{ role_names.get(t.role_id, '—') }}</span>
+              {% elif t.job_title %}
+              <span style="background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:20px;font-weight:700;font-size:11px"><i class="bi bi-briefcase me-1"></i>وظيفة تحتوي «{{ t.job_title }}»</span>
+              {% else %}
+              <span style="background:#e0f2fe;color:#075985;padding:3px 10px;border-radius:20px;font-weight:700;font-size:11px"><i class="bi bi-people me-1"></i>عام (للجميع)</span>
+              {% endif %}
+            </td>
+            <td style="padding:8px;text-align:center">
+              {% if t.txn_type == 'deduction' %}
+              <span style="background:#fee2e2;color:#b91c1c;padding:3px 10px;border-radius:20px;font-weight:700;font-size:11px">خصم</span>
+              {% else %}
+              <span style="background:#d1fae5;color:#065f46;padding:3px 10px;border-radius:20px;font-weight:700;font-size:11px">مكافأة</span>
+              {% endif %}
+            </td>
+            <td style="padding:8px;text-align:center;font-weight:800;color:#0f172a">{{ "{:g}".format(t.points) }}</td>
+            <td style="padding:8px;color:#475569">{{ t.reason }}</td>
+            <td style="padding:8px;text-align:center">
+              <form method="POST" action="{{ url_for('hr.points_template_delete', tid=t.id) }}" class="d-inline" onsubmit="return confirm('حذف القالب «{{ t.name_ar }}»؟')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius:8px" title="حذف"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:22px 12px;color:#94a3b8">
+      <i class="bi bi-lightning" style="font-size:30px;display:block;margin-bottom:6px;color:#c4b5fd"></i>
+      لا توجد قوالب بعد — أضف قوالباً ليختار منها المدير بسرعة عند منح النقاط
+    </div>
+    {% endif %}
+    <small class="text-muted" style="font-size:11px">عند فتح نافذة «خصم/مكافأة» تُعرض تلقائياً فقط القوالب المطابقة لدور المستخدم أو وظيفته (+ القوالب العامة)، ويمكن تعديل النقاط والسبب قبل الحفظ.</small>
+  </div>
+</div>
+
 <!-- Users -->
 <div class="card mb-4" style="border-radius:14px;border:1px solid var(--border-color,#e2e8f0)">
   <div class="card-header" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;border-radius:14px 14px 0 0;">
@@ -181,7 +281,7 @@
             <td style="padding:11px;text-align:center;color:#64748b;font-weight:600">{{ loop.index }}</td>
             <td style="padding:11px;text-align:center">
               <div style="font-weight:700;color:#0f172a">{{ u.full_name_ar }}</div>
-              <div style="font-size:11px;color:#94a3b8">@{{ u.username }}</div>
+              <div style="font-size:11px;color:#94a3b8">@{{ u.username }}{% if u.role %} · {{ u.role.name_ar or u.role.name }}{% endif %}{% if u.job_title %} · {{ u.job_title }}{% endif %}</div>
             </td>
             <td style="padding:11px;text-align:center;font-weight:700">{{ "{:,.2f}".format(prof.salary) if prof else '—' }}</td>
             <td style="padding:11px;text-align:center;color:#7c3aed;font-weight:700">{{ "{:,.1f}".format((prof.salary or 0) / point_value) if prof and point_value else '—' }}</td>
@@ -285,12 +385,19 @@
           <div class="row g-3">
             <div class="col-md-12">
               <label class="form-label fw-bold">المستخدم <span class="text-danger">*</span></label>
-              <select class="form-select" name="user_id" id="txnUserId" required style="border-radius:10px">
+              <select class="form-select" name="user_id" id="txnUserId" required style="border-radius:10px" onchange="refreshTemplates()">
                 <option value="">اختر المستخدم</option>
                 {% for u in users %}
-                <option value="{{ u.id }}">{{ u.full_name_ar }} (@{{ u.username }})</option>
+                <option value="{{ u.id }}" data-role="{{ u.role_id or '' }}" data-job="{{ u.job_title or '' }}">{{ u.full_name_ar }} (@{{ u.username }})</option>
                 {% endfor %}
               </select>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-bold">قالب جاهز حسب الدور / طبيعة العمل</label>
+              <select class="form-select" id="txnTemplate" style="border-radius:10px" onchange="applyTemplate()">
+                <option value="">— إدخال يدوي (بدون قالب) —</option>
+              </select>
+              <small class="text-muted" style="font-size:11px">تظهر القوالب المطابقة لدور/وظيفة المستخدم المحدد فقط — تملأ النوع والنقاط والسبب قابلة للتعديل</small>
             </div>
             <div class="col-md-12">
               <label class="form-label fw-bold">عدد النقاط <span class="text-danger">*</span></label>
@@ -406,8 +513,9 @@
 <script>
 var USER_TXNS = {{ user_txns_json|tojson }};
 var POINT_VALUE = {{ point_value }};
+var TEMPLATES = JSON.parse({{ templates_json|tojson }});
 
-function openTxnModal(type, userId, userName) {
+function setTxnType(type) {
   document.getElementById('txnTypeInput').value = type;
   var title = document.getElementById('txnModalTitle');
   var header = document.getElementById('txnModalHeader');
@@ -421,10 +529,45 @@ function openTxnModal(type, userId, userName) {
     header.style.background = 'linear-gradient(135deg,#7f1d1d,#dc2626)';
     btn.style.background = '#dc2626'; btn.style.borderColor = '#dc2626';
   }
+}
+
+// v2.81: تعبئة قائمة القوالب حسب دور/وظيفة المستخدم المختار
+function refreshTemplates() {
+  var sel = document.getElementById('txnTemplate');
+  var userSel = document.getElementById('txnUserId');
+  var opt = userSel.options[userSel.selectedIndex];
+  var role = opt ? (opt.getAttribute('data-role') || '') : '';
+  var job = opt ? (opt.getAttribute('data-job') || '') : '';
+  while (sel.options.length > 1) sel.remove(1);
+  TEMPLATES.forEach(function(t, idx) {
+    if (t.role && t.role !== role) return;
+    if (t.job && (!job || job.indexOf(t.job) === -1)) return;
+    var o = document.createElement('option');
+    o.value = idx;
+    o.textContent = t.n + ' — ' + (t.t === 'reward' ? 'مكافأة' : 'خصم') + ' ' + t.p + ' نقطة' +
+      (t.role ? ' [دور]' : (t.job ? ' [وظيفة]' : ' [عام]'));
+    sel.appendChild(o);
+  });
+  sel.value = '';
+}
+
+function applyTemplate() {
+  var sel = document.getElementById('txnTemplate');
+  if (sel.value === '') return;
+  var t = TEMPLATES[parseInt(sel.value, 10)];
+  if (!t) return;
+  document.getElementById('txnPoints').value = t.p;
+  document.getElementById('txnReason').value = t.r;
+  setTxnType(t.t);
+}
+
+function openTxnModal(type, userId, userName) {
+  setTxnType(type);
   var sel = document.getElementById('txnUserId');
   if (userId) { sel.value = userId; } else { sel.value = ''; }
   document.getElementById('txnPoints').value = '';
   document.getElementById('txnReason').value = '';
+  refreshTemplates();
 }
 
 function openEditTxn(txnId, type, points, balance, userName) {

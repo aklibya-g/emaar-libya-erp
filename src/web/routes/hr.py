@@ -3473,7 +3473,8 @@ def points_admin():
     if not _points_require_admin():
         return redirect(url_for("hr.hr_dashboard"))
     import json as _json
-    from src.core.models.hr_models import PointsProfile, PointsTransaction
+    from src.core.models.hr_models import PointsProfile, PointsTransaction, PointsTemplate
+    from src.core.models.base_models import Role
     from sqlalchemy import func as _func
 
     with get_web_session() as session:
@@ -3483,6 +3484,15 @@ def points_admin():
         ).order_by(User.full_name_ar.asc()).all()
         profiles = {p.user_id: p for p in session.query(PointsProfile).all()}
         balances = {u.id: _points_balance(session, u.id) for u in users}
+        # v2.81: قوالب جاهزة (حسب الدور / طبيعة العمل) + قائمة الأدوار لنموذج الإضافة
+        templates = session.query(PointsTemplate).filter(
+            PointsTemplate.is_active == True
+        ).order_by(PointsTemplate.created_at.desc()).all()
+        roles = session.query(Role).order_by(Role.name_ar.asc()).all()
+        templates_json = _json.dumps([{
+            "i": t.id, "n": t.name_ar, "t": t.txn_type, "p": t.points, "r": t.reason,
+            "role": t.role_id, "job": t.job_title,
+        } for t in templates], ensure_ascii=False)
 
         month = request.args.get("month") or datetime.utcnow().strftime("%Y-%m")
         try:
@@ -3557,6 +3567,10 @@ def points_admin():
             latest_txns=latest_txns,
             user_names=user_names,
             user_txns_json=_json.dumps(user_txns, ensure_ascii=False),
+            templates=templates,
+            roles=roles,
+            templates_json=templates_json,
+            role_names={r.id: (r.name_ar or r.name) for r in roles},
         )
 
 
@@ -3576,6 +3590,20 @@ def points_my():
         month_pts = sum(t.points for t in txns
                         if t.txn_type == "reward" and t.created_at
                         and t.created_at.strftime("%Y-%m") == month)
+        # v2.81: صفة الحساب ودوره وطبيعة عمله - تظهر في بطاقة الهوية أعلى «نقاطي»
+        role = getattr(current_user, "role", None)
+        dept = getattr(current_user, "department", None)
+        emp_row = None
+        if getattr(current_user, "employee_id", None):
+            emp_row = session.get(Employee, current_user.employee_id)
+        identity = {
+            "full_name": current_user.full_name_ar,
+            "username": current_user.username,
+            "role": (role.name_ar or role.name) if role else None,
+            "job_title": getattr(current_user, "job_title", None),
+            "department": dept.name_ar if dept else None,
+            "employee_number": emp_row.employee_number if emp_row else None,
+        }
         return render_template(
             "hr/points_my.html",
             page_title="نقاطي",
@@ -3587,6 +3615,7 @@ def points_my():
             txns=txns,
             month_reward_points=round(month_pts, 2),
             month_reward_value=round(month_pts * pv, 2),
+            identity=identity,
         )
 
 
@@ -3768,3 +3797,73 @@ def points_bonus_close():
         flash(f"تم احتساب مكافآت شهر {month}: {len(rows)} حركة | "
               f"{total_pts:g} نقطة = {total_pts * pv:,.2f} د.ل (أُغلقت للترحيل)", "success")
     return redirect(url_for("hr.points_admin") + f"?month={month}")
+
+
+# ---------------------------------------------------------------
+# v2.81: قوالب النقاط الجاهزة (حسب الدور / طبيعة العمل)
+# ---------------------------------------------------------------
+
+@hr_bp.route("/points/templates/add", methods=["POST"])
+@login_required
+def points_templates_add():
+    if not _points_require_admin():
+        return redirect(url_for("hr.hr_dashboard"))
+    from src.core.models.hr_models import PointsTemplate
+    with get_web_session() as session:
+        name_ar = (request.form.get("name_ar") or "").strip()
+        reason = (request.form.get("reason") or "").strip()
+        txn_type = request.form.get("txn_type") or ""
+        try:
+            points = float(request.form.get("points") or 0)
+        except ValueError:
+            points = 0
+        role_id = (request.form.get("role_id") or "").strip() or None
+        job_title = (request.form.get("job_title") or "").strip() or None
+        if not name_ar:
+            flash("اسم القالب مطلوب", "danger")
+            return redirect(url_for("hr.points_admin"))
+        if txn_type not in ("deduction", "reward"):
+            flash("نوع القالب غير صحيح", "danger")
+            return redirect(url_for("hr.points_admin"))
+        if points <= 0:
+            flash("عدد نقاط القالب يجب أن يكون أكبر من صفر", "danger")
+            return redirect(url_for("hr.points_admin"))
+        if not reason:
+            flash("سبب القالب مطلوب (يظهر للموظف)", "danger")
+            return redirect(url_for("hr.points_admin"))
+        if role_id:
+            from src.core.models.base_models import Role
+            if not session.get(Role, role_id):
+                flash("الدور المحدد غير موجود", "danger")
+                return redirect(url_for("hr.points_admin"))
+        session.add(PointsTemplate(
+            name_ar=name_ar, role_id=role_id, job_title=job_title,
+            txn_type=txn_type, points=points, reason=reason,
+        ))
+        session.commit()
+        scope = "للجميع"
+        if role_id:
+            from src.core.models.base_models import Role
+            r = session.get(Role, role_id)
+            scope = f"لدور «{r.name_ar or r.name}»" if r else "لدور محدد"
+        elif job_title:
+            scope = f"لوظيفة تحتوي «{job_title}»"
+        flash(f"تم حفظ القالب «{name_ar}» ({scope})", "success")
+    return redirect(url_for("hr.points_admin"))
+
+
+@hr_bp.route("/points/templates/<tid>/delete", methods=["POST"])
+@login_required
+def points_template_delete(tid):
+    if not _points_require_admin():
+        return redirect(url_for("hr.hr_dashboard"))
+    from src.core.models.hr_models import PointsTemplate
+    with get_web_session() as session:
+        t = session.get(PointsTemplate, tid)
+        if t:
+            session.delete(t)
+            session.commit()
+            flash("تم حذف القالب", "success")
+        else:
+            flash("القالب غير موجود", "danger")
+    return redirect(url_for("hr.points_admin"))

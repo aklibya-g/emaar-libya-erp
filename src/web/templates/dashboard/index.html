@@ -150,6 +150,28 @@
 </div>
 {% endif %}
 
+<!-- نقاطي (v2.81) - بطاقة رصيد كل حساب -->
+<a href="{{ url_for('hr.points_my') }}" style="display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,#1e3a8a,#4338ca 55%,#6d28d9);border-radius:16px;padding:16px 20px;margin-bottom:24px;color:#fff;text-decoration:none;box-shadow:0 8px 24px rgba(67,56,202,0.25);flex-wrap:wrap">
+  <div style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:24px;color:#fbbf24"><i class="bi bi-star-fill"></i></div>
+  <div style="flex:1;min-width:200px">
+    <div style="font-size:15px;font-weight:800">نقاطي</div>
+    <div style="font-size:12px;opacity:0.9">اضغط لعرض عقوباتك ومكافآتك كاملة بالأسباب — نقاطك محسوبة حسب صفة حسابك ودورك وطبيعة عملك</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:26px;font-weight:800;line-height:1.2;color:{% if points_balance > 0 %}#6ee7b7{% elif points_balance < 0 %}#fca5a5{% else %}#ffffff{% endif %}">{{ "{:g}".format(points_balance) }} <span style="font-size:12px;font-weight:600">نقطة</span></div>
+    <div style="font-size:11px;opacity:0.85">= {{ "{:,.2f}".format(points_balance * points_point_value) }} د.ل (رصيدك)</div>
+  </div>
+  <div style="text-align:center;border-right:1px solid rgba(255,255,255,0.25);padding-right:16px">
+    <div style="font-size:16px;font-weight:800;color:#6ee7b7">+{{ "{:g}".format(points_month_rewards) }}</div>
+    <div style="font-size:11px;opacity:0.85">مكافآت الشهر</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:16px;font-weight:800;color:#fca5a5">−{{ "{:g}".format(points_month_deductions) }}</div>
+    <div style="font-size:11px;opacity:0.85">خصومات الشهر</div>
+  </div>
+  <div style="font-size:18px;opacity:0.8"><i class="bi bi-arrow-left"></i></div>
+</a>
+
 <!-- Main Stats -->
 <div class="dash-stats">
   <a href="{{ url_for('employees.employees_list') }}" class="dash-stat">
