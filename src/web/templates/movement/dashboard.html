@@ -89,6 +89,9 @@
             <h3 class="mb-0 fw-bold">{{ active_orders }}</h3>
             <div class="mt-2" style="font-size:10px;">
               <span style="background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:20px;">{{ today_trips }} رحلة اليوم</span>
+              {% if pending_movement_count %}
+              <span style="background:rgba(220,53,69,0.95);padding:2px 8px;border-radius:20px;font-weight:700;box-shadow:0 0 6px rgba(255,255,255,0.35);"><i class="bi bi-bell-fill me-1"></i>{{ pending_movement_count }} بانتظار اعتماد الحركة</span>
+              {% endif %}
             </div>
           </div>
           <div style="width:50px;height:50px;border-radius:12px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;">

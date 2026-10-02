@@ -13,6 +13,15 @@ from datetime import date, datetime, timedelta
 movement_bp = Blueprint("movement", __name__, url_prefix="/movement")
 
 
+def _pending_movement_orders(session):
+    """v2.76: الأوامر بانتظار اعتماد الحركة — مصدر واحد للعدّاد والبلاطة
+    (يمنع اختلاف رقم البطاقة عن محتوى لوحة التنبيهات)."""
+    return session.query(WorkOrder).filter(
+        WorkOrder.status == "marketing_approved",
+        WorkOrder.is_deleted == False,
+    ).order_by(WorkOrder.created_at.desc()).all()
+
+
 @movement_bp.route("/")
 @login_required
 def movement_dashboard():
@@ -32,6 +41,8 @@ def movement_dashboard():
 
         active_orders = session.query(func.count(WorkOrder.id)).filter(WorkOrder.status == "active", WorkOrder.is_deleted == False).scalar() or 0
         today_trips = session.query(func.count(Trip.id)).filter(Trip.trip_date == date.today()).scalar() or 0
+        # v2.76: عدّاد «بانتظار اعتماد الحركة» على بطاقة امور التشغيل
+        pending_movement_count = len(_pending_movement_orders(session))
 
         recent_orders = session.query(WorkOrder).filter(WorkOrder.is_deleted == False).order_by(WorkOrder.created_at.desc()).limit(10).all()
         recent_trips = session.query(Trip).order_by(Trip.created_at.desc()).limit(10).all()
@@ -78,6 +89,7 @@ def movement_dashboard():
 
         return render_template("movement/dashboard.html",
                              page_title="قسم الحركة",
+                             pending_movement_count=pending_movement_count,
                              total_vehicles=total_vehicles,
                              active_vehicles=active_vehicles,
                              maintenance_vehicles=maintenance_vehicles,
@@ -330,10 +342,7 @@ def movement_alerts():
 
         # v2.75: الأوامر بانتظار اعتماد الحركة — بلاطة أولى في لوحة الحركة
         # (+ خلفية للإشعارات: الأوامر التي اعتُمدت قبل هذه النسخة بلا تنبيه)
-        pending_qs = session.query(WorkOrder).filter(
-            WorkOrder.status == "marketing_approved",
-            WorkOrder.is_deleted == False,
-        ).order_by(WorkOrder.created_at.desc()).limit(15).all()
+        pending_qs = _pending_movement_orders(session)[:15]
         if pending_qs:
             from src.web.routes.marketing import _notify_awaiting_movement
             created = 0
