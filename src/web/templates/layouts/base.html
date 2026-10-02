@@ -27,7 +27,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
-  {% block extra_css %}{% endblock %}
+  <!--EXTRA_CSS_START-->{% block extra_css %}{% endblock %}<!--EXTRA_CSS_END-->
 </head>
 <body>
   {% if current_user.is_authenticated %}
@@ -558,17 +558,13 @@
         const t = (a.getAttribute('target') || '_self').toLowerCase();
         return t === '_self';
       }
-      // --- v2.82: حراسات — لا نُطلق ملء الشاشة إذا كان التكبير مفعّلاً أو أثناء الكتابة أو بالاختصارات ---
+      // --- v2.82/v2.83: حراسات — لا نُطلق ملء الشاشة أثناء الكتابة أو بالاختصارات أو من أزرار التكبير ---
       function isEditableTarget(t) {
         return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
       }
+      // v2.83: تكبير CSS (emaar-zoom) يصمد داخل ملء الشاشة ومغادرةها (مُختبر) — لا سبب لمنع الاستئناف.
+      // نحرس فقط على تقريب اللمس (visualViewport) الذي قد يتأثر بانتقال وضع العرض.
       function isZoomedView() {
-        try {
-          var z = parseFloat(localStorage.getItem('emaar-zoom'));
-          if (z && Math.abs(z - 1) > 0.001) return true;
-        } catch (e) {}
-        var hz = parseFloat(document.documentElement.style.zoom);
-        if (hz && Math.abs(hz - 1) > 0.001) return true;
         if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.01) return true;
         return false;
       }
@@ -623,10 +619,131 @@
         document.body.appendChild(h);
       }
 
-      if (fsGet() && !fsElement()) {
-        showHint();
-        attachResume();
+      // v2.83: استئناف فوري عند تحميل الصفحة — بعد تنقّل بعثه المستخدم يسمح المتصفح
+      // بطلب ملء الشاشة دون تفاعل إضافي، فلا تظهر الشاشة مصغّرة إطلاقاً.
+      // إن فشل الطلب (لا توجد بعثة/صفحة خلفية) يظهر زر «استئناف ملء الشاشة» كخطة ب،
+      // وتبقى مستمعات النقر/لوحة المفاتيح جاهزة لاستئنافه عند أول تفاعل.
+      function autoResume() {
+        if (!fsGet() || fsElement() || fsPending) return;
+        if (document.visibilityState && document.visibilityState !== 'visible') { showHint(); return; }
+        requestFs(document.documentElement).then(hideHint).catch(function() { showHint(); });
       }
+      if (fsGet() && !fsElement()) {
+        attachResume();
+        autoResume();
+      }
+      window.addEventListener('pageshow', function() { autoResume(); });
+    })();
+
+    // v2.83: تنقّل داخلي أثناء ملء الشاشة — المتصفح يلغي ملء الشاشة مع أي صفحة جديدة،
+    // فبدل التنقّل نستبدل محتوى الصفحة داخل نفس المستند فلا تُلغى أبداً.
+    // يعمل فقط عند تفعيل نية ملء الشاشة (emaar_fs_intent=1) — خارجه لا يتغير أي سلوك إطلاقاً.
+    (function() {
+      var busy = false;
+      var swapped = false;
+
+      function fsIntent() {
+        try { return localStorage.getItem('emaar_fs_intent') === '1'; } catch (e) { return false; }
+      }
+      function bindSidebar() {
+        document.querySelectorAll('.sidebar .nav-item').forEach(function(link) {
+          link.addEventListener('click', function() {
+            if (window.innerWidth < 992) closeSidebar();
+          });
+        });
+      }
+      // عقد بين علامتي مرساة داخل root (head أو body) — تُنزع القديمة وتُدرج الجديدة بترتيبها
+      function markers(root, name) {
+        var nodes = Array.prototype.slice.call(root.childNodes);
+        var s = -1, e = -1, i;
+        for (i = 0; i < nodes.length; i++) {
+          if (nodes[i].nodeType === 8 && nodes[i].data === name + '_START') s = i;
+          else if (nodes[i].nodeType === 8 && nodes[i].data === name + '_END' && s !== -1) { e = i; break; }
+        }
+        if (s === -1 || e === -1) return null;
+        return { root: root, anchor: nodes[e], old: nodes.slice(s + 1, e) };
+      }
+      function syncSection(targetRoot, sourceRoot, name) {
+        var src = markers(sourceRoot, name);
+        if (!src) return;
+        var dst = markers(targetRoot, name);
+        if (!dst) return;
+        dst.old.forEach(function(n) { if (n.parentNode) n.parentNode.removeChild(n); });
+        src.old.forEach(function(n) {
+          dst.root.insertBefore(document.importNode(n, true), dst.anchor);
+        });
+      }
+      function runScripts(container) {
+        Array.prototype.slice.call(container.querySelectorAll('script')).forEach(function(old) {
+          var s = document.createElement('script');
+          Array.prototype.slice.call(old.attributes).forEach(function(a) {
+            s.setAttribute(a.name, a.value);
+          });
+          if (!old.src) s.textContent = old.textContent;
+          old.parentNode.replaceChild(s, old);
+        });
+      }
+      function syncSidebar(doc) {
+        var newNav = doc.querySelector('#sidebar .sidebar-nav');
+        var curNav = document.querySelector('#sidebar .sidebar-nav');
+        if (newNav && curNav) {
+          curNav.innerHTML = newNav.innerHTML;
+          bindSidebar();
+        }
+      }
+      function go(url, push) {
+        if (busy) return;
+        busy = true;
+        // النية مفعّلة لكن الشاشة خارج ملء الشاشة: نطلبها الآن (لدينا حركة النقر) ثم نستبدل
+        if (fsIntent() && !document.fullscreenElement && !document.webkitFullscreenElement) {
+          try {
+            var r = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+            if (r) Promise.resolve(r.call(document.documentElement)).catch(function() {});
+          } catch (e) {}
+        }
+        fetch(url, { credentials: 'same-origin' }).then(function(resp) {
+          var ct = (resp.headers.get('content-type') || '');
+          if (!resp.ok || ct.indexOf('text/html') === -1) { busy = false; location.href = url; return null; }
+          return resp.text().then(function(html) {
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var cur = document.querySelector('.page-content');
+            var next = doc.querySelector('.page-content');
+            if (!cur || !next) { busy = false; location.href = resp.url || url; return; }
+            var finalUrl = resp.url || url;
+            cur.innerHTML = next.innerHTML;
+            runScripts(cur);
+            syncSection(document.head, doc.head, 'EXTRA_CSS');
+            syncSection(document.body, doc.body, 'EXTRA_JS');
+            if (doc.title) document.title = doc.title;
+            syncSidebar(doc);
+            if (push && finalUrl !== location.href) history.pushState({ fsnav: 1 }, '', finalUrl);
+            swapped = true;
+            busy = false;
+            window.scrollTo(0, 0);
+          });
+        }).catch(function() { busy = false; location.href = url; });
+      }
+
+      document.addEventListener('click', function(e) {
+        if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        if (!fsIntent()) return;
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        if ((a.target && a.target !== '_self') || a.hasAttribute('download') || a.hasAttribute('data-no-swap')) return;
+        if (a.hasAttribute('data-bs-toggle') || a.getAttribute('role') === 'button') return;
+        var href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#' || href.toLowerCase().indexOf('javascript:') === 0) return;
+        var u;
+        try { u = new URL(a.href, location.href); } catch (err) { return; }
+        if (u.origin !== location.origin) return;
+        e.preventDefault();
+        if (u.pathname === location.pathname && u.search === location.search) return;
+        go(u.href, true);
+      }, true);
+
+      window.addEventListener('popstate', function() {
+        if (swapped) go(location.href, false);
+      });
     })();
 
     // Flash Messages Auto-hide
@@ -928,6 +1045,6 @@
   </script>
   {% endif %}
   {% include "layouts/print_hook.html" %}
-  {% block extra_js %}{% endblock %}
+  <!--EXTRA_JS_START-->{% block extra_js %}{% endblock %}<!--EXTRA_JS_END-->
 </body>
 </html>
