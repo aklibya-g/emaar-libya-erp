@@ -2,7 +2,18 @@
 <html lang="ar" dir="rtl" data-theme="sky">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // v2.82: إعادة تطبيق تكبير المستخدم قبل أول رسم (يمنع وميضاً ويعيد التكبير بعد كل تنقل)
+    try {
+      (function () {
+        var z = parseFloat(localStorage.getItem('emaar-zoom'));
+        if (z && isFinite(z) && z > 0 && Math.abs(z - 1) > 0.001) {
+          document.documentElement.style.zoom = z;
+        }
+      })();
+    } catch (e) {}
+  </script>
   <meta name="theme-color" content="#63b3ed">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -304,6 +315,11 @@
           <button type="button" id="arabicConvertBtn" class="topbar-notification text-decoration-none" title="تحويل النص من الإنجليزية إلى عربي">
             <span style="font-size:17px;color:var(--text-color);">&#8646;</span>
           </button>
+          <div class="zoom-rail" id="zoomRail" title="تكبير الصفحة — ثابت بعد النقر والتنقل (Ctrl+= تصغير Ctrl+- )">
+            <button type="button" id="zoomOutBtn" class="zoom-rail-btn" tabindex="-1" aria-label="تصغير"><i class="bi bi-dash-lg"></i></button>
+            <button type="button" id="zoomResetBtn" class="zoom-rail-pct" aria-label="إعادة التكبير الافتراضي">100%</button>
+            <button type="button" id="zoomInBtn" class="zoom-rail-btn" tabindex="-1" aria-label="تكبير"><i class="bi bi-plus-lg"></i></button>
+          </div>
           <button type="button" id="fullscreenEnterBtn" class="topbar-notification text-decoration-none" title="تكبير المنظومة لملء شاشة المتصفح">
             <i class="bi bi-fullscreen" style="font-size:17px;"></i>
           </button>
@@ -542,10 +558,30 @@
         const t = (a.getAttribute('target') || '_self').toLowerCase();
         return t === '_self';
       }
-      function resume(e) {
+      // --- v2.82: حراسات — لا نُطلق ملء الشاشة إذا كان التكبير مفعّلاً أو أثناء الكتابة أو بالاختصارات ---
+      function isEditableTarget(t) {
+        return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
+      }
+      function isZoomedView() {
+        try {
+          var z = parseFloat(localStorage.getItem('emaar-zoom'));
+          if (z && Math.abs(z - 1) > 0.001) return true;
+        } catch (e) {}
+        var hz = parseFloat(document.documentElement.style.zoom);
+        if (hz && Math.abs(hz - 1) > 0.001) return true;
+        if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.01) return true;
+        return false;
+      }
+      function resume(e, force) {
         if (e && e.target && e.target.closest && e.target.closest('#fsResumeHintCancel')) return;
         if (fsElement()) { detachResume(); hideHint(); return; }
         if (e && isPageLink(e.target)) return; // سيُلغى مع التنقل — نترك الاستئناف لصفحة أخرى
+        if (!force) {
+          if (e && (e.ctrlKey || e.metaKey || e.altKey)) return;      // اختصارات التكبير لا تُطلق ملء الشاشة
+          if (e && isEditableTarget(e.target)) return;                // النقر/الكتابة في الحقول لا تُطلقها
+          if (e && e.target && e.target.closest && e.target.closest('#zoomRail')) return; // أزرار التكبير لا تُطلقها
+          if (isZoomedView()) return;                                 // أثناء التكبير لا نُغيّر عرض الصفحة إطلاقاً
+        }
         detachResume();
         requestFs(document.documentElement).then(hideHint).catch(function() {});
       }
@@ -583,7 +619,7 @@
         });
         h.appendChild(label);
         h.appendChild(x);
-        h.addEventListener('click', function() { resume(null); });
+        h.addEventListener('click', function() { resume(null, true); });
         document.body.appendChild(h);
       }
 
@@ -814,6 +850,7 @@
     })();
   </script>
   <script src="{{ url_for('static', filename='js/arabic_input.js') }}?v=1"></script>
+  <script src="{{ url_for('static', filename='js/zoom.js') }}?v=2.82"></script>
   {% if current_user.is_authenticated %}
   <script>
   (function () {

@@ -2487,3 +2487,52 @@ html[data-theme="naqi"] .badge-secondary { background: rgba(16, 18, 20, 0.08) !i
   }
   .marks-ph, .marks-ph-circle { border-color: #555 !important; color: #333 !important; }
 }
+
+/* --- v2.82: شريط تكبير الصفحة الثابت --- */
+.zoom-rail {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.zoom-rail-btn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: all var(--transition-fast);
+}
+.zoom-rail-btn:hover:not(:disabled) { background: var(--bg-card); color: var(--accent); }
+.zoom-rail-btn:disabled { opacity: 0.35; cursor: default; }
+.zoom-rail-pct {
+  min-width: 44px;
+  height: 26px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 7px;
+  transition: all var(--transition-fast);
+}
+.zoom-rail-pct:hover { background: var(--bg-card); color: var(--accent); }
+@media (max-width: 575.98px) {
+  .zoom-rail { display: none; }
+}
+/* الطباعة تتم دائماً بنسبة 100% بغض النظر عن تكبير الشاشة */
+@media print {
+  html, body { zoom: 1 !important; }
+}
