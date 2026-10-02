@@ -256,6 +256,14 @@
     <div class="sec-title">اسعار ايجار الحافلات</div>
     <div class="sec-desc">ادارة اسعار الايجار اليومية حسب نوع السيارة</div>
   </a>
+  <a href="{{ url_for('marketing.route_pricing') }}" class="section-card">
+    <div class="sec-icon" style="background:rgba(139,92,246,0.1);color:#8b5cf6;"><i class="bi bi-signpost-split"></i></div>
+    <div class="sec-title">تسعير الرحلات بالمسار</div>
+    <div class="sec-desc">سعر تلقائي ثابت من (من ← الى) ونوع الرحلة - لا يعتمد على عدد الايام</div>
+    <div class="sec-badges">
+      <span class="sec-badge" style="background:#ede9fe;color:#6d28d9;">{{ route_prices_count }} تسعير</span>
+    </div>
+  </a>
 </div>
 
 <!-- Alerts + Approval -->

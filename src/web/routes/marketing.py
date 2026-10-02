@@ -203,6 +203,9 @@ def dashboard():
             SchoolDriverEntitlement.year == current_year
         ).scalar() or 0
 
+        from src.core.models.marketing_models import RouteTripPrice
+        route_prices_count = session.query(RouteTripPrice).count()
+
         return render_template(
             "marketing/dashboard.html",
             page_title="لوحة تحكم التسويق التجاري",
@@ -220,6 +223,7 @@ def dashboard():
             school_driver_trips=school_driver_trips,
             school_driver_value=school_driver_value,
             pending_orders=pending_orders,
+            route_prices_count=route_prices_count,
         )
 
 
@@ -566,6 +570,17 @@ def _can_adjust(session):
     return bool(sp and sp.can_view)
 
 
+def _pricing_mode(form) -> str:
+    """وضع التسعير من النموذج: manual (افتراضي) / route / bus_rental.
+    توافق مع النماذج القديمة التي ترسل is_auto_pricing فقط."""
+    mode = form.get("pricing_mode") or ""
+    if mode in ("manual", "route", "bus_rental"):
+        return mode
+    if form.get("is_auto_pricing") == "1":
+        return "bus_rental"
+    return "manual"
+
+
 @marketing_bp.route("/work-orders/add", methods=["GET", "POST"])
 @login_required
 def work_order_add():
@@ -624,7 +639,8 @@ def work_order_add():
                 related_order_id=request.form.get("related_order_id") or None,
                 amendment_reason=request.form.get("amendment_reason") or None,
                 trip_type=request.form.get("trip_type") or "internal",
-                is_auto_pricing=request.form.get("is_auto_pricing") == "1",
+                pricing_mode=_pricing_mode(request.form),
+                is_auto_pricing=_pricing_mode(request.form) == "bus_rental",
             )
             session.add(order)
             session.flush()
@@ -828,7 +844,8 @@ def work_order_edit(order_id):
             order.is_draft = True
             order.status = "draft"
             order.trip_type = request.form.get("trip_type") or "internal"
-            order.is_auto_pricing = request.form.get("is_auto_pricing") == "1"
+            order.pricing_mode = _pricing_mode(request.form)
+            order.is_auto_pricing = order.pricing_mode == "bus_rental"
             # حذف الحافلات القديمة وإعادة اضافتها
             for old_bus in order.buses:
                 session.delete(old_bus)
@@ -2275,3 +2292,164 @@ def api_client_phone(client_id):
         if client:
             return jsonify({"success": True, "phone": client.phone or ""})
         return jsonify({"success": True, "phone": ""})
+
+
+# ============================================================
+# ROUTE TRIP PRICES - تسعير الرحلات بالمسار
+# سعر ثابت حسب (من <- الى) ونوع الرحلة - لا يعتمد على عدد ايام الرحلة
+# ============================================================
+
+ROUTE_TRIP_ROUTE_LABELS = {
+    "oneway": "ذهاب فقط",
+    "roundtrip": "ذهاب و عودة",
+    "return": "عودة فقط",
+}
+
+
+def _route_pricing_locations(session):
+    """نقاط الانطلاق والوجهات من اوامر التشغيل + جدول تسعير المسارات (للاقتراحات)."""
+    from src.core.models.marketing_models import RouteTripPrice
+    locs = set()
+    for col in (WorkOrder.trip_from, WorkOrder.trip_to):
+        for v in session.query(col).filter(
+            WorkOrder.is_deleted == False, col.isnot(None), col != ""
+        ).distinct().all():
+            if v[0] and v[0].strip():
+                locs.add(v[0].strip())
+    for col in (RouteTripPrice.route_from, RouteTripPrice.route_to):
+        for v in session.query(col).distinct().all():
+            if v[0] and v[0].strip():
+                locs.add(v[0].strip())
+    return sorted(locs)
+
+
+def _read_route_pricing_form():
+    """قراءة وتوحيد حقول نموذج تسعير المسار. ترجع (route_from, route_to, trip_route, price, notes, error)."""
+    route_from = (request.form.get("route_from") or "").strip()
+    route_to = (request.form.get("route_to") or "").strip()
+    trip_route = request.form.get("trip_route") or ""
+    notes = (request.form.get("notes") or "").strip() or None
+    try:
+        price = float(request.form.get("price") or 0)
+    except ValueError:
+        price = 0
+    if not route_from or not route_to or trip_route not in ROUTE_TRIP_ROUTE_LABELS:
+        return None, None, None, 0, None, "يجب ادخال نقطة الانطلاق والوجهة ونوع الرحلة"
+    if price <= 0:
+        return None, None, None, 0, None, "يجب ادخال سعر صحيح اكبر من صفر"
+    return route_from, route_to, trip_route, price, notes, None
+
+
+@marketing_bp.route("/route-pricing")
+@login_required
+def route_pricing():
+    with get_web_session() as session:
+        from src.core.models.marketing_models import RouteTripPrice
+        prices = session.query(RouteTripPrice).order_by(
+            RouteTripPrice.route_from.asc(), RouteTripPrice.route_to.asc()
+        ).all()
+        return render_template(
+            "marketing/route_pricing.html",
+            page_title="تسعير الرحلات بالمسار",
+            prices=prices,
+            trip_route_labels=ROUTE_TRIP_ROUTE_LABELS,
+            locations=_route_pricing_locations(session),
+        )
+
+
+@marketing_bp.route("/route-pricing/add", methods=["POST"])
+@login_required
+def route_pricing_add():
+    route_from, route_to, trip_route, price, notes, error = _read_route_pricing_form()
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("marketing.route_pricing"))
+    with get_web_session() as session:
+        from src.core.models.marketing_models import RouteTripPrice
+        existing = session.query(RouteTripPrice).filter(
+            RouteTripPrice.route_from == route_from,
+            RouteTripPrice.route_to == route_to,
+            RouteTripPrice.trip_route == trip_route,
+        ).first()
+        if existing:
+            existing.price = price
+            existing.notes = notes
+            session.commit()
+            flash("تم تحديث تسعير هذا المسار (موجود مسبقاً بنفس البيانات)", "success")
+        else:
+            session.add(RouteTripPrice(
+                route_from=route_from,
+                route_to=route_to,
+                trip_route=trip_route,
+                price=price,
+                notes=notes,
+            ))
+            session.commit()
+            flash("تم اضافة تسعير المسار بنجاح", "success")
+        return redirect(url_for("marketing.route_pricing"))
+
+
+@marketing_bp.route("/route-pricing/<price_id>/edit", methods=["POST"])
+@login_required
+def route_pricing_edit(price_id):
+    route_from, route_to, trip_route, price, notes, error = _read_route_pricing_form()
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("marketing.route_pricing"))
+    with get_web_session() as session:
+        from src.core.models.marketing_models import RouteTripPrice
+        row = session.query(RouteTripPrice).get(price_id)
+        if not row:
+            flash("تسعير المسار غير موجود", "danger")
+            return redirect(url_for("marketing.route_pricing"))
+        dupe = session.query(RouteTripPrice).filter(
+            RouteTripPrice.id != price_id,
+            RouteTripPrice.route_from == route_from,
+            RouteTripPrice.route_to == route_to,
+            RouteTripPrice.trip_route == trip_route,
+        ).first()
+        if dupe:
+            flash("مسار بنفس (من <- الى) ونوع الرحلة موجود مسبقاً - عدّل السعر الحالي بدلاً من التكرار", "danger")
+            return redirect(url_for("marketing.route_pricing"))
+        row.route_from = route_from
+        row.route_to = route_to
+        row.trip_route = trip_route
+        row.price = price
+        row.notes = notes
+        session.commit()
+        flash("تم تحديث تسعير المسار بنجاح", "success")
+        return redirect(url_for("marketing.route_pricing"))
+
+
+@marketing_bp.route("/route-pricing/<price_id>/delete", methods=["POST"])
+@login_required
+def route_pricing_delete(price_id):
+    with get_web_session() as session:
+        from src.core.models.marketing_models import RouteTripPrice
+        row = session.query(RouteTripPrice).get(price_id)
+        if row:
+            session.delete(row)
+            session.commit()
+            flash("تم حذف تسعير المسار بنجاح", "success")
+        return redirect(url_for("marketing.route_pricing"))
+
+
+@marketing_bp.route("/api/route-trip-price")
+@login_required
+def api_route_trip_price():
+    """جلب سعر المسار الثابت (يستخدمه نموذج امر التشغيل في وضع تسعير من المسار)."""
+    route_from = (request.args.get("from") or "").strip()
+    route_to = (request.args.get("to") or "").strip()
+    trip_route = request.args.get("trip_route") or ""
+    with get_web_session() as session:
+        from src.core.models.marketing_models import RouteTripPrice
+        if not route_from or not route_to or trip_route not in ROUTE_TRIP_ROUTE_LABELS:
+            return jsonify({"success": False, "price": 0})
+        row = session.query(RouteTripPrice).filter(
+            RouteTripPrice.route_from == route_from,
+            RouteTripPrice.route_to == route_to,
+            RouteTripPrice.trip_route == trip_route,
+        ).first()
+        if row:
+            return jsonify({"success": True, "price": row.price, "id": row.id})
+        return jsonify({"success": False, "price": 0})

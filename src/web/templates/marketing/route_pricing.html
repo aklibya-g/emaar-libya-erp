@@ -1,0 +1,265 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ page_title }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('marketing.dashboard') }}" class="back-btn-header">
+        <i class="bi bi-arrow-right"></i>
+        لوحة التحكم
+      </a>
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a href="{{ url_for('marketing.dashboard') }}">التسويق التجاري</a></li>
+            <li class="breadcrumb-item active">تسعير الرحلات بالمسار</li>
+          </ol>
+        </nav>
+        <h1><i class="bi bi-signpost-split me-2"></i>تسعير الرحلات بالمسار</h1>
+      </div>
+    </div>
+    <div class="d-flex gap-3 header-actions">
+      <button type="button" class="btn btn-new" data-bs-toggle="modal" data-bs-target="#addRoutePriceModal">
+        <i class="bi bi-plus-circle me-1"></i>اضافة تسعير مسار
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Info -->
+<div class="card mb-4" style="border-radius:14px;border:1px solid #ede9fe;background:linear-gradient(135deg,#f5f3ff,#ede9fe)">
+  <div class="card-body d-flex align-items-center gap-3" style="padding:16px 20px">
+    <i class="bi bi-info-circle" style="font-size:20px;color:#7c3aed"></i>
+    <div style="font-size:13px;color:#4c1d95">
+      سعر تلقائي ثابت يُحسب من (<strong>من ← الى</strong>) و<strong>نوع الرحلة</strong> — <strong>لا يعتمد على عدد ايام الرحلة</strong>.
+      عند اختيار وضع «تسعير من المسار» في أمر التشغيل، ينزل هذا السعر تلقائياً على كل حافلة.
+      الوضع الافتراضي في اوامر التشغيل يبقى <strong>التسعير اليدوي</strong>.
+    </div>
+  </div>
+</div>
+
+<!-- Stats + Search -->
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    <div style="border-radius:14px;padding:14px 18px;background:linear-gradient(135deg,#7c3aed,#a78bfa);color:#fff;">
+      <div style="font-size:11px;opacity:0.9;">اسعار المسارات المسجلة</div>
+      <div style="font-size:26px;font-weight:800;line-height:1.2;">{{ prices|length }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div style="border-radius:14px;padding:14px 18px;background:linear-gradient(135deg,#0ea5e9,#38bdf8);color:#fff;">
+      <div style="font-size:11px;opacity:0.9;">نقاط (انطلاق / وصول) مختلفة</div>
+      <div style="font-size:26px;font-weight:800;line-height:1.2;">{{ (prices|map(attribute='route_from')|list + prices|map(attribute='route_to')|list)|unique|list|length }}</div>
+    </div>
+  </div>
+  <div class="col-md-6 d-flex align-items-center">
+    <div class="input-group">
+      <span class="input-group-text" style="border-radius:10px 0 0 10px;background:#f8fafc;border-color:#e2e8f0"><i class="bi bi-search"></i></span>
+      <input type="text" id="routeSearch" class="form-control" placeholder="بحث في (من / الى / نوع الرحلة)..." style="border-radius:0 10px 10px 0;border-color:#e2e8f0" oninput="filterRouteRows()">
+    </div>
+  </div>
+</div>
+
+<!-- Prices Table -->
+<div class="card" style="border-radius:14px;border:1px solid var(--border-color,#e2e8f0);overflow:hidden">
+  <div class="card-body p-0">
+    {% if prices %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0" style="font-size:13px" id="routePricesTable">
+        <thead>
+          <tr style="background:linear-gradient(135deg,#4c1d95,#7c3aed);color:#fff">
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">#</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700"><i class="bi bi-geo-alt me-1"></i>من</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700"><i class="bi bi-geo-alt-fill me-1"></i>الى</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">نوع الرحلة</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">السعر الثابت (د.ل)</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">ملاحظات</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">العمليات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in prices %}
+          <tr style="border-bottom:1px solid var(--border-color,#f1f5f9)"
+              data-id="{{ p.id }}"
+              data-from="{{ p.route_from }}"
+              data-to="{{ p.route_to }}"
+              data-trip="{{ p.trip_route }}"
+              data-price="{{ p.price }}"
+              data-notes="{{ p.notes or '' }}">
+            <td style="padding:12px;text-align:center;color:#64748b;font-weight:600">{{ loop.index }}</td>
+            <td style="padding:12px;text-align:center;font-weight:700;color:#1e40af;font-size:14px">{{ p.route_from }}</td>
+            <td style="padding:12px;text-align:center;font-weight:700;color:#9f1239;font-size:14px">{{ p.route_to }}</td>
+            <td style="padding:12px;text-align:center">
+              {% if p.trip_route == 'oneway' %}
+              <span style="background:#dbeafe;color:#1d4ed8;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px"><i class="bi bi-arrow-left me-1"></i>{{ trip_route_labels.get(p.trip_route, p.trip_route) }}</span>
+              {% elif p.trip_route == 'roundtrip' %}
+              <span style="background:#ede9fe;color:#6d28d9;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px"><i class="bi bi-arrow-left-right me-1"></i>{{ trip_route_labels.get(p.trip_route, p.trip_route) }}</span>
+              {% else %}
+              <span style="background:#dcfce7;color:#15803d;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px"><i class="bi bi-arrow-right me-1"></i>{{ trip_route_labels.get(p.trip_route, p.trip_route) }}</span>
+              {% endif %}
+            </td>
+            <td style="padding:12px;text-align:center">
+              <span style="font-weight:800;color:#059669;font-size:18px">{{ "{:,.0f}".format(p.price) }}</span>
+              <span style="font-size:10px;color:#64748b">د.ل</span>
+            </td>
+            <td style="padding:12px;text-align:center;font-size:12px;color:#64748b">{{ p.notes or '-' }}</td>
+            <td style="padding:12px;text-align:center">
+              <button type="button" class="btn btn-sm btn-outline-primary me-1" style="border-radius:8px" onclick="openEditModal(this)" title="تعديل">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <form method="POST" action="{{ url_for('marketing.route_pricing_delete', price_id=p.id) }}" class="d-inline" onsubmit="return confirm('هل أنت متأكد من حذف تسعير هذا المسار؟')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius:8px" title="حذف">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:60px 20px">
+      <i class="bi bi-signpost-split" style="font-size:48px;color:#cbd5e1;margin-bottom:16px;display:block"></i>
+      <h5 style="color:#64748b;font-weight:600;margin-bottom:8px">لا توجد اسعار مسارات مسجلة</h5>
+      <p style="color:#94a3b8;font-size:13px">اضغط "اضافة تسعير مسار" لتسجيل سعر تلقائي من (من ← الى) ونوع الرحلة</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<datalist id="locationsList">
+  {% for loc in locations %}<option value="{{ loc }}"></option>{% endfor %}
+</datalist>
+
+<!-- Add Route Price Modal -->
+<div class="modal fade" id="addRoutePriceModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content" style="border-radius:16px;border:2px solid #7c3aed">
+      <div class="modal-header" style="background:linear-gradient(135deg,#4c1d95,#7c3aed);color:#fff;border-radius:14px 14px 0 0">
+        <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>اضافة تسعير مسار جديد</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('marketing.route_pricing_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">من <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="route_from" list="locationsList" required placeholder="نقطة الانطلاق" style="border-radius:10px" autocomplete="off">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">الى <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="route_to" list="locationsList" required placeholder="الوجهة النهائية" style="border-radius:10px" autocomplete="off">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">نوع الرحلة <span class="text-danger">*</span></label>
+              <select class="form-select" name="trip_route" required style="border-radius:10px">
+                <option value="">اختر النوع</option>
+                {% for key, label in trip_route_labels.items() %}
+                <option value="{{ key }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">السعر الثابت (د.ل) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" name="price" required step="0.01" min="0.01" placeholder="0" style="border-radius:10px;font-weight:700;font-size:16px;color:#7c3aed">
+              <small class="text-muted" style="font-size:11px">لكل حافلة - لا يُضرب في الايام</small>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-bold">ملاحظات</label>
+              <textarea class="form-control" name="notes" rows="2" placeholder="ملاحظات اختيارية..." style="border-radius:10px"></textarea>
+            </div>
+          </div>
+          <div class="alert alert-info py-2 mb-0 mt-3" style="font-size:12px;border-radius:10px">
+            <i class="bi bi-lightbulb me-1"></i>إذا وُجد سعر بنفس (من ← الى ونوع الرحلة) فسيتم <strong>تحديثه</strong> تلقائياً بدلاً من التكرار.
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid #e2e8f0">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">الغاء</button>
+          <button type="submit" class="btn btn-primary" style="border-radius:10px;padding:10px 24px;background:#7c3aed;border-color:#7c3aed">
+            <i class="bi bi-check-lg me-1"></i>حفظ التسعير
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Route Price Modal -->
+<div class="modal fade" id="editRoutePriceModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content" style="border-radius:16px;border:2px solid #7c3aed">
+      <div class="modal-header" style="background:linear-gradient(135deg,#4c1d95,#7c3aed);color:#fff;border-radius:14px 14px 0 0">
+        <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>تعديل تسعير المسار</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" id="editRoutePriceForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">من <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="route_from" id="editRouteFrom" list="locationsList" required style="border-radius:10px" autocomplete="off">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">الى <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="route_to" id="editRouteTo" list="locationsList" required style="border-radius:10px" autocomplete="off">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">نوع الرحلة <span class="text-danger">*</span></label>
+              <select class="form-select" name="trip_route" id="editTripRoute" required style="border-radius:10px">
+                {% for key, label in trip_route_labels.items() %}
+                <option value="{{ key }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">السعر الثابت (د.ل) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" name="price" id="editRoutePrice" required step="0.01" min="0.01" style="border-radius:10px;font-weight:700;font-size:16px;color:#7c3aed">
+              <small class="text-muted" style="font-size:11px">لكل حافلة - لا يُضرب في الايام</small>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-bold">ملاحظات</label>
+              <textarea class="form-control" name="notes" id="editRouteNotes" rows="2" style="border-radius:10px"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid #e2e8f0">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">الغاء</button>
+          <button type="submit" class="btn btn-primary" style="border-radius:10px;padding:10px 24px;background:#7c3aed;border-color:#7c3aed">
+            <i class="bi bi-check-lg me-1"></i>حفظ التعديل
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openEditModal(btn) {
+  var row = btn.closest('tr');
+  document.getElementById('editRoutePriceForm').action = '/marketing/route-pricing/' + row.dataset.id + '/edit';
+  document.getElementById('editRouteFrom').value = row.dataset.from;
+  document.getElementById('editRouteTo').value = row.dataset.to;
+  document.getElementById('editTripRoute').value = row.dataset.trip;
+  document.getElementById('editRoutePrice').value = row.dataset.price;
+  document.getElementById('editRouteNotes').value = row.dataset.notes;
+  var modal = new bootstrap.Modal(document.getElementById('editRoutePriceModal'));
+  modal.show();
+}
+
+function filterRouteRows() {
+  var q = (document.getElementById('routeSearch').value || '').trim().toLowerCase();
+  var rows = document.querySelectorAll('#routePricesTable tbody tr');
+  rows.forEach(function(r) {
+    var text = (r.dataset.from + ' ' + r.dataset.to + ' ' + r.dataset.trip).toLowerCase();
+    r.style.display = (!q || text.indexOf(q) !== -1) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

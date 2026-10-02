@@ -166,6 +166,9 @@ class WorkOrder(Base, TimestampMixin):
     # نوع التسعير (أوتوماتيك من جدول الاسعار / يدوي)
     is_auto_pricing: Mapped[bool] = mapped_column(Boolean, default=False)  # False=يدوي(افتراضي), True=أوتوماتيك
 
+    # وضع التسعير: manual=يدوي (افتراضي) / route=تسعير من المسار / bus_rental=اسعار ايجار الحافلات
+    pricing_mode: Mapped[str] = mapped_column(String(20), default="manual")
+
     # نوع الرحلة (داخل المدينة / خارج المدينة)
     trip_type: Mapped[str] = mapped_column(String(20), default="internal")  # internal / external
 
@@ -348,6 +351,22 @@ class BusRentalPrice(Base, TimestampMixin):
     notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
 
     vehicle_type: Mapped["VehicleType"] = relationship()
+
+
+# ============================================================
+# ROUTE TRIP PRICE (تسعير الرحلات بالمسار)
+# سعر ثابت حسب (من <- الى) ونوع الرحلة - لا يعتمد على عدد ايام الرحلة
+# ============================================================
+
+class RouteTripPrice(Base, TimestampMixin):
+    __tablename__ = "marketing_route_trip_prices"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    route_from: Mapped[str] = mapped_column(String(100), nullable=False)  # من
+    route_to: Mapped[str] = mapped_column(String(100), nullable=False)  # الى
+    trip_route: Mapped[str] = mapped_column(String(30), nullable=False)  # oneway/roundtrip/return
+    price: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)  # سعر ثابت للرحلة
+    notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
 
 
 # ============================================================

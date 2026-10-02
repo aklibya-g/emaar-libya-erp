@@ -244,16 +244,40 @@
     </div>
     <div class="card-body">
       <!-- نظام التسعير -->
+      {% set pm = order.pricing_mode if order and order.pricing_mode else ('bus_rental' if order and order.is_auto_pricing else 'manual') %}
       <div class="row g-3 mb-3 pb-3" style="border-bottom:1px solid var(--border-color)">
         <div class="col-md-12">
           <label class="form-label fw-bold">نظام التسعير</label>
-          <div class="d-flex gap-4 align-items-center mt-1">
-            <div class="form-check form-switch">
-              <input class="form-check-input" type="checkbox" name="is_auto_pricing" id="isAutoPricing" value="1" {% if order and order.is_auto_pricing %}checked{% endif %} onchange="onPricingModeChange()">
-              <label class="form-check-label fw-bold" for="isAutoPricing" id="pricingModeLabel" style="color:#dc2626">تسعير يدوي (ادخال يدوي)</label>
+          <div class="d-flex gap-4 align-items-center mt-1 flex-wrap" role="radiogroup" aria-label="نظام التسعير">
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="pricing_mode" id="pmManual" value="manual" {% if pm == 'manual' %}checked{% endif %} onchange="onPricingModeChange()">
+              <label class="form-check-label fw-bold" for="pmManual" style="color:#dc2626"><i class="bi bi-pencil-square me-1"></i>تسعير يدوي</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="pricing_mode" id="pmRoute" value="route" {% if pm == 'route' %}checked{% endif %} onchange="onPricingModeChange()">
+              <label class="form-check-label fw-bold" for="pmRoute" style="color:#7c3aed"><i class="bi bi-signpost-split me-1"></i>تسعير من المسار</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="pricing_mode" id="pmBusRental" value="bus_rental" {% if pm == 'bus_rental' %}checked{% endif %} onchange="onPricingModeChange()">
+              <label class="form-check-label fw-bold" for="pmBusRental" style="color:#059669"><i class="bi bi-cash-stack me-1"></i>اسعار ايجار الحافلات</label>
             </div>
           </div>
           <small class="text-muted" id="pricingModeHint">سعر الحافلة هو الاجمالي لكل ايام الرحلة (لا يُضرب في عدد الايام)</small>
+          <div id="routePricingBox" style="display:none" class="mt-2 p-2 rounded-3" >
+            <div id="routePriceFound" style="display:none">
+              <i class="bi bi-signpost-split me-1" style="color:#7c3aed"></i>
+              سعر المسار (<span id="routePriceFrom"></span> ← <span id="routePriceTo"></span> | <span id="routePriceType"></span>):
+              <strong id="routePriceValue" style="color:#059669;font-size:15px"></strong> د.ل
+              <span class="text-muted" style="font-size:11px">— ثابت لكل حافلة، لا يُضرب في عدد الايام</span>
+              <button type="button" class="btn btn-sm btn-outline-primary ms-2" style="border-radius:8px" onclick="applyRoutePricing()"><i class="bi bi-arrow-repeat me-1"></i>تطبيق السعر</button>
+            </div>
+            <div id="routePriceMissing" style="display:none">
+              <i class="bi bi-exclamation-triangle me-1" style="color:#dc2626"></i>
+              لا يوجد تسعير مسارات مسجل لهذا المسار.
+              <a href="{{ url_for('marketing.route_pricing') }}" target="_blank">اضافة سعر من تسعير الرحلات بالمسار</a>
+              <button type="button" class="btn btn-sm btn-outline-secondary ms-2" style="border-radius:8px" onclick="fetchRoutePrice(true)" title="إعادة المحاولة"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+          </div>
         </div>
       </div>
       <input type="hidden" name="bus_count" id="busCount" value="0">
@@ -801,11 +825,11 @@ function onVehicleSelect(select, index) {
     if (opt.dataset.driverId) {
       loadDriverTripInfo(opt.dataset.driverId);
     }
-    // Auto-fill bus price from rental prices (only in auto pricing mode)
+    // Auto-fill bus price: rental prices (bus_rental mode) or route price (route mode)
     var vehicleTypeId = opt.dataset.vehicleTypeId || '';
     var seatsCount = opt.dataset.seatsCount || '';
-    var isAuto = document.getElementById('isAutoPricing').checked;
-    if (vehicleTypeId && isAuto) {
+    var pricingMode = getPricingMode();
+    if (vehicleTypeId && pricingMode === 'bus_rental') {
       fetch('/marketing/api/bus-rental-price/' + vehicleTypeId).then(r => r.json()).then(data => {
         if (data.success && data.daily_price > 0) {
           var priceInput = document.querySelector('input[name="bus_price_' + index + '"]');
@@ -818,6 +842,15 @@ function onVehicleSelect(select, index) {
           }
         }
       });
+    } else if (pricingMode === 'route' && window._routePrice > 0) {
+      var routePriceInput = document.querySelector('input[name="bus_price_' + index + '"]');
+      if (routePriceInput) {
+        routePriceInput.value = window._routePrice;
+        routePriceInput.style.color = '#059669';
+        routePriceInput.style.fontWeight = '700';
+        calculateFinalCost();
+        calcDriverShare(index);
+      }
     }
   }
 }
@@ -872,7 +905,8 @@ function calculateFinalCost() {
   const days = parseInt(document.getElementById('durationDays').value) || 0;
   const maintenance = parseFloat(document.getElementById('busMaintenance').value) || 0;
   const transport = parseFloat(document.getElementById('driverTransport').value) || 0;
-  const isAuto = document.getElementById('isAutoPricing').checked;
+  const mode = getPricingMode();
+  const isAuto = (mode === 'bus_rental');
 
   var busPrices = document.querySelectorAll('.bus-price');
   var busTotal = 0;
@@ -924,6 +958,8 @@ function calculateFinalCost() {
     var formula = '';
     if (isAuto) {
       formula = priceDetails.length + ' حافلة × ' + days + ' يوم = ' + busTotal.toFixed(2);
+    } else if (mode === 'route') {
+      formula = priceDetails.length + ' حافلة = ' + busTotal.toFixed(2) + ' (سعر ثابت من المسار - لا يعتمد على الايام)';
     } else {
       formula = priceDetails.length + ' حافلة = ' + busTotal.toFixed(2) + ' (سعر اجمالي)';
     }
@@ -937,36 +973,104 @@ function calculateFinalCost() {
   }
 }
 
+// وضع التسعير الحالي: manual يدوي (افتراضي) / route من المسار / bus_rental اسعار ايجار
+function getPricingMode() {
+  var el = document.querySelector('input[name="pricing_mode"]:checked');
+  return el ? el.value : 'manual';
+}
+
 // تغيير وضع التسعير
 function onPricingModeChange() {
-  var isAuto = document.getElementById('isAutoPricing').checked;
-  var label = document.getElementById('pricingModeLabel');
+  var mode = getPricingMode();
   var hint = document.getElementById('pricingModeHint');
-  if (isAuto) {
-    label.textContent = 'تسعير أوتوماتيك (يقرأ من جدول الاسعار)';
-    label.style.color = '#059669';
+  var box = document.getElementById('routePricingBox');
+  if (mode === 'bus_rental') {
     hint.textContent = 'سعر الحافلة باليوم يُقرأ تلقائياً من جدول اسعار ايجار الحافلات ويُضرب في عدد الايام';
+    if (box) box.style.display = 'none';
+  } else if (mode === 'route') {
+    hint.textContent = 'سعر ثابت يُقرأ من جدول تسعير المسارات حسب (من ← الى) ونوع الرحلة - لا يُعتمد على عدد ايام الرحلة';
+    if (box) box.style.display = 'block';
+    fetchRoutePrice(true);
   } else {
-    label.textContent = 'تسعير يدوي (ادخال يدوي)';
-    label.style.color = '#dc2626';
     hint.textContent = 'سعر الحافلة هو الاجمالي لكل ايام الرحلة (لا يُضرب في عدد الايام)';
+    if (box) box.style.display = 'none';
   }
   // Update all bus price labels
   document.querySelectorAll('[id^="busPriceLabel_"]').forEach(function(lbl) {
-    if (isAuto) {
+    if (mode === 'bus_rental') {
       lbl.innerHTML = 'سعر الحافلة باليوم (د.ل) <span class="text-danger">*</span>';
+    } else if (mode === 'route') {
+      lbl.innerHTML = 'سعر الحافلة من المسار (د.ل) <span class="text-danger">*</span>';
     } else {
       lbl.innerHTML = 'اجمالي سعر الحافلة لكل الايام (د.ل) <span class="text-danger">*</span>';
     }
   });
   document.querySelectorAll('[id^="busPriceHint_"]').forEach(function(h) {
-    if (isAuto) {
+    if (mode === 'bus_rental') {
       h.textContent = 'يُضرب تلقائياً في عدد الايام';
+    } else if (mode === 'route') {
+      h.textContent = 'ثابت من المسار - لا يُضرب في عدد الايام';
     } else {
       h.textContent = 'لا يُضرب في عدد الايام - سعر اجمالي';
     }
   });
   calculateFinalCost();
+}
+
+// جلب سعر المسار الثابت (من ← الى) + نوع الرحلة
+function fetchRoutePrice(applyAfter) {
+  var fromEl = document.getElementById('tripFrom');
+  var toEl = document.getElementById('tripTo');
+  var trEl = document.getElementById('tripRoute');
+  var found = document.getElementById('routePriceFound');
+  var missing = document.getElementById('routePriceMissing');
+  if (getPricingMode() !== 'route' || !found || !missing) return;
+  var from = fromEl ? fromEl.value : '';
+  var to = toEl ? toEl.value : '';
+  var tr = trEl ? trEl.value : '';
+  if (!from || !to || !tr) {
+    window._routePrice = 0;
+    found.style.display = 'none';
+    missing.style.display = 'none';
+    return;
+  }
+  fetch('/marketing/api/route-trip-price?from=' + encodeURIComponent(from) +
+        '&to=' + encodeURIComponent(to) + '&trip_route=' + encodeURIComponent(tr))
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (getPricingMode() !== 'route') return;
+      if (data.success && data.price > 0) {
+        window._routePrice = data.price;
+        document.getElementById('routePriceFrom').textContent = from;
+        document.getElementById('routePriceTo').textContent = to;
+        document.getElementById('routePriceType').textContent = (trEl.options[trEl.selectedIndex] || {}).text || tr;
+        document.getElementById('routePriceValue').textContent = Number(data.price).toLocaleString('en-US');
+        found.style.display = 'block';
+        missing.style.display = 'none';
+        if (applyAfter) applyRoutePricing();
+      } else {
+        window._routePrice = 0;
+        found.style.display = 'none';
+        missing.style.display = 'block';
+      }
+    })
+    .catch(function() {});
+}
+
+// تطبيق سعر المسار على كل حافلات الطلب (ثابت - لا يضرب في الايام)
+function applyRoutePricing() {
+  if (getPricingMode() !== 'route' || !(window._routePrice > 0)) return;
+  document.querySelectorAll('.bus-price').forEach(function(el) {
+    el.value = window._routePrice;
+    el.style.color = '#059669';
+    el.style.fontWeight = '700';
+  });
+  calculateFinalCost();
+}
+
+// تغيير (من / الى / نوع المسار) اثناء اختيار وضع تسعير من المسار
+function onRouteFieldsChange() {
+  if (getPricingMode() === 'route') fetchRoutePrice(true);
 }
 function addNewItem(inputId) {
   var select = document.getElementById(inputId);
@@ -1005,7 +1109,7 @@ function calcDriverShare(index) {
   var pct = parseFloat(pctInput.value) || 0;
   var days = parseInt(document.getElementById('durationDays').value) || 0;
   var tripType = document.querySelector('input[name="trip_type"]:checked').value;
-  var isAuto = document.getElementById('isAutoPricing').checked;
+  var isAuto = getPricingMode() === 'bus_rental';
   if (tripType === 'internal' || pct === 0) {
     valueInput.value = '0.00';
   } else {
@@ -1037,6 +1141,12 @@ document.addEventListener('DOMContentLoaded', function() {
   {% endif %}
   onTripTypeChange();
   loadClientPhone();
+  // تهيئة وضع التسعير + متابعة تغيير (من/الى/نوع المسار) لوضع تسعير من المسار
+  ['tripRoute', 'tripFrom', 'tripTo'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('change', onRouteFieldsChange);
+  });
+  onPricingModeChange();
   // Backup: ensure phone fills on client change
   var clientIdEl2 = document.getElementById('clientId');
   if (clientIdEl2) {

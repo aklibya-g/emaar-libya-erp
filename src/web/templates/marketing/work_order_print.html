@@ -149,7 +149,7 @@
             {% elif order.status == 'cancelled' %}ملغي
             {% else %}{{ order.status }}{% endif %}
           </span></div>
-          <div class="info-item"><span class="info-label">نوع التسعير</span><span class="info-value">{{ 'أوتوماتيك' if order.is_auto_pricing else 'يدوي' }}</span></div>
+          <div class="info-item"><span class="info-label">نوع التسعير</span><span class="info-value">{{ 'تسعير من المسار' if order.pricing_mode == 'route' else ('اسعار ايجار الحافلات (أوتوماتيك)' if order.is_auto_pricing else 'يدوي') }}</span></div>
           <div class="info-item"><span class="info-label">تاريخ الإنشاء</span><span class="info-value">{{ order.created_at.strftime('%d/%m/%Y') if order.created_at else '-' }}</span></div>
         </div>
       </div>
