@@ -344,7 +344,10 @@ def finance_alerts():
         pending_claims = session.query(FinancialClaim).filter(
             FinancialClaim.status.in_(["pending", "partially_paid"]),
             FinancialClaim.remaining_amount > 0,
-        ).order_by(desc(FinancialClaim.claim_date)).all()
+        ).order_by(
+            desc(FinancialClaim.created_at),
+            desc(FinancialClaim.claim_number),
+        ).all()
 
         alerts = []
         for claim in pending_claims:
@@ -394,7 +397,12 @@ def claims_list():
         if year:
             query = query.filter(extract('year', FinancialClaim.claim_date) == int(year))
 
-        claims = query.order_by(desc(FinancialClaim.claim_date)).all()
+        # v2.77: الأحدث إصداراً أولاً (كان claim_date فقط — كل المطالبات بنفس
+        # التاريخ فالربط كان عشوائياً: 0005 قبل 0006 مثلاً)
+        claims = query.order_by(
+            desc(FinancialClaim.created_at),
+            desc(FinancialClaim.claim_number),
+        ).all()
         clients = session.query(MarketingClient).filter(MarketingClient.is_active == True).order_by(MarketingClient.name_ar).all()
 
         return render_template("finance/claims_list.html",
