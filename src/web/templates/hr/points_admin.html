@@ -1,0 +1,480 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ page_title }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('dashboard.dashboard_view') }}" class="back-btn-header">
+        <i class="bi bi-arrow-right"></i>
+        لوحة التحكم
+      </a>
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a href="{{ url_for('hr.hr_dashboard') }}">الشؤون الادارية</a></li>
+            <li class="breadcrumb-item active">نظام نقاط الموظفين</li>
+          </ol>
+        </nav>
+        <h1><i class="bi bi-shield-exclamation me-2"></i>نظام نقاط الموظفين
+          <span style="font-size:12px;background:#fee2e2;color:#dc2626;padding:4px 10px;border-radius:20px;vertical-align:middle;"><i class="bi bi-lock me-1"></i>مدير النظام فقط</span>
+        </h1>
+      </div>
+    </div>
+    <div class="d-flex gap-3 header-actions">
+      <button type="button" class="btn btn-new" data-bs-toggle="modal" data-bs-target="#txnModal" onclick="openTxnModal('deduction')">
+        <i class="bi bi-dash-circle me-1"></i>خصم نقاط
+      </button>
+      <button type="button" class="btn btn-new" style="background:#059669;border-color:#059669" data-bs-toggle="modal" data-bs-target="#txnModal" onclick="openTxnModal('reward')">
+        <i class="bi bi-gift me-1"></i>إضافة مكافأة
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div style="border-radius:14px;padding:16px 18px;background:linear-gradient(135deg,#dc2626,#f87171);color:#fff;height:100%;">
+      <div style="font-size:11px;opacity:0.92;"><i class="bi bi-dash-octagon me-1"></i>اجمالي الخصومات (كل الحركات)</div>
+      <div style="font-size:26px;font-weight:800;line-height:1.3;">{{ "{:,.1f}".format(total_deductions) }} <span style="font-size:12px;font-weight:600;">نقطة</span></div>
+      <div style="font-size:11px;opacity:0.9;">= {{ "{:,.2f}".format(total_deductions * point_value) }} د.ل</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div style="border-radius:14px;padding:16px 18px;background:linear-gradient(135deg,#059669,#34d399);color:#fff;height:100%;">
+      <div style="font-size:11px;opacity:0.92;"><i class="bi bi-gift me-1"></i>مكافآت شهر {{ month }}</div>
+      <div style="font-size:26px;font-weight:800;line-height:1.3;">{{ "{:,.1f}".format(month_reward_points) }} <span style="font-size:12px;font-weight:600;">نقطة</span></div>
+      <div style="font-size:11px;opacity:0.9;">= {{ "{:,.2f}".format(month_reward_value) }} د.ل</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div style="border-radius:14px;padding:16px 18px;background:linear-gradient(135deg,#7c3aed,#a78bfa);color:#fff;height:100%;">
+      <div style="font-size:11px;opacity:0.92;"><i class="bi bi-wallet2 me-1"></i>القيمة المالية لأرصدة النقاط</div>
+      <div style="font-size:26px;font-weight:800;line-height:1.3;">{{ "{:,.2f}".format(total_balance_value) }} <span style="font-size:12px;font-weight:600;">د.ل</span></div>
+      <div style="font-size:11px;opacity:0.9;">مجموع (المكافآت − الخصومات) لجميع المستخدمين</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div style="border-radius:14px;padding:16px 18px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;height:100%;">
+      <div style="font-size:11px;opacity:0.92;"><i class="bi bi-coin me-1"></i>سعر النقطة الواحدة</div>
+      <div style="font-size:26px;font-weight:800;line-height:1.3;">{{ "{:,.2f}".format(point_value) }} <span style="font-size:12px;font-weight:600;">د.ل</span></div>
+      <div style="font-size:11px;opacity:0.9;">قابل للتعديل من الإعدادات أدناه</div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings + Bonus -->
+<div class="row g-3 mb-4">
+  <!-- Settings -->
+  <div class="col-lg-6">
+    <div class="card" style="border-radius:14px;border:1px solid var(--border-color,#e2e8f0);height:100%;">
+      <div class="card-header" style="background:linear-gradient(135deg,#0f172a,#1e40af);color:#fff;border-radius:14px 14px 0 0;">
+        <h6 class="mb-0"><i class="bi bi-sliders me-2"></i>إعدادات النظام</h6>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('hr.points_settings_save') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-bold">سعر النقطة (د.ل) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" name="point_value" value="{{ settings.point_value }}" step="0.01" min="0.01" required style="border-radius:10px;font-weight:700;color:#0284c7">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">مدة الرد (دقيقة)</label>
+              <input type="number" class="form-control" name="no_reply_minutes" value="{{ settings.no_reply_minutes }}" min="1" style="border-radius:10px">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">نقاط العقوبة</label>
+              <input type="number" class="form-control" name="no_reply_points" value="{{ settings.no_reply_points }}" step="0.5" min="0" style="border-radius:10px;font-weight:700;color:#dc2626">
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="no_reply_enabled" id="noReplyEnabled" {% if settings.no_reply_enabled %}checked{% endif %}>
+                <label class="form-check-label fw-bold" for="noReplyEnabled">تفعيل القاعدة التلقائية: «رسالة أُرسلت ولم يُرد عليها خلال المدة → خصم النقاط»</label>
+              </div>
+              <small class="text-muted" style="font-size:11px">تعمل على المراسلات المسدودة لموظف لديه حساب في النظام، وتخصم مرة واحدة فقط لكل رسالة (الفحص كل دقيقتين).</small>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary" style="border-radius:10px;padding:8px 22px"><i class="bi bi-check-lg me-1"></i>حفظ الإعدادات</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly bonus -->
+  <div class="col-lg-6">
+    <div class="card" style="border-radius:14px;border:1px solid var(--border-color,#e2e8f0);height:100%;">
+      <div class="card-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#065f46,#059669);color:#fff;border-radius:14px 14px 0 0;">
+        <h6 class="mb-0"><i class="bi bi-calendar-heart me-2"></i>مكافأة نهاية الشهر (نقاط التعويض)</h6>
+        <form method="GET" action="{{ url_for('hr.points_admin') }}" class="d-flex gap-2" style="margin:0">
+          <input type="month" class="form-control form-control-sm" name="month" value="{{ month }}" style="border-radius:8px;max-width:10.5rem">
+          <button type="submit" class="btn btn-sm btn-light" style="border-radius:8px">عرض</button>
+        </form>
+      </div>
+      <div class="card-body" style="padding:14px">
+        {% if bonus_report %}
+        <div class="table-responsive" style="max-height:230px;overflow-y:auto">
+          <table class="table table-sm mb-0" style="font-size:12.5px">
+            <thead>
+              <tr style="background:#f0fdf4;color:#065f46">
+                <th style="padding:8px">المستخدم</th>
+                <th style="padding:8px;text-align:center">حركات</th>
+                <th style="padding:8px;text-align:center">النقاط</th>
+                <th style="padding:8px;text-align:center">القيمة (د.ل)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in bonus_report %}
+              <tr style="border-bottom:1px solid #ecfdf5">
+                <td style="padding:8px;font-weight:700">{{ r.name }}</td>
+                <td style="padding:8px;text-align:center">{{ r.count }}</td>
+                <td style="padding:8px;text-align:center;font-weight:800;color:#059669">{{ "{:g}".format(r.points) }}</td>
+                <td style="padding:8px;text-align:center;font-weight:800;color:#0284c7">{{ "{:,.2f}".format(r.value) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <form method="POST" action="{{ url_for('hr.points_bonus_close') }}" class="mt-2" onsubmit="return confirm('اعتماد مكافآت هذا الشهر؟ ستُغلق الحركات للترحيل ولن تظهر في تقارير الأشهر القادمة.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="month" value="{{ month }}">
+          <button type="submit" class="btn btn-success w-100" style="border-radius:10px"><i class="bi bi-check2-square me-1"></i>احتساب واعتماد مكافآت شهر {{ month }} ({{ "{:,.2f}".format(month_reward_value) }} د.ل)</button>
+        </form>
+        {% else %}
+        <div style="text-align:center;padding:26px 12px;color:#94a3b8">
+          <i class="bi bi-gift" style="font-size:34px;display:block;margin-bottom:8px;color:#a7f3d0"></i>
+          لا توجد نقاط تعويض غير محصّلة في شهر {{ month }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Users -->
+<div class="card mb-4" style="border-radius:14px;border:1px solid var(--border-color,#e2e8f0)">
+  <div class="card-header" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;border-radius:14px 14px 0 0;">
+    <h6 class="mb-0"><i class="bi bi-people-fill me-2"></i>أرصدة نقاط المستخدمين</h6>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0" style="font-size:13px">
+        <thead>
+          <tr style="background:#eff6ff;color:#1e40af">
+            <th style="padding:11px;text-align:center;font-size:11px;font-weight:700">#</th>
+            <th style="padding:11px;text-align:center;font-size:11px;font-weight:700">المستخدم</th>
+            <th style="padding:11px;text-align:center;font-size:11px;font-weight:700">المرتب الشهري (د.ل)</th>
+            <th style="padding:11px;text-align:center;font-size:11px;font-weight:700">المرتب = نقاط</th>
+            <th style="padding:11px;text-align:center;font-size:11px;font-weight:700">رصيد النقاط</th>
+            <th style="padding:11px;text-align:center;font-size:11px;font-weight:700">قيمته المالية</th>
+            <th style="padding:11px;text-align:center;font-size:11px;font-weight:700">العمليات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          {% set bal = balances.get(u.id, 0) %}
+          {% set prof = profiles.get(u.id) %}
+          <tr style="border-bottom:1px solid #f1f5f9">
+            <td style="padding:11px;text-align:center;color:#64748b;font-weight:600">{{ loop.index }}</td>
+            <td style="padding:11px;text-align:center">
+              <div style="font-weight:700;color:#0f172a">{{ u.full_name_ar }}</div>
+              <div style="font-size:11px;color:#94a3b8">@{{ u.username }}</div>
+            </td>
+            <td style="padding:11px;text-align:center;font-weight:700">{{ "{:,.2f}".format(prof.salary) if prof else '—' }}</td>
+            <td style="padding:11px;text-align:center;color:#7c3aed;font-weight:700">{{ "{:,.1f}".format((prof.salary or 0) / point_value) if prof and point_value else '—' }}</td>
+            <td style="padding:11px;text-align:center">
+              {% if bal > 0 %}
+              <span style="background:#d1fae5;color:#065f46;padding:4px 12px;border-radius:20px;font-weight:800;font-size:13px">+{{ "{:g}".format(bal) }}</span>
+              {% elif bal < 0 %}
+              <span style="background:#fee2e2;color:#991b1b;padding:4px 12px;border-radius:20px;font-weight:800;font-size:13px">{{ "{:g}".format(bal) }}</span>
+              {% else %}
+              <span style="background:#f1f5f9;color:#64748b;padding:4px 12px;border-radius:20px;font-weight:700;font-size:13px">0</span>
+              {% endif %}
+            </td>
+            <td style="padding:11px;text-align:center;font-weight:800;color:#0284c7">{{ "{:,.2f}".format(bal * point_value) }} <span style="font-size:10px;color:#64748b">د.ل</span></td>
+            <td style="padding:11px;text-align:center;white-space:nowrap">
+              <button type="button" class="btn btn-sm btn-outline-danger me-1" style="border-radius:8px" title="خصم نقاط" onclick="openTxnModal('deduction', '{{ u.id }}', '{{ u.full_name_ar }}')"><i class="bi bi-dash-circle"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-success me-1" style="border-radius:8px" title="إضافة مكافأة" onclick="openTxnModal('reward', '{{ u.id }}', '{{ u.full_name_ar }}')"><i class="bi bi-gift"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-primary me-1" style="border-radius:8px" title="سجل النقاط" onclick="openHistory('{{ u.id }}', '{{ u.full_name_ar }}')"><i class="bi bi-journal-text"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius:8px" title="تعديل المرتب" onclick="openSalary('{{ u.id }}', '{{ u.full_name_ar }}', '{{ (prof.salary if prof else 0) or 0 }}')"><i class="bi bi-cash"></i></button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Ledger -->
+<div class="card mb-4" style="border-radius:14px;border:1px solid var(--border-color,#e2e8f0)">
+  <div class="card-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#0f172a,#334155);color:#fff;border-radius:14px 14px 0 0;">
+    <h6 class="mb-0"><i class="bi bi-journal-richtext me-2"></i>سجل حركات النقاط</h6>
+    <span style="font-size:11px;opacity:0.85">{{ latest_txns|length }} حركة (آخر 150)</span>
+  </div>
+  <div class="card-body p-0">
+    {% if latest_txns %}
+    <div class="table-responsive" style="max-height:520px;overflow-y:auto">
+      <table class="table table-hover mb-0" style="font-size:12.5px">
+        <thead>
+          <tr style="background:#f8fafc;color:#334155;position:sticky;top:0;z-index:1">
+            <th style="padding:10px;text-align:center;font-size:11px">التاريخ</th>
+            <th style="padding:10px;text-align:center;font-size:11px">المستخدم</th>
+            <th style="padding:10px;text-align:center;font-size:11px">النوع</th>
+            <th style="padding:10px;text-align:center;font-size:11px">النقاط</th>
+            <th style="padding:10px;text-align:center;font-size:11px">السبب</th>
+            <th style="padding:10px;text-align:center;font-size:11px">الرصيد بعد</th>
+            <th style="padding:10px;text-align:center;font-size:11px">المنفذ</th>
+            <th style="padding:10px;text-align:center;font-size:11px">العمليات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in latest_txns %}
+          <tr style="border-bottom:1px solid #f1f5f9" id="txn-{{ t.id }}" data-reason="{{ t.reason }}">
+            <td style="padding:10px;text-align:center;color:#64748b;white-space:nowrap">{{ t.created_at.strftime('%Y-%m-%d %H:%M') if t.created_at else '-' }}</td>
+            <td style="padding:10px;text-align:center;font-weight:700">{{ user_names.get(t.user_id, t.user_id) }}</td>
+            <td style="padding:10px;text-align:center">
+              {% if t.txn_type == 'deduction' %}
+              <span style="background:#fee2e2;color:#b91c1c;padding:3px 10px;border-radius:20px;font-weight:700;font-size:11px">خصم</span>
+              {% else %}
+              <span style="background:#d1fae5;color:#065f46;padding:3px 10px;border-radius:20px;font-weight:700;font-size:11px">مكافأة</span>
+              {% endif %}
+              {% if t.source == 'message_no_reply' %}<span style="background:#e0e7ff;color:#3730a3;padding:3px 8px;border-radius:20px;font-weight:700;font-size:10px" title="حركة تلقائية - قاعدة الرد">تلقائي</span>{% endif %}
+            </td>
+            <td style="padding:10px;text-align:center;font-weight:800;{% if t.txn_type == 'deduction' %}color:#dc2626{% else %}color:#059669{% endif %}">{{ ('−' if t.txn_type == 'deduction' else '+') ~ '{:g}'.format(t.points) }}</td>
+            <td style="padding:10px;text-align:right;max-width:340px;white-space:normal;color:#475569">{{ t.reason }}{% if t.settled_month %} <span style="background:#ecfeff;color:#0e7490;padding:2px 7px;border-radius:12px;font-size:10px;font-weight:700">حُوّلت لمكافأة {{ t.settled_month }}</span>{% endif %}</td>
+            <td style="padding:10px;text-align:center;font-weight:700;color:#1e40af">{{ "{:g}".format(t.balance_after) }}</td>
+            <td style="padding:10px;text-align:center;font-size:11px;color:#64748b">{{ t.created_by_name or '—' }}</td>
+            <td style="padding:10px;text-align:center;white-space:nowrap">
+              <button type="button" class="btn btn-sm btn-outline-primary me-1" style="border-radius:8px" title="تعديل" onclick="openEditTxn('{{ t.id }}', '{{ t.txn_type }}', {{ t.points }}, {{ t.balance_after }}, '{{ user_names.get(t.user_id, t.user_id) }}')"><i class="bi bi-pencil"></i></button>
+              <form method="POST" action="{{ url_for('hr.points_txn_delete', txn_id=t.id) }}" class="d-inline" onsubmit="return confirm('حذف هذه الحركة نهائياً؟ سيُعاد حساب أرصدة المستخدم.')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius:8px" title="حذف"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:50px 20px;color:#94a3b8">
+      <i class="bi bi-inbox" style="font-size:44px;display:block;margin-bottom:12px"></i>
+      <h6 style="color:#64748b">لا توجد حركات نقاط بعد</h6>
+      <p style="font-size:13px">ابدأ بخصم أو إضافة نقاط من الأزرار أعلى الصفحة</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Txn Modal (deduct / reward) -->
+<div class="modal fade" id="txnModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content" style="border-radius:16px;border:2px solid #1e40af">
+      <div class="modal-header" id="txnModalHeader" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;border-radius:14px 14px 0 0">
+        <h5 class="modal-title"><i class="bi bi-shield-exclamation me-2"></i><span id="txnModalTitle">خصم نقاط</span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('hr.points_txn_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="txn_type" id="txnTypeInput" value="deduction">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-12">
+              <label class="form-label fw-bold">المستخدم <span class="text-danger">*</span></label>
+              <select class="form-select" name="user_id" id="txnUserId" required style="border-radius:10px">
+                <option value="">اختر المستخدم</option>
+                {% for u in users %}
+                <option value="{{ u.id }}">{{ u.full_name_ar }} (@{{ u.username }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-bold">عدد النقاط <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" name="points" id="txnPoints" required step="0.5" min="0.5" placeholder="مثال: 5" style="border-radius:10px;font-weight:800;font-size:16px">
+              <small class="text-muted" style="font-size:11px">تُحسب بسعر النقطة {{ "{:,.2f}".format(point_value) }} د.ل (تُحسم من/تُضاف إلى رصيد النقاط)</small>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-bold">سبب الخصم / الإضافة <span class="text-danger">*</span></label>
+              <textarea class="form-control" name="reason" id="txnReason" rows="3" required placeholder="يجب ذكر السبب بوضوح - يظهر للموظف في إشعاره وسجله..." style="border-radius:10px"></textarea>
+            </div>
+          </div>
+          <div class="alert alert-warning py-2 mb-0 mt-3" style="font-size:12px;border-radius:10px">
+            <i class="bi bi-bell me-1"></i>سيصل <strong>إشعار مخصص لصاحب الحساب فقط</strong> فور الحفظ يحمل السبب والرصيد الجديد.
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid #e2e8f0">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">الغاء</button>
+          <button type="submit" class="btn btn-primary" id="txnSubmitBtn" style="border-radius:10px;padding:10px 26px"><i class="bi bi-check-lg me-1"></i>حفظ الحركة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Txn Modal -->
+<div class="modal fade" id="editTxnModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content" style="border-radius:16px;border:2px solid #7c3aed">
+      <div class="modal-header" style="background:linear-gradient(135deg,#4c1d95,#7c3aed);color:#fff;border-radius:14px 14px 0 0">
+        <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>تعديل حركة نقاط</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" id="editTxnForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="mb-2 text-muted" style="font-size:13px">المستخدم: <strong id="editTxnUserName" style="color:#0f172a"></strong></div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">نوع الحركة</label>
+              <select class="form-select" name="txn_type" id="editTxnType" style="border-radius:10px">
+                <option value="deduction">خصم</option>
+                <option value="reward">مكافأة</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">النقاط <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" name="points" id="editTxnPoints" required step="0.5" min="0.5" style="border-radius:10px;font-weight:800">
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-bold">السبب <span class="text-danger">*</span></label>
+              <textarea class="form-control" name="reason" id="editTxnReason" rows="3" required style="border-radius:10px"></textarea>
+            </div>
+          </div>
+          <div class="mt-2" style="font-size:12px;color:#64748b">الرصيد بعد الحركة الحالي: <strong id="editTxnBal"></strong> نقطة — سيُعاد حساب سلسلة الأرصدة تلقائياً.</div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid #e2e8f0">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">الغاء</button>
+          <button type="submit" class="btn btn-primary" style="border-radius:10px;padding:10px 24px;background:#7c3aed;border-color:#7c3aed"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Salary Modal -->
+<div class="modal fade" id="salaryModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content" style="border-radius:16px;border:2px solid #0284c7">
+      <div class="modal-header" style="background:linear-gradient(135deg,#0c4a6e,#0284c7);color:#fff;border-radius:14px 14px 0 0">
+        <h5 class="modal-title"><i class="bi bi-cash-coin me-2"></i>المرتب الشهري → نقاط</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('hr.points_profile_save') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="user_id" id="salaryUserId">
+        <div class="modal-body">
+          <div class="mb-2 text-muted" style="font-size:13px">المستخدم: <strong id="salaryUserName" style="color:#0f172a"></strong></div>
+          <label class="form-label fw-bold">اجمالي المرتب الشهري (د.ل) <span class="text-danger">*</span></label>
+          <input type="number" class="form-control" name="salary" id="salaryInput" step="0.01" min="0" required style="border-radius:10px;font-weight:800;font-size:16px;color:#0284c7">
+          <div class="mt-2 p-2 rounded-3" style="background:#f0f9ff;font-size:12px;color:#0c4a6e">
+            <i class="bi bi-arrow-left-right me-1"></i>يتحول تلقائياً إلى <strong id="salaryPointsPreview">0</strong> نقطة (بسعر النقطة {{ "{:,.2f}".format(point_value) }} د.ل)
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid #e2e8f0">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">الغاء</button>
+          <button type="submit" class="btn btn-primary" style="border-radius:10px;padding:10px 22px;background:#0284c7;border-color:#0284c7"><i class="bi bi-check-lg me-1"></i>حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- History Modal -->
+<div class="modal fade" id="historyModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content" style="border-radius:16px;border:2px solid #1e40af">
+      <div class="modal-header" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;border-radius:14px 14px 0 0">
+        <h5 class="modal-title"><i class="bi bi-journal-text me-2"></i>سجل نقاط: <span id="historyUserName"></span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="max-height:65vh;overflow-y:auto;padding:0">
+        <div id="historyBody" style="padding:16px"></div>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid #e2e8f0">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">اغلاق</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var USER_TXNS = {{ user_txns_json|tojson }};
+var POINT_VALUE = {{ point_value }};
+
+function openTxnModal(type, userId, userName) {
+  document.getElementById('txnTypeInput').value = type;
+  var title = document.getElementById('txnModalTitle');
+  var header = document.getElementById('txnModalHeader');
+  var btn = document.getElementById('txnSubmitBtn');
+  if (type === 'reward') {
+    title.textContent = 'إضافة مكافأة (نقاط تعويض)';
+    header.style.background = 'linear-gradient(135deg,#065f46,#059669)';
+    btn.style.background = '#059669'; btn.style.borderColor = '#059669';
+  } else {
+    title.textContent = 'خصم نقاط (عقوبة)';
+    header.style.background = 'linear-gradient(135deg,#7f1d1d,#dc2626)';
+    btn.style.background = '#dc2626'; btn.style.borderColor = '#dc2626';
+  }
+  var sel = document.getElementById('txnUserId');
+  if (userId) { sel.value = userId; } else { sel.value = ''; }
+  document.getElementById('txnPoints').value = '';
+  document.getElementById('txnReason').value = '';
+}
+
+function openEditTxn(txnId, type, points, balance, userName) {
+  document.getElementById('editTxnForm').action = '/hr/points/txn/' + txnId + '/edit';
+  document.getElementById('editTxnUserName').textContent = userName;
+  document.getElementById('editTxnType').value = type;
+  document.getElementById('editTxnPoints').value = points;
+  document.getElementById('editTxnBal').textContent = balance;
+  var row = document.getElementById('txn-' + txnId);
+  var reason = row && row.dataset ? (row.dataset.reason || '') : '';
+  document.getElementById('editTxnReason').value = reason;
+  new bootstrap.Modal(document.getElementById('editTxnModal')).show();
+}
+
+function openSalary(userId, userName, salary) {
+  document.getElementById('salaryUserId').value = userId;
+  document.getElementById('salaryUserName').textContent = userName;
+  document.getElementById('salaryInput').value = salary;
+  previewSalary();
+  new bootstrap.Modal(document.getElementById('salaryModal')).show();
+}
+
+function previewSalary() {
+  var v = parseFloat(document.getElementById('salaryInput').value) || 0;
+  document.getElementById('salaryPointsPreview').textContent =
+    (v / (POINT_VALUE || 1)).toLocaleString('en-US', {maximumFractionDigits: 1});
+}
+document.getElementById('salaryInput').addEventListener('input', previewSalary);
+
+function openHistory(userId, userName) {
+  document.getElementById('historyUserName').textContent = userName;
+  var rows = USER_TXNS[userId] || [];
+  var html = '';
+  if (rows.length === 0) {
+    html = '<div style="text-align:center;padding:30px;color:#94a3b8"><i class="bi bi-inbox" style="font-size:36px;display:block;margin-bottom:8px"></i>لا توجد حركات نقاط لهذا المستخدم بعد</div>';
+  } else {
+    html = '<table class="table table-sm mb-0" style="font-size:12.5px"><thead><tr style="background:#eff6ff;color:#1e40af"><th style="padding:8px">التاريخ</th><th style="padding:8px;text-align:center">النوع</th><th style="padding:8px;text-align:center">النقاط</th><th style="padding:8px">السبب</th><th style="padding:8px;text-align:center">الرصيد بعد</th></tr></thead><tbody>';
+    rows.forEach(function(r) {
+      var isDed = r.t === 'deduction';
+      html += '<tr style="border-bottom:1px solid #f1f5f9">' +
+        '<td style="padding:8px;white-space:nowrap;color:#64748b">' + r.d + (r.s === 'message_no_reply' ? ' <span style="background:#e0e7ff;color:#3730a3;padding:1px 6px;border-radius:10px;font-size:10px">تلقائي</span>' : '') + '</td>' +
+        '<td style="padding:8px;text-align:center"><span style="background:' + (isDed ? '#fee2e2;color:#b91c1c' : '#d1fae5;color:#065f46') + ';padding:2px 9px;border-radius:20px;font-weight:700;font-size:11px">' + (isDed ? 'خصم' : 'مكافأة') + '</span></td>' +
+        '<td style="padding:8px;text-align:center;font-weight:800;color:' + (isDed ? '#dc2626' : '#059669') + '">' + (isDed ? '−' : '+') + r.p + '</td>' +
+        '<td style="padding:8px;color:#475569">' + r.r + '</td>' +
+        '<td style="padding:8px;text-align:center;font-weight:700;color:#1e40af">' + r.b + '</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+  document.getElementById('historyBody').innerHTML = html;
+  new bootstrap.Modal(document.getElementById('historyModal')).show();
+}
+</script>
+{% endblock %}

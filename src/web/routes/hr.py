@@ -3230,6 +3230,9 @@ def notification_read(id):
                                     order_id=notif.reference_id) + "#movement-approval")
         if notif.notification_type in ("driver_pending_executive", "driver_approved", "driver_rejected", "driver_comment") and notif.reference_id:
             return redirect(url_for("drivers.drivers_detail", id=notif.reference_id))
+        if notif.notification_type in ("points_deduction", "points_reward"):
+            # v2.80: إشعار النقاط (خصم/مكافأة) يفتح صفحة «نقاطي»
+            return redirect(url_for("hr.points_my"))
     return redirect(url_for("hr.notifications_list"))
 
 
@@ -3250,6 +3253,11 @@ def notifications_read_all():
 @login_required
 def notifications_count():
     session = get_web_session()
+    # v2.80: فحص دوري للقاعدة التلقائية (رسالة بلا رد) - مرة كل دقيقتين كحد أقصى
+    try:
+        _points_check_no_reply(session)
+    except Exception:
+        session.rollback()
     unread_q = session.query(Notification).filter(
         Notification.user_id == current_user.id,
         Notification.is_read == False,
@@ -3265,6 +3273,9 @@ def notifications_count():
                                  order_id=latest.reference_id)
         elif latest.reference_type == "financial_claim" and latest.reference_id:
             latest_url = url_for("finance.claim_detail", claim_id=latest.reference_id)
+        elif latest.reference_type == "points_transaction" and latest.reference_id:
+            # v2.80: إشعار النقاط يفتح صفحة «نقاطي»
+            latest_url = url_for("hr.points_my")
         payload["latest"] = {
             "title": latest.title or "",
             "message": latest.message or "",
@@ -3272,3 +3283,488 @@ def notifications_count():
             "url": latest_url,
         }
     return jsonify(payload)
+
+
+# ============================================================
+# POINTS SYSTEM - نظام نقاط الموظفين (العقوبات والمكافآت)
+# v2.80: صفحة العقوبات بالنقط (مدير النظام فقط) + صفحة «نقاطي»
+# ============================================================
+
+POINTS_SETTING_DEFAULTS = {
+    "points.point_value": "1",       # قيمة النقطة الواحدة (د.ل)
+    "points.no_reply_enabled": "0",  # قاعدة: رسالة بلا رد
+    "points.no_reply_minutes": "30",
+    "points.no_reply_points": "5",
+    "points.last_no_reply_check": "",
+}
+
+
+def _points_setting(session, key):
+    from src.core.models.base_models import Setting
+    row = session.query(Setting).filter(Setting.key == key).first()
+    if row and row.value not in (None, ""):
+        return row.value
+    return POINTS_SETTING_DEFAULTS.get(key, "")
+
+
+def _points_setting_float(session, key):
+    try:
+        return float(_points_setting(session, key))
+    except (TypeError, ValueError):
+        try:
+            return float(POINTS_SETTING_DEFAULTS.get(key, 0))
+        except (TypeError, ValueError):
+            return 0.0
+
+
+def _points_set_setting(session, key, value):
+    from src.core.models.base_models import Setting
+    row = session.query(Setting).filter(Setting.key == key).first()
+    if row:
+        row.value = str(value)
+    else:
+        session.add(Setting(key=key, value=str(value), value_type="string",
+                            category="points", description="نظام نقاط الموظفين"))
+
+
+def _points_balance(session, user_id):
+    from src.core.models.hr_models import PointsTransaction
+    from sqlalchemy import func
+    rew = session.query(func.coalesce(func.sum(PointsTransaction.points), 0.0)).filter(
+        PointsTransaction.user_id == user_id, PointsTransaction.txn_type == "reward").scalar()
+    ded = session.query(func.coalesce(func.sum(PointsTransaction.points), 0.0)).filter(
+        PointsTransaction.user_id == user_id, PointsTransaction.txn_type == "deduction").scalar()
+    return float(rew or 0) - float(ded or 0)
+
+
+def _points_recalc_balances(session, user_id):
+    """إعادة حساب الرصيد التراكمي (balance_after) بعد تعديل/حذف حركة."""
+    from src.core.models.hr_models import PointsTransaction
+    # v2.80: autoflush مُعطَّل في الجلسة — نُثبّت الحذف/التعديلات المعلّقة قبل الاستعلام
+    session.flush()
+    txns = session.query(PointsTransaction).filter(
+        PointsTransaction.user_id == user_id
+    ).order_by(PointsTransaction.created_at.asc(), PointsTransaction.id.asc()).all()
+    bal = 0.0
+    for t in txns:
+        bal += t.points if t.txn_type == "reward" else -t.points
+        t.balance_after = round(bal, 2)
+
+
+def _points_notify(session, user_id, txn, point_value):
+    """إشعار مخصص لصاحب الحساب فقط عند خصم/إضافة نقاطه."""
+    if txn.txn_type == "deduction":
+        title = f"خصم {txn.points:g} نقطة من رصيدك"
+        lead = "تم خصم"
+    else:
+        title = f"مكافأة {txn.points:g} نقطة لرصيدك"
+        lead = "تمت إضافة"
+    balance = txn.balance_after
+    message = (
+        f"{lead} {txn.points:g} نقطة. السبب: {txn.reason}. "
+        f"رصيدك الحالي: {balance:g} نقطة (≈ {balance * point_value:,.2f} د.ل)"
+    )
+    session.add(Notification(
+        user_id=user_id,
+        title=title,
+        message=message,
+        notification_type="points_deduction" if txn.txn_type == "deduction" else "points_reward",
+        reference_id=txn.id,
+        reference_type="points_transaction",
+    ))
+
+
+def _points_require_admin():
+    """صلاحية إدارة النقاط: مدير النظام فقط."""
+    from src.web.app import user_is_admin
+    if not current_user.is_authenticated or not user_is_admin(current_user):
+        flash("الوصول لهذه الصفحة لمدير النظام فقط", "danger")
+        return False
+    return True
+
+
+def _points_check_no_reply(session) -> int:
+    """قاعدة تلقائية: مراسلة (رسالة) أُرسلت لموظف ولم يرد عليها خلال المدة
+    المحددة → خصم نقاط لصاحب الحساب مرة واحدة فقط (منع تكرار)."""
+    from datetime import timedelta
+    from src.core.models.base_models import (
+        Setting, Correspondence, CorrespondenceAction, CorrespondenceStatus,
+    )
+    from src.core.models.hr_models import PointsTransaction
+    from sqlalchemy import func
+
+    enabled = _points_setting(session, "points.no_reply_enabled") == "1"
+    # throttle: مرة كل دقيقتين كحد أقصى
+    last_raw = _points_setting(session, "points.last_no_reply_check")
+    now = datetime.utcnow()
+    try:
+        last = datetime.strptime(last_raw, "%Y-%m-%d %H:%M:%S") if last_raw else None
+    except ValueError:
+        last = None
+    if last and (now - last).total_seconds() < 120:
+        return 0
+    _points_set_setting(session, "points.last_no_reply_check", now.strftime("%Y-%m-%d %H:%M:%S"))
+    session.commit()
+    if not enabled:
+        return 0
+
+    minutes = int(_points_setting_float(session, "points.no_reply_minutes") or 30)
+    penalty = float(_points_setting_float(session, "points.no_reply_points") or 0)
+    if minutes <= 0 or penalty <= 0:
+        return 0
+    cutoff = now - timedelta(minutes=minutes)
+
+    terminal_codes = [s.id for s in session.query(CorrespondenceStatus).filter(
+        CorrespondenceStatus.is_terminal == True).all()]
+    sends = session.query(CorrespondenceAction).filter(
+        CorrespondenceAction.action_type == "إرسال",
+        CorrespondenceAction.to_employee_id.isnot(None),
+        CorrespondenceAction.action_date <= cutoff,
+    ).order_by(CorrespondenceAction.action_date.asc()).limit(200).all()
+
+    created = 0
+    for act in sends:
+        corr = session.query(Correspondence).get(act.correspondence_id)
+        if not corr or corr.is_deleted or corr.status_id in terminal_codes:
+            continue
+        replied = session.query(func.count(CorrespondenceAction.id)).filter(
+            CorrespondenceAction.correspondence_id == act.correspondence_id,
+            CorrespondenceAction.from_employee_id == act.to_employee_id,
+            CorrespondenceAction.action_date > act.action_date,
+        ).scalar() or 0
+        if replied:
+            continue
+        user = session.query(User).filter(
+            User.employee_id == act.to_employee_id,
+            User.is_deleted == False,
+        ).first()
+        if not user:
+            continue
+        dup = session.query(PointsTransaction.id).filter(
+            PointsTransaction.source == "message_no_reply",
+            PointsTransaction.source_ref == str(act.id),
+        ).first()
+        if dup:
+            continue
+        pv = _points_setting_float(session, "points.point_value") or 1.0
+        reason = (f"عدم الرد على الرسالة (مراسلة {corr.reference_number} - {corr.subject[:60]}) "
+                  f"خلال {minutes} دقيقة")
+        txn = PointsTransaction(
+            user_id=user.id,
+            txn_type="deduction",
+            points=penalty,
+            reason=reason,
+            source="message_no_reply",
+            source_ref=str(act.id),
+            balance_after=round(_points_balance(session, user.id) - penalty, 2),
+        )
+        session.add(txn)
+        session.flush()
+        _points_notify(session, user.id, txn, pv)
+        created += 1
+    if created:
+        session.commit()
+    return created
+
+
+@hr_bp.route("/points")
+@login_required
+def points_admin():
+    if not _points_require_admin():
+        return redirect(url_for("hr.hr_dashboard"))
+    import json as _json
+    from src.core.models.hr_models import PointsProfile, PointsTransaction
+    from sqlalchemy import func as _func
+
+    with get_web_session() as session:
+        pv = _points_setting_float(session, "points.point_value") or 1.0
+        users = session.query(User).filter(
+            User.is_deleted == False
+        ).order_by(User.full_name_ar.asc()).all()
+        profiles = {p.user_id: p for p in session.query(PointsProfile).all()}
+        balances = {u.id: _points_balance(session, u.id) for u in users}
+
+        month = request.args.get("month") or datetime.utcnow().strftime("%Y-%m")
+        try:
+            m_year, m_month = int(month[:4]), int(month[5:7])
+            m_start = datetime(m_year, m_month, 1)
+            m_end = datetime(m_year + 1, 1, 1) if m_month == 12 else datetime(m_year, m_month + 1, 1)
+        except (ValueError, TypeError):
+            month = datetime.utcnow().strftime("%Y-%m")
+            m_start = datetime(datetime.utcnow().year, datetime.utcnow().month, 1)
+            m_end = datetime(datetime.utcnow().year + 1, 1, 1) if datetime.utcnow().month == 12 else datetime(datetime.utcnow().year, datetime.utcnow().month + 1, 1)
+
+        total_ded = float(session.query(_func.coalesce(_func.sum(PointsTransaction.points), 0.0)).filter(
+            PointsTransaction.txn_type == "deduction").scalar() or 0)
+        month_reward_rows = session.query(PointsTransaction).filter(
+            PointsTransaction.txn_type == "reward",
+            PointsTransaction.created_at >= m_start,
+            PointsTransaction.created_at < m_end,
+        ).all()
+        month_reward_points = sum(t.points for t in month_reward_rows)
+        total_balance_value = sum(balances.values()) * pv
+
+        bonus_rows = [t for t in month_reward_rows if not t.settled_month]
+        bonus_by_user = {}
+        for t in bonus_rows:
+            b = bonus_by_user.setdefault(t.user_id, {"points": 0.0, "count": 0})
+            b["points"] += t.points
+            b["count"] += 1
+        user_names = {u.id: u.full_name_ar for u in users}
+        bonus_report = [
+            {"user_id": uid, "name": user_names.get(uid, uid), "points": round(v["points"], 2),
+             "value": round(v["points"] * pv, 2), "count": v["count"]}
+            for uid, v in bonus_by_user.items()
+        ]
+        bonus_report.sort(key=lambda r: -r["points"])
+
+        latest_txns = session.query(PointsTransaction).order_by(
+            PointsTransaction.created_at.desc()).limit(150).all()
+
+        user_txns = {}
+        for uid in balances:
+            rows = session.query(PointsTransaction).filter(
+                PointsTransaction.user_id == uid
+            ).order_by(PointsTransaction.created_at.desc()).limit(30).all()
+            user_txns[uid] = [{
+                "d": t.created_at.strftime("%Y-%m-%d %H:%M") if t.created_at else "",
+                "t": t.txn_type,
+                "p": t.points,
+                "r": t.reason,
+                "b": t.balance_after,
+                "s": t.source,
+            } for t in rows]
+
+        return render_template(
+            "hr/points_admin.html",
+            page_title="نظام نقاط الموظفين",
+            users=users,
+            profiles=profiles,
+            balances=balances,
+            point_value=pv,
+            settings={
+                "point_value": pv,
+                "no_reply_enabled": _points_setting(session, "points.no_reply_enabled") == "1",
+                "no_reply_minutes": _points_setting(session, "points.no_reply_minutes") or "30",
+                "no_reply_points": _points_setting(session, "points.no_reply_points") or "5",
+            },
+            total_deductions=round(total_ded, 2),
+            month=month,
+            month_reward_points=round(month_reward_points, 2),
+            month_reward_value=round(month_reward_points * pv, 2),
+            total_balance_value=round(total_balance_value, 2),
+            bonus_report=bonus_report,
+            latest_txns=latest_txns,
+            user_names=user_names,
+            user_txns_json=_json.dumps(user_txns, ensure_ascii=False),
+        )
+
+
+@hr_bp.route("/points/my")
+@login_required
+def points_my():
+    from src.core.models.hr_models import PointsProfile, PointsTransaction
+    with get_web_session() as session:
+        pv = _points_setting_float(session, "points.point_value") or 1.0
+        balance = _points_balance(session, current_user.id)
+        profile = session.query(PointsProfile).filter(
+            PointsProfile.user_id == current_user.id).first()
+        txns = session.query(PointsTransaction).filter(
+            PointsTransaction.user_id == current_user.id
+        ).order_by(PointsTransaction.created_at.desc()).all()
+        month = datetime.utcnow().strftime("%Y-%m")
+        month_pts = sum(t.points for t in txns
+                        if t.txn_type == "reward" and t.created_at
+                        and t.created_at.strftime("%Y-%m") == month)
+        return render_template(
+            "hr/points_my.html",
+            page_title="نقاطي",
+            balance=balance,
+            balance_value=round(balance * pv, 2),
+            point_value=pv,
+            profile=profile,
+            salary_points=round((profile.salary or 0) / pv, 2) if profile and pv else 0,
+            txns=txns,
+            month_reward_points=round(month_pts, 2),
+            month_reward_value=round(month_pts * pv, 2),
+        )
+
+
+@hr_bp.route("/points/settings", methods=["POST"])
+@login_required
+def points_settings_save():
+    if not _points_require_admin():
+        return redirect(url_for("hr.hr_dashboard"))
+    with get_web_session() as session:
+        pv = float(request.form.get("point_value") or 0)
+        if pv <= 0:
+            flash("سعر النقطة يجب أن يكون أكبر من صفر", "danger")
+            return redirect(url_for("hr.points_admin"))
+        _points_set_setting(session, "points.point_value", pv)
+        _points_set_setting(session, "points.no_reply_enabled",
+                            "1" if request.form.get("no_reply_enabled") == "on" else "0")
+        try:
+            minutes = max(1, int(request.form.get("no_reply_minutes") or 30))
+            penalty = max(0.0, float(request.form.get("no_reply_points") or 0))
+        except ValueError:
+            minutes, penalty = 30, 0
+        _points_set_setting(session, "points.no_reply_minutes", minutes)
+        _points_set_setting(session, "points.no_reply_points", penalty)
+        session.commit()
+        flash("تم حفظ إعدادات النظام بنجاح", "success")
+    return redirect(url_for("hr.points_admin"))
+
+
+@hr_bp.route("/points/txn/add", methods=["POST"])
+@login_required
+def points_txn_add():
+    if not _points_require_admin():
+        return redirect(url_for("hr.hr_dashboard"))
+    from src.core.models.hr_models import PointsProfile, PointsTransaction
+    with get_web_session() as session:
+        user_id = request.form.get("user_id") or ""
+        txn_type = request.form.get("txn_type") or ""
+        reason = (request.form.get("reason") or "").strip()
+        try:
+            points = float(request.form.get("points") or 0)
+        except ValueError:
+            points = 0
+        user = session.query(User).filter(User.id == user_id, User.is_deleted == False).first()
+        if not user:
+            flash("يجب اختيار المستخدم", "danger")
+            return redirect(url_for("hr.points_admin"))
+        if txn_type not in ("deduction", "reward"):
+            flash("نوع الحركة غير صحيح", "danger")
+            return redirect(url_for("hr.points_admin"))
+        if points <= 0:
+            flash("عدد النقاط يجب أن يكون أكبر من صفر", "danger")
+            return redirect(url_for("hr.points_admin"))
+        if not reason:
+            flash("يجب ذكر سبب الخصم/الإضافة", "danger")
+            return redirect(url_for("hr.points_admin"))
+        pv = _points_setting_float(session, "points.point_value") or 1.0
+        current_balance = _points_balance(session, user.id)
+        signed = points if txn_type == "reward" else -points
+        txn = PointsTransaction(
+            user_id=user.id,
+            txn_type=txn_type,
+            points=points,
+            reason=reason,
+            source="manual",
+            balance_after=round(current_balance + signed, 2),
+            created_by=current_user.id,
+            created_by_name=current_user.full_name_ar,
+        )
+        session.add(txn)
+        session.flush()
+        _points_notify(session, user.id, txn, pv)
+        session.commit()
+        verb = "إضافة" if txn_type == "reward" else "خصم"
+        flash(f"تم {verb} {points:g} نقطة لـ {user.full_name_ar} وإشعاره بالسبب", "success")
+    return redirect(url_for("hr.points_admin"))
+
+
+@hr_bp.route("/points/txn/<txn_id>/edit", methods=["POST"])
+@login_required
+def points_txn_edit(txn_id):
+    if not _points_require_admin():
+        return redirect(url_for("hr.hr_dashboard"))
+    from src.core.models.hr_models import PointsTransaction
+    with get_web_session() as session:
+        txn = session.query(PointsTransaction).get(txn_id)
+        if not txn:
+            flash("حركة النقاط غير موجودة", "danger")
+            return redirect(url_for("hr.points_admin"))
+        txn_type = request.form.get("txn_type") or txn.txn_type
+        reason = (request.form.get("reason") or "").strip()
+        try:
+            points = float(request.form.get("points") or 0)
+        except ValueError:
+            points = 0
+        if txn_type not in ("deduction", "reward") or points <= 0 or not reason:
+            flash("بيانات التعديل غير صحيحة (النوع/النقاط/السبب مطلوبة)", "danger")
+            return redirect(url_for("hr.points_admin"))
+        txn.txn_type = txn_type
+        txn.points = points
+        txn.reason = reason
+        _points_recalc_balances(session, txn.user_id)
+        session.commit()
+        flash("تم تعديل الحركة وإعادة حساب الأرصدة", "success")
+    return redirect(url_for("hr.points_admin"))
+
+
+@hr_bp.route("/points/txn/<txn_id>/delete", methods=["POST"])
+@login_required
+def points_txn_delete(txn_id):
+    if not _points_require_admin():
+        return redirect(url_for("hr.hr_dashboard"))
+    from src.core.models.hr_models import PointsTransaction
+    with get_web_session() as session:
+        txn = session.query(PointsTransaction).get(txn_id)
+        if txn:
+            uid = txn.user_id
+            session.delete(txn)
+            _points_recalc_balances(session, uid)
+            session.commit()
+            flash("تم حذف الحركة وإعادة حساب الأرصدة", "success")
+        else:
+            flash("الحركة غير موجودة", "danger")
+    return redirect(url_for("hr.points_admin"))
+
+
+@hr_bp.route("/points/profile", methods=["POST"])
+@login_required
+def points_profile_save():
+    if not _points_require_admin():
+        return redirect(url_for("hr.hr_dashboard"))
+    from src.core.models.hr_models import PointsProfile
+    with get_web_session() as session:
+        user_id = request.form.get("user_id") or ""
+        try:
+            salary = max(0.0, float(request.form.get("salary") or 0))
+        except ValueError:
+            salary = 0
+        user = session.query(User).filter(User.id == user_id, User.is_deleted == False).first()
+        if not user:
+            flash("المستخدم غير موجود", "danger")
+            return redirect(url_for("hr.points_admin"))
+        profile = session.query(PointsProfile).filter(PointsProfile.user_id == user_id).first()
+        if profile:
+            profile.salary = salary
+        else:
+            session.add(PointsProfile(user_id=user_id, salary=salary))
+        session.commit()
+        pv = _points_setting_float(session, "points.point_value") or 1.0
+        flash(f"تم حفظ مرتب {user.full_name_ar}: {salary:,.2f} د.ل (= {salary / pv:,.2f} نقطة)", "success")
+    return redirect(url_for("hr.points_admin"))
+
+
+@hr_bp.route("/points/bonus/close", methods=["POST"])
+@login_required
+def points_bonus_close():
+    if not _points_require_admin():
+        return redirect(url_for("hr.hr_dashboard"))
+    from src.core.models.hr_models import PointsTransaction
+    with get_web_session() as session:
+        month = request.form.get("month") or datetime.utcnow().strftime("%Y-%m")
+        try:
+            m_year, m_month = int(month[:4]), int(month[5:7])
+            m_start = datetime(m_year, m_month, 1)
+            m_end = datetime(m_year + 1, 1, 1) if m_month == 12 else datetime(m_year, m_month + 1, 1)
+        except (ValueError, TypeError):
+            flash("شهر غير صحيح", "danger")
+            return redirect(url_for("hr.points_admin"))
+        rows = session.query(PointsTransaction).filter(
+            PointsTransaction.txn_type == "reward",
+            PointsTransaction.created_at >= m_start,
+            PointsTransaction.created_at < m_end,
+            PointsTransaction.settled_month.is_(None),
+        ).all()
+        pv = _points_setting_float(session, "points.point_value") or 1.0
+        total_pts = sum(t.points for t in rows)
+        for t in rows:
+            t.settled_month = month
+        session.commit()
+        flash(f"تم احتساب مكافآت شهر {month}: {len(rows)} حركة | "
+              f"{total_pts:g} نقطة = {total_pts * pv:,.2f} د.ل (أُغلقت للترحيل)", "success")
+    return redirect(url_for("hr.points_admin") + f"?month={month}")

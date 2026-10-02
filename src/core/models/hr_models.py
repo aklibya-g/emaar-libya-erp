@@ -933,3 +933,47 @@ class AttendanceApproval(Base):
     hr_approved_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
     hr_approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+# ============================================================
+# EMPLOYEE POINTS - نظام نقاط الموظفين (العقوبات والمكافآت)
+# ============================================================
+
+class PointsProfile(Base):
+    """ملف نقاط الموظف: اجمالي المرتب الشهري (يتحول الى نقاط بسعر النقطة)."""
+    __tablename__ = "employee_points_profiles"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id"), unique=True, nullable=False, index=True
+    )
+    salary: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)  # اجمالي المرتب الشهري (د.ل)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+
+
+class PointsTransaction(Base):
+    """حركة نقاط: خصم (عقوبة) او مكافأة - مع السبب والرصيد بعد الحركة."""
+    __tablename__ = "employee_points_transactions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id"), nullable=False, index=True
+    )
+    txn_type: Mapped[str] = mapped_column(String(20), nullable=False)  # deduction / reward
+    points: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)  # دائماً موجبة
+    reason: Mapped[str] = mapped_column(Text, nullable=False)  # سبب الخصم/الإضافة
+    source: Mapped[str] = mapped_column(String(30), default="manual")  # manual / message_no_reply
+    source_ref: Mapped[Optional[str]] = mapped_column(String(64), default=None)  # مفتاح منع التكرار
+    balance_after: Mapped[float] = mapped_column(Float, default=0.0)  # الرصيد بعد الحركة
+    settled_month: Mapped[Optional[str]] = mapped_column(String(7), default=None)  # اُحتسبت في مكافأة شهر
+    created_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    created_by_name: Mapped[Optional[str]] = mapped_column(String(200), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+    __table_args__ = (
+        Index("ix_points_txn_user_date", "user_id", "created_at"),
+        Index("ix_points_txn_source", "source", "source_ref"),
+    )

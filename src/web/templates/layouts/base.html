@@ -109,6 +109,21 @@
         </div>
         {% endif %}
 
+        {% if current_user.is_authenticated %}
+        <div class="sidebar-section">
+          <a href="{{ url_for('hr.points_my') }}" class="nav-item {% if request.endpoint == 'hr.points_my' %}active{% endif %}">
+            <i class="bi bi-star-fill"></i>
+            <span>نقاطي</span>
+          </a>
+          {% if current_user.is_admin %}
+          <a href="{{ url_for('hr.points_admin') }}" class="nav-item {% if request.endpoint == 'hr.points_admin' %}active{% endif %}">
+            <i class="bi bi-shield-exclamation"></i>
+            <span>نظام نقاط الموظفين</span>
+          </a>
+          {% endif %}
+        </div>
+        {% endif %}
+
         {% if not sidebar_perms or current_user.is_admin or (sp_approvals and sp_approvals.can_view) %}
         <div class="sidebar-section">
           <a href="{{ url_for('approvals.approvals_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('approvals') %}active{% endif %}">
