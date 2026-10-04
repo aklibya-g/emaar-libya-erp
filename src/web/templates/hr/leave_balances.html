@@ -51,10 +51,10 @@
             <td>{{ balance.employee.employee_number | default('-') }}</td>
             <td>{{ balance.employee.department.name_ar | default('-') }}</td>
             <td>{{ balance.leave_type.name_ar | default('-') }}</td>
-            <td>{{ balance.total_days }}</td>
+            <td>{{ balance.entitled_days + balance.carried_over + balance.adjusted }}</td>
             <td>{{ balance.used_days }}</td>
             <td>
-              {% set remaining = balance.total_days - balance.used_days %}
+              {% set remaining = balance.remaining_days %}
               <span class="fw-bold {% if remaining <= 0 %}text-danger{% elif remaining <= 3 %}text-warning{% else %}text-success{% endif %}">
                 {{ remaining }}
               </span>

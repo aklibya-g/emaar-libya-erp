@@ -3,9 +3,12 @@
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center mb-4">
   <h4 class="page-title">مستندات الموظفين</h4>
-  <a href="{{ url_for('hr.hr_dashboard') }}" class="back-btn-header">
-    <i class="bi bi-arrow-right"></i> لوحة التحكم
-  </a>
+  <div class="d-flex gap-2">
+    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal"><i class="bi bi-cloud-upload me-1"></i>رفع مستند</button>
+    <a href="{{ url_for('hr.hr_dashboard') }}" class="back-btn-header">
+      <i class="bi bi-arrow-right"></i> لوحة التحكم
+    </a>
+  </div>
 </div>
 
 <div class="card mb-4">
@@ -31,11 +34,12 @@
 
 <div class="row g-4">
   {% for cat in categories %}
+  {% set cat_docs = documents_by_category.get(cat.id, []) %}
   <div class="col-lg-6">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
         <h6 class="mb-0"><i class="bi bi-folder2-open me-2 text-warning"></i>{{ cat.name_ar }}</h6>
-        <span class="badge bg-secondary">{{ cat.documents | length }}</span>
+        <span class="badge bg-secondary">{{ cat_docs | length }}</span>
       </div>
       <div class="card-body p-0">
         <div class="table-responsive">
@@ -44,20 +48,20 @@
               <tr><th>المستند</th><th>الموظف</th><th>تاريخ الرفع</th><th>الانتهاء</th><th>الحالة</th></tr>
             </thead>
             <tbody>
-              {% for doc in cat.documents %}
+              {% for doc in cat_docs %}
               <tr>
-                <td><a href="{{ url_for('hr.document_download', id=doc.id) }}"><i class="bi bi-file-earmark me-1"></i>{{ doc.name }}</a></td>
+                {% set doc_expired = doc.expiry_date and doc.expiry_date < today %}
+                <td><a href="{{ url_for('hr.document_download', id=doc.id) }}"><i class="bi bi-file-earmark me-1"></i>{{ doc.title }}</a></td>
                 <td>{{ doc.employee.full_name_ar | default('-') }}</td>
-                <td>{{ doc.upload_date.strftime('%Y-%m-%d') if doc.upload_date else '-' }}</td>
+                <td>{{ doc.uploaded_at.strftime('%Y-%m-%d') if doc.uploaded_at else '-' }}</td>
                 <td>{{ doc.expiry_date.strftime('%Y-%m-%d') if doc.expiry_date else '-' }}</td>
                 <td>
-                  {% if doc.status == 'valid' %}<span class="badge bg-success">صالح</span>
-                  {% elif doc.status == 'expired' %}<span class="badge bg-danger">منتهي</span>
-                  {% else %}<span class="badge bg-warning text-dark">{{ doc.status }}</span>{% endif %}
+                  {% if doc_expired %}<span class="badge bg-danger">منتهي</span>
+                  {% else %}<span class="badge bg-success">ساري</span>{% endif %}
                 </td>
               </tr>
               {% endfor %}
-              {% if not cat.documents %}
+              {% if not cat_docs %}
               <tr><td colspan="5" class="text-center text-muted py-3">لا توجد مستندات في هذه الفئة</td></tr>
               {% endif %}
             </tbody>
@@ -99,17 +103,17 @@
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">فئة المستند</label>
-            <select name="category_id" class="form-select" required>
-              <option value="">اختر الفئة</option>
-              {% for cat in categories %}
-              <option value="{{ cat.id }}">{{ cat.name_ar }}</option>
+            <label class="form-label">نوع المستند</label>
+            <select name="document_type_id" class="form-select" required>
+              <option value="">اختر النوع</option>
+              {% for dt in document_types %}
+              <option value="{{ dt.id }}">{{ dt.name_ar }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-3">
             <label class="form-label">اسم المستند</label>
-            <input type="text" name="name" class="form-control" required>
+            <input type="text" name="title" class="form-control" required>
           </div>
           <div class="mb-3">
             <label class="form-label">الملف</label>

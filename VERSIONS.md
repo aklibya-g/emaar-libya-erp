@@ -5,11 +5,30 @@
 2. إضافة قيد في هذا السجل: رقم الإصدار، التاريخ، التعديل، السبب، الملفات المتأثرة، طريقة التراجع.
 3. commit في git + tag موسوم `vX.Y` (ابتداءً من v2.5).
 
-**الإصدار الحالي: v2.84** — انظر `AGENTS.md` (آلية الرفع والتراجع).
+**الإصدار الحالي: v2.85** — انظر `AGENTS.md` (آلية الرفع والتراجع).
 
 ---
 
 ## الإصدارات
+
+### v2.85 — 2026-10-04 — إصلاح ملفات الموظف/المستندات المعطلة + 4 صفحات 500 كشفها الفحص الشامل
+- **السبب:** طلب المستخدم: «افحص كل الروابط والتصميم والصفحات والعمليات وحل المشاكل». فحص آلي شامل (Playwright): **371 صفحة + 463 رابطاً**، صفر روابط ميتة، لكن **4 صفحات ترجع 500** + صفحات أخرى معطلة لم تكن موصولة بروابط (فلم يكشفها الزحف).
+- **أ) الـ 4 التي كشفها الزحف:**
+  1. `/hr/employee/<id>` وملف/بروفايل الموظف: `url_for('hr.employees_list')` — endpoint غير موجود (الصحيح `hr.hr_employee_list`).
+  2. `/driver-hr/<id>`: `url_for('driver_hr.driver_hr_list')` — الصحيح `driver_hr.driver_list`.
+  3. `/hr/documents/categories`: `url_for('hr.documents')` — غير موجود أصلاً؛ الزر يعود للوحة `hr.hr_dashboard` (نقطة الدخول الوحيدة).
+  4. `/hr/leave/balances`: `balance.total_days` غير موجود في الموديل — صار `entitled_days+carried_over+adjusted` و«المتبقي» من الخاصية `remaining_days`.
+- **ب) معطلات اكتُشفت أثناء الإصلاح (مسارات سليمة الاسم لكن قوالبها تنكسر):**
+  1. **`leave.reason[:30]`** مع `reason=None` (حقل اختياري) → TypeError مؤكد.
+  2. **`action.violation[:40]`**: الموديل `DisciplinaryAction` ليس فيه حقل `violation` إطلاقاً (subscript على Undefined = خطأ دائماً) — والأعمدة الثلاثة الأخرى كلها أسماء خاطئة: `date→violation_date`, `action_type→disciplinary_type`, `sub_type→decision_number` (والترويسة صارت «رقم القرار»). نفس الخطأ في القالبين `employee_file` و`employee_profile`.
+  3. **`employee_profile`**: المسار يمرّر `employee, profile` فقط والقالب يتوقّع **7 مجموعات** (`attendance_records, leave_records, documents, contracts, disciplinary_records, qualifications, activity_logs`) → UndefinedError دائماً — أُضيفت الاستعلامات السبعة + `today`.
+  4. **`employee_file`**: القالب يستخدم `document_categories` غير ممرّرة → خطأ في نافذة الرفع؛ ونموذج الرفع كان يرسل `category_id/name` بينما الـ backend يتطلّب `document_type_id/title` → تصحيح الاسمَين + تمرير `document_types`.
+  5. **`/hr/employee/<id>/documents`**: القالب يวนّع `cat.documents` (لا علاقة كهذه في الموديل) + `employees` ناقصة من المسار → 500 دائماً — أُعيد بناؤه على `documents_by_category` يبنيه المسار، مع تفعيل البحث/فلتر الفئة (كانا زخرفة)، وإضافة زر «رفع مستند» (الـ modal كان بلا زر إطلاقاً)، وتخويل `employee_documents_add` لحقل `employee_id` من النموذج.
+- **ج) حقول صامتة خاطئة (صفوف فارغة/إنجليزية بلا انكسار) — صحّحت في الملف الثلاثة:** `rec.date→record_date`, `day_name→day_of_week`, `check_in/out→check_in_time/check_out_time`, `late_minutes→delay_minutes`, `leave.days→total_days`, `doc.name→title`, `upload_date→uploaded_at`, `contract.basic_salary→salary`, `qual.degree/major/institution/certificate→degree_name/specialization/university/qualification_type`, `log.created_at/action_type/user/details→timestamp/action/username/entity_label`؛ وحالة «المستند» صارت محسوبة من تاريخ الانتهاء مقابل `today`؛ وخرائط ترجمة عربية لحالات الحضور/الإجازة/العقد (`st_ar/lv_ar/ct_ar`) بدل الكود الإنجليزي؛ وتصحيح شطبتين: «الblood_type» و«فgroup الدم» → «فصيلة الدم».
+- **الاختبار:** `verify_v285.py` = **61/61** (فحوصات ساكنة على المراجع + فتح 6 صفحات test-client 200 بلا traceback + تأكيدات محتوى: «رقم القرار» موجودة و«النوع الفرعي» غائبة، عناوين صحيحة، غياب الشطبات).
+- **الملفات:** `src/web/routes/hr.py`، قوالب `hr/employee_file.html`، `hr/employee_profile.html`، `hr/documents.html`، `hr/document_categories.html`، `hr/leave_balances.html`، `driver_hr/file.html`، `VERSION`، `VERSIONS.md`.
+- **التراجع:** `git revert` لـ v2.85 ثم `VERSION` إلى 2.84.
+- **خارطة الطريق:** v2.86 = إصلاحات التصميم من الفحص نفسه (فيض أفقي في الكشف الشهري `min-width:0` + أيقونات كشف السائقين المطبوع CDN)، v2.87 = إزالة تكرار العنوان + المدير العام يساراً + نوع المورّد، v2.88 = بوابة إجراءات الاعتماد، v2.89+ = «كشف الحضور بالبصمة» (ZKTeco).
 
 ### v2.84 — 2026-10-04 — توقيعات كشف الحضور الشهري في الصفحة الأولى
 - **السبب:** طلب المستخدم: «المطلوب التوقيعات تكون في نفس الصفحة الأولى إذا ممكن، إلا إذا كان الجدول كبير وامتد للصفحة الثانية» (صورة معاينة طباعة الكشف الشهري: إجمالي صفحتين والصفحة الثانية = كتلة الختام فقط).

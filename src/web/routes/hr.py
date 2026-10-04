@@ -4,7 +4,7 @@ from flask import Blueprint, render_template, redirect, url_for, request, flash,
 from flask_login import login_required, current_user
 from sqlalchemy import text
 from src.core.database.connection import get_web_session
-from src.core.models.base_models import Employee, Department, Notification, User
+from src.core.models.base_models import Employee, Department, Notification, User, AuditLog
 from src.core.models.hr_models import (
     EmployeeProfile, DocumentCategory, DocumentType, EmployeeDocumentRecord,
     AttendanceRecord, AttendanceStatus, LeaveType, LeaveBalance, LeaveRequest,
@@ -170,6 +170,10 @@ def employee_file(id):
         LeaveBalance.year == date.today().year,
     ).all()
 
+    document_types = session.query(DocumentType).filter(
+        DocumentType.is_active == True
+    ).all()
+
     active_tab = request.args.get("tab", "personal")
 
     return render_template(
@@ -182,6 +186,8 @@ def employee_file(id):
         contracts=contracts,
         disciplinary=disciplinary,
         leave_balances=leave_balances,
+        document_types=document_types,
+        today=date.today(),
         active_tab=active_tab,
     )
 
@@ -200,6 +206,34 @@ def employee_profile(id):
     profile = session.query(EmployeeProfile).filter(
         EmployeeProfile.employee_id == id
     ).first()
+
+    attendance_records = session.query(AttendanceRecord).filter(
+        AttendanceRecord.employee_id == id
+    ).order_by(AttendanceRecord.record_date.desc()).limit(30).all()
+
+    leave_records = session.query(LeaveRequest).filter(
+        LeaveRequest.employee_id == id
+    ).order_by(LeaveRequest.created_at.desc()).limit(20).all()
+
+    documents = session.query(EmployeeDocumentRecord).filter(
+        EmployeeDocumentRecord.employee_id == id
+    ).order_by(EmployeeDocumentRecord.created_at.desc()).all()
+
+    contracts = session.query(Contract).filter(
+        Contract.employee_id == id
+    ).order_by(Contract.created_at.desc()).all()
+
+    disciplinary_records = session.query(DisciplinaryAction).filter(
+        DisciplinaryAction.employee_id == id
+    ).order_by(DisciplinaryAction.created_at.desc()).all()
+
+    qualifications = session.query(Qualification).filter(
+        Qualification.employee_id == id
+    ).order_by(Qualification.created_at.desc()).all()
+
+    activity_logs = session.query(AuditLog).filter(
+        AuditLog.entity_id == id
+    ).order_by(AuditLog.timestamp.desc()).limit(30).all()
 
     if request.method == "POST":
         if not profile:
@@ -250,6 +284,14 @@ def employee_profile(id):
         "hr/employee_profile.html",
         employee=employee,
         profile=profile,
+        attendance_records=attendance_records,
+        leave_records=leave_records,
+        documents=documents,
+        contracts=contracts,
+        disciplinary_records=disciplinary_records,
+        qualifications=qualifications,
+        activity_logs=activity_logs,
+        today=date.today(),
     )
 
 
@@ -280,12 +322,40 @@ def employee_documents(id):
         DocumentType.is_active == True
     ).all()
 
+    employees = session.query(Employee).filter(
+        Employee.is_deleted == False
+    ).order_by(Employee.full_name_ar).all()
+
+    search = request.args.get("search", "").strip()
+    selected_category = request.args.get("category", "").strip()
+    if selected_category:
+        documents = [
+            d for d in documents
+            if d.document_type and d.document_type.category_id == selected_category
+        ]
+    if search:
+        documents = [
+            d for d in documents
+            if search in (d.title or "")
+            or search in (d.employee.full_name_ar if d.employee else "")
+        ]
+
+    documents_by_category = {}
+    for d in documents:
+        cid = d.document_type.category_id if d.document_type else None
+        documents_by_category.setdefault(cid, []).append(d)
+
     return render_template(
         "hr/documents.html",
         employee=employee,
         documents=documents,
         categories=categories,
         document_types=document_types,
+        employees=employees,
+        documents_by_category=documents_by_category,
+        search=search,
+        selected_category=selected_category,
+        today=date.today(),
     )
 
 
@@ -307,7 +377,7 @@ def employee_documents_add(id):
         return redirect(url_for("hr.employee_documents", id=id))
 
     doc = EmployeeDocumentRecord(
-        employee_id=id,
+        employee_id=request.form.get("employee_id", "").strip() or id,
         document_type_id=document_type_id,
         title=title,
         document_number=request.form.get("document_number", "").strip() or None,
@@ -320,7 +390,7 @@ def employee_documents_add(id):
     session.add(doc)
     session.commit()
     flash("تم إضافة المستند بنجاح", "success")
-    return redirect(url_for("hr.employee_documents", id=id))
+    return redirect(url_for("hr.employee_documents", id=doc.employee_id))
 
 
 @hr_bp.route("/documents/categories")
