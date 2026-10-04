@@ -181,6 +181,12 @@
     <div class="driver-header">
       <div class="driver-icon"><i class="bi bi-person-fill"></i></div>
       <div class="driver-name">{{ driver_name }}</div>
+      {% set all_rep = (data.trips | selectattr('is_replacement') | list | length) == (data.trips | length) %}
+      {% if all_rep and data.trips[0].replacement_of_id %}
+      <div class="driver-meta" style="background:#ede9fe;color:#5b21b6;padding:3px 10px;border-radius:10px;font-weight:700;">
+        <i class="bi bi-arrow-left-right me-1"></i>بديل عن {{ orig_names.get(data.trips[0].replacement_of_id, '-') }} — {{ data.trips[0].split_pct or 50 }}%
+      </div>
+      {% endif %}
       <div class="driver-meta">
         {% if data.trips|length > 1 %}
           {{ data.trips|length }} رحلات — يومان {{ data.trips|map(attribute='trip_count')|sum }}
@@ -212,7 +218,7 @@
           <td class="v-muted">{{ loop.index }}</td>
           <td>{{ ent.work_order_number or '-' }}</td>
           <td class="v-muted" style="font-size:9px;">{{ ent.entitlement_date.strftime('%Y-%m-%d') if ent.entitlement_date else '-' }}</td>
-          <td style="text-align:right;">{{ ent.school_name }}</td>
+          <td style="text-align:right;">{% if ent.is_replacement %}<span style="background:#ede9fe;color:#5b21b6;padding:1px 6px;border-radius:4px;font-size:8px;font-weight:700;margin-left:4px;">بديل</span>{% endif %}{{ ent.school_name }}</td>
           <td style="text-align:right;">{{ ent.route or '-' }}</td>
           <td>{{ "{:,.0f}".format(ent.trip_value) }}</td>
           <td>{{ "{:,.0f}".format(ent.driver_share) }}</td>

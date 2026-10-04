@@ -240,6 +240,7 @@
     </div>
     <div class="card-body">
       {% set sp_mkt = sidebar_perms.get('mkt_adjust') if sidebar_perms else None %}
+      {% set sp_split = sidebar_perms.get('mkt_split') if sidebar_perms else None %}
       <div class="row g-3">
         <div class="col-md-12">
           <div class="border rounded p-3 h-100">
@@ -249,6 +250,16 @@
               إظهار أدوات تعديل القيمة المالية (زيادة / تخفيض) في أمر التشغيل
             </label>
             <div class="form-text mt-1">إظهار خانات «نوع التعديل» و«النسبة» و«قيمة التعديل» و«الإجمالي بعد التعديل» داخل بطاقة «البيانات المالية» في نموذج أمر التشغيل الجديد/التعديل</div>
+          </div>
+        </div>
+        <div class="col-md-12">
+          <div class="border rounded p-3 h-100">
+            <label class="form-check-label fw-bold">
+              <input type="checkbox" name="mkt_split_view" class="form-check-input me-2"
+                {% if user and sp_split and sp_split.can_view %}checked{% endif %}>
+              زر «قسمة العمولة» — تقسيم نصيب سائق مع بديل (كشف المستحقات + أمر التشغيل)
+            </label>
+            <div class="form-text mt-1">يسمح بإضافة سطر جديد للسائق البديل بنسبة 50% من نصيب السائق الأصلي — الأصلي يبقى على كامل نصيبه، والقسمة تُسجَّل في المستحقات فقط دون أي تعديل على أمر التشغيل نفسه</div>
           </div>
         </div>
       </div>

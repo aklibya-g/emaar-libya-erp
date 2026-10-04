@@ -190,6 +190,7 @@
           <th>مبيت السائق</th>
           <th>اجمالي النسبة</th>
           <th>الحالة</th>
+          <th>إجراءات</th>
         </tr>
       </thead>
       <tbody>
@@ -197,7 +198,14 @@
           {% for ent in data.trips %}
           <tr style="{% if loop.last and data.trips|length > 1 %}border-bottom:2px solid #3b82f6;{% endif %}">
             <td style="font-weight:600;color:var(--text-secondary);">{{ loop.index }}</td>
-            <td style="font-weight:600;">{{ ent.driver_name }}</td>
+            <td style="font-weight:600;">
+              {{ ent.driver_name }}
+              {% if ent.is_replacement and ent.replacement_of_id and orig_names.get(ent.replacement_of_id) %}
+              <span class="status-badge" style="background:#ede9fe;color:#5b21b6;margin-top:3px;" title="نصيب البديل = {{ ent.split_pct or 50 }}% من نصيب {{ orig_names.get(ent.replacement_of_id) }}">
+                <i class="bi bi-arrow-left-right"></i> بديل عن {{ orig_names.get(ent.replacement_of_id) }} — {{ ent.split_pct or 50 }}%
+              </span>
+              {% endif %}
+            </td>
             <td>{{ ent.work_order_number or '-' }}</td>
             <td style="color:var(--text-secondary);">{{ ent.entitlement_date.strftime('%Y-%m-%d') if ent.entitlement_date else '-' }}</td>
             <td>{{ ent.school_name }}</td>
@@ -215,6 +223,21 @@
                 <span class="status-badge" style="background:#f1f5f9;color:#475569;">{{ ent.status }}</span>
               {% endif %}
             </td>
+            <td>
+              {% if can_split %}
+                {% if ent.splittable %}
+                <button type="button" class="btn btn-sm btn-outline-primary split-btn"
+                        style="border-radius:8px;font-size:11px;font-weight:600;white-space:nowrap;"
+                        data-id="{{ ent.id }}" data-share="{{ ent.driver_share }}" data-driver="{{ ent.driver_name }}">
+                  <i class="bi bi-arrow-left-right"></i> قسمة
+                </button>
+                {% elif ent.split_done and not ent.is_replacement %}
+                <span class="status-badge" style="background:#e0e7ff;color:#3730a3;" title="أُضيف سطر البديل بنسبة {{ ent.split_pct or 50 }}% من نصيب هذا السائق">
+                  <i class="bi bi-check2-all"></i> تمّت القسمة
+                </span>
+                {% endif %}
+              {% endif %}
+            </td>
           </tr>
           {% endfor %}
           {% if data.trips|length > 1 %}
@@ -227,12 +250,13 @@
             <td style="color:#0369a1;">{{ "{:,.0f}".format(data.total_overnight) }} د.ل</td>
             <td style="color:#0369a1;font-size:14px;">{{ "{:,.0f}".format(data.total_share) }} د.ل</td>
             <td></td>
+            <td></td>
           </tr>
           {% endif %}
         {% endfor %}
         {% if not grouped %}
         <tr>
-          <td colspan="11" class="text-center" style="padding:40px;color:var(--text-secondary);">
+          <td colspan="12" class="text-center" style="padding:40px;color:var(--text-secondary);">
             <i class="bi bi-inbox" style="font-size:2rem;display:block;margin-bottom:8px;opacity:0.5;"></i>
             لا توجد مستحقات في هذا الشهر
           </td>
@@ -248,10 +272,98 @@
           <td>{{ "{:,.0f}".format(entitlements|map(attribute='overnight_stay')|sum) }} د.ل</td>
           <td style="color:#16a34a;font-size:13px;">{{ "{:,.0f}".format(entitlements|map(attribute='total_share')|sum) }} د.ل</td>
           <td></td>
+          <td></td>
         </tr>
       </tfoot>
       {% endif %}
     </table>
   </div>
 </div>
+
+{% if can_split %}
+<!-- v2.87: نافذة قسمة عمولة السائق -->
+<div class="modal fade" id="splitModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" id="splitForm" data-action-template="{{ url_for('marketing.entitlement_split', ent_id='__ENT__') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="back" value="{{ request.full_path }}">
+      <div class="modal-header" style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:14px 14px 0 0;">
+        <h5 class="modal-title"><i class="bi bi-arrow-left-right me-2"></i>قسمة عمولة سائق مع بديل</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:12px;text-align:center;margin-bottom:16px;">
+          <div style="font-size:12px;color:#4338ca;margin-bottom:2px;">
+            <i class="bi bi-person me-1"></i>نصيب الأصلي: <strong id="splitWho">—</strong>
+          </div>
+          <div style="font-size:20px;font-weight:900;color:#4338ca;">
+            <span id="splitShare">—</span> د.ل &nbsp;→&nbsp; نصيب البديل (50%): <span id="splitHalf" style="color:#7c3aed;">—</span> د.ل
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">سائق البديل <span class="text-danger">*</span></label>
+          <select class="form-select" id="splitRep" required>
+            <option value="">— اختر سائق البديل —</option>
+            {% for o in split_options %}
+            <option value="{{ o.id }}" data-name="{{ o.name }}">{{ o.name }}</option>
+            {% endfor %}
+          </select>
+          <input type="hidden" name="replacement_id" id="splitRepId">
+          <input type="hidden" name="replacement_name" id="splitRepName">
+        </div>
+        <div class="mb-0">
+          <label class="form-label fw-bold">سبب القسمة</label>
+          <textarea name="split_reason" id="splitReason" class="form-control" rows="2" placeholder="مثال: السائق الأصلي لم يُكمل الرحلة وبديل أنجزها…"></textarea>
+        </div>
+        <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small">
+          <i class="bi bi-shield-check me-1"></i>الأصلي يبقى على كامل نصيبه — يُضاف سطر مستقل للبديل بنسبة 50% فقط، ولا يتغير أمر التشغيل.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px;">إلغاء</button>
+        <button type="submit" class="btn btn-primary" style="border-radius:10px;font-weight:700;"><i class="bi bi-check2 me-1"></i>تنفيذ القسمة</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// v2.87: فتح نافذة القسمة وإعداد نموذجها
+(function () {
+  const form = document.getElementById('splitForm');
+  if (!form) return;
+  const modalEl = document.getElementById('splitModal');
+  const modal = new bootstrap.Modal(modalEl);
+  const tmpl = form.dataset.actionTemplate;
+  const repSel = document.getElementById('splitRep');
+  const repId = document.getElementById('splitRepId');
+  const repName = document.getElementById('splitRepName');
+
+  document.querySelectorAll('.split-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      form.action = tmpl.replace('__ENT__', btn.dataset.id);
+      const share = parseFloat(btn.dataset.share || '0');
+      document.getElementById('splitWho').textContent = btn.dataset.driver;
+      document.getElementById('splitShare').textContent = share.toLocaleString('en');
+      document.getElementById('splitHalf').textContent = Math.round(share * 0.5).toLocaleString('en');
+      repSel.value = ''; repId.value = ''; repName.value = '';
+      document.getElementById('splitReason').value = '';
+      modal.show();
+    });
+  });
+
+  repSel.addEventListener('change', () => {
+    const opt = repSel.options[repSel.selectedIndex];
+    repId.value = repSel.value || '';
+    repName.value = (opt && opt.dataset.name) || '';
+  });
+
+  form.addEventListener('submit', e => {
+    if (!repName.value) { e.preventDefault(); alert('اختر سائق البديل'); }
+  });
+})();
+</script>
 {% endblock %}

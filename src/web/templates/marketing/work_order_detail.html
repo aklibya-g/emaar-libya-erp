@@ -274,6 +274,72 @@
       </div>
     </div>
 
+    <!-- v2.87: عمولة السائقين وقسمتها -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-people"></i> عمولة السائقين (المستحقات)</h5>
+        {% if can_split and order_entitlements | selectattr('splittable') | list %}
+        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#splitModal" style="border-radius:8px;font-weight:700;">
+          <i class="bi bi-arrow-left-right"></i> قسمة العمولة
+        </button>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if order_entitlements %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>السائق</th>
+                <th>الشهر</th>
+                <th>الحافلة</th>
+                <th>نصيب السائق</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in order_entitlements %}
+              <tr>
+                <td>
+                  <strong>{{ e.driver_name }}</strong>
+                  {% if e.is_replacement %}
+                  <span class="badge" style="background:#ede9fe;color:#5b21b6;font-size:10px;" title="نصيب البديل = {{ e.split_pct or 50 }}% من نصيب {{ orig_names.get(e.replacement_of_id, '—') }}">
+                    <i class="bi bi-arrow-left-right"></i> بديل عن {{ orig_names.get(e.replacement_of_id, '—') }} — {{ e.split_pct or 50 }}%
+                  </span>
+                  {% elif e.split_done %}
+                  <span class="badge" style="background:#e0e7ff;color:#3730a3;font-size:10px;"><i class="bi bi-check2-all"></i> تمّت القسمة</span>
+                  {% endif %}
+                </td>
+                <td>{{ e.year }}/{{ '%02d'|format(e.month) }}</td>
+                <td>{{ e.bus_number or '-' }}</td>
+                <td style="font-weight:700;color:{% if e.is_replacement %}#7c3aed{% else %}#059669{% endif %};">
+                  {{ "{:,.0f}".format(e.driver_share or 0) }} د.ل
+                </td>
+                <td>
+                  {% if e.status == 'paid' %}
+                  <span class="badge bg-success">مدفوع</span>
+                  {% elif e.status == 'cancelled' %}
+                  <span class="badge bg-secondary">ملغي</span>
+                  {% else %}
+                  <span class="badge bg-warning text-dark">بانتظار الدفع</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-3 small">
+          <i class="bi bi-inbox me-1" style="opacity:.5;"></i>لا توجد مستحقات مرتبطة — تُنشأ تلقائياً عند اعتماد الحركة (الرحلات الخارجية).
+        </div>
+        {% endif %}
+        <div class="alert alert-info py-2 px-3 mt-3 mb-0 small">
+          <i class="bi bi-info-circle me-1"></i>القسمة تُسجَّل في كشف المستحقات فقط — أمر التشغيل واعتماداته لا تتغير.
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- الاعمال والتوقيعات -->
@@ -610,6 +676,63 @@
     {% endif %}
   </div>
 </div>
+
+{% if can_split %}
+<!-- v2.87: نافذة قسمة عمولة سائق مع بديل -->
+<div class="modal fade" id="splitModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" id="splitForm" data-action-template="{{ url_for('marketing.entitlement_split', ent_id='__ENT__') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="back" value="{{ url_for('marketing.work_order_detail', order_id=order.id) }}">
+      <div class="modal-header" style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:14px 14px 0 0;">
+        <h5 class="modal-title"><i class="bi bi-arrow-left-right me-2"></i>قسمة عمولة سائق مع بديل</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-bold">المستحق الذي سيُقسَّم نصيبه <span class="text-danger">*</span></label>
+          <select class="form-select" id="splitEntSel" required>
+            <option value="">— اختر مستحق السائق الأصلي —</option>
+            {% for e in order_entitlements %}
+            {% if e.splittable %}
+            <option value="{{ e.id }}" data-share="{{ e.driver_share }}" data-driver="{{ e.driver_name }}">
+              {{ e.driver_name }} — نصيبه {{ "{:,.0f}".format(e.driver_share) }} د.ل
+            </option>
+            {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">سائق البديل <span class="text-danger">*</span></label>
+          <select class="form-select" id="splitRep" required>
+            <option value="">— اختر سائق البديل —</option>
+            {% for o in split_options %}
+            <option value="{{ o.id }}" data-name="{{ o.name }}">{{ o.name }}</option>
+            {% endfor %}
+          </select>
+          <input type="hidden" name="replacement_id" id="splitRepId">
+          <input type="hidden" name="replacement_name" id="splitRepName">
+        </div>
+        <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:12px;text-align:center;margin-bottom:16px;">
+          <div style="font-size:12px;color:#4338ca;margin-bottom:2px;">نصيب البديل = 50% من نصيب الأصلي</div>
+          <div style="font-size:20px;font-weight:900;color:#4338ca;" id="splitPreviewVal">—</div>
+        </div>
+        <div class="mb-0">
+          <label class="form-label fw-bold">سبب القسمة</label>
+          <textarea name="split_reason" id="splitReason" class="form-control" rows="2" placeholder="مثال: السائق الأصلي لم يُكمل الرحلة وبديل أنجزها…"></textarea>
+        </div>
+        <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small">
+          <i class="bi bi-shield-check me-1"></i>الأصلي يبقى على كامل نصيبه — يُضاف سطر مستقل للبديل بنسبة 50% فقط، ولا يتغير أمر التشغيل.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px;">إلغاء</button>
+        <button type="submit" class="btn btn-primary" style="border-radius:10px;font-weight:700;"><i class="bi bi-check2 me-1"></i>تنفيذ القسمة</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
@@ -656,5 +779,36 @@ function updateFinal(val) {
   finalDisplay.innerHTML = val.toLocaleString('en') + ' <span style="font-size:13px;font-weight:600;color:#94a3b8;">د.ل</span>';
   finalDisplay.style.color = val < totalValue ? '#166534' : '#dc2626';
 }
+
+// v2.87: نافذة قسمة العمولة
+(function () {
+  const form = document.getElementById('splitForm');
+  if (!form) return;
+  const tmpl = form.dataset.actionTemplate;
+  const entSel = document.getElementById('splitEntSel');
+  const repSel = document.getElementById('splitRep');
+  const repId = document.getElementById('splitRepId');
+  const repName = document.getElementById('splitRepName');
+  const preview = document.getElementById('splitPreviewVal');
+
+  form.action = tmpl;
+  entSel.addEventListener('change', () => {
+    form.action = entSel.value ? tmpl.replace('__ENT__', entSel.value) : tmpl;
+    const opt = entSel.options[entSel.selectedIndex];
+    const share = parseFloat(opt.dataset.share || '0');
+    preview.textContent = opt.dataset.share
+      ? Math.round(share * 0.5).toLocaleString('en') + ' د.ل (من أصل ' + share.toLocaleString('en') + ' د.ل)'
+      : '—';
+  });
+  repSel.addEventListener('change', () => {
+    const opt = repSel.options[repSel.selectedIndex];
+    repId.value = repSel.value || '';
+    repName.value = (opt && opt.dataset.name) || '';
+  });
+  form.addEventListener('submit', e => {
+    if (!entSel.value) { e.preventDefault(); alert('اختر المستحق الذي سيُقسَّم'); return; }
+    if (!repName.value) { e.preventDefault(); alert('اختر سائق البديل'); }
+  });
+})();
 </script>
 {% endblock %}

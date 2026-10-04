@@ -570,6 +570,67 @@ def _can_adjust(session):
     return bool(sp and sp.can_view)
 
 
+def _can_split(session):
+    """v2.87: صلاحية قسمة عمولة السائق (إضافة سطر البديل بنسبة 50% من نصيب الأصلي).
+
+    تُدار من صفحة المستخدمين (بطاقة «صلاحيات التسويق التجاري») — الافتراضي مخفية
+    للجميع. القسمة تُسجَّل في جدول المستحقات فقط ولا تمس أمر التشغيل أبداً.
+    """
+    if not current_user.is_authenticated:
+        return False
+    sp = session.query(UserSidebarPermission).filter(
+        UserSidebarPermission.user_id == current_user.id,
+        UserSidebarPermission.module_name == "mkt_split",
+    ).first()
+    return bool(sp and sp.can_view)
+
+
+def _split_context(session, entitlements, can_split):
+    """v2.87: بيانات عرض القسمة لصفحة المستحقات/أمر التشغيل.
+
+    ترجع: أسماء السائقين الأصليين لكل سطر بديل (orig_names)، وخيارات قائمة
+    السائقين البديلين (split_options)، وتعليم كل سطر بعلامة splittable
+    إن كان قابلاً للقسمة الآن.
+    """
+    orig_ids = [
+        e.replacement_of_id for e in entitlements
+        if getattr(e, "is_replacement", False) and e.replacement_of_id
+    ]
+    orig_names = {}
+    if orig_ids:
+        for o in session.query(SchoolDriverEntitlement).filter(
+            SchoolDriverEntitlement.id.in_(orig_ids)
+        ).all():
+            orig_names[o.id] = o.driver_name
+
+    split_done = set()
+    if entitlements:
+        for (rid,) in session.query(SchoolDriverEntitlement.replacement_of_id).filter(
+            SchoolDriverEntitlement.replacement_of_id.in_([e.id for e in entitlements])
+        ).all():
+            if rid:
+                split_done.add(rid)
+
+    for e in entitlements:
+        e.split_done = e.id in split_done
+        e.splittable = bool(
+            can_split
+            and not getattr(e, "is_replacement", False)
+            and e.status != "cancelled"
+            and e.id not in split_done
+            and (e.driver_share or 0) > 0
+        )
+
+    opts = {}
+    for d in session.query(Driver).filter(Driver.is_deleted == False).order_by(Driver.full_name_ar).all():
+        opts[d.full_name_ar] = d.id or ""
+    for e in entitlements:
+        if e.driver_name:
+            opts.setdefault(e.driver_name, "")
+    split_options = [{"id": opts[n], "name": n} for n in sorted(opts)]
+    return orig_names, split_options
+
+
 def _pricing_mode(form) -> str:
     """وضع التسعير من النموذج: manual (افتراضي) / route / bus_rental.
     توافق مع النماذج القديمة التي ترسل is_auto_pricing فقط."""
@@ -740,6 +801,14 @@ def work_order_detail(order_id):
         ).first()
         if claim and _sync_claim_amounts(session, claim):
             session.commit()
+
+        # v2.87: مستحقات هذا الأمر + زر قسمة العمولة (لا يمس أمر التشغيل نفسه)
+        order_entitlements = session.query(SchoolDriverEntitlement).filter(
+            SchoolDriverEntitlement.work_order_id == order.id
+        ).order_by(SchoolDriverEntitlement.created_at).all()
+        can_split = _can_split(session)
+        orig_names, split_options = _split_context(session, order_entitlements, can_split)
+
         return render_template(
             "marketing/work_order_detail.html",
             page_title=f"أمر تشغيل رقم {order.order_number}",
@@ -747,6 +816,10 @@ def work_order_detail(order_id):
             all_orders=all_orders,
             now_datetime=datetime.utcnow(),
             claim=claim,
+            order_entitlements=order_entitlements,
+            can_split=can_split,
+            split_options=split_options,
+            orig_names=orig_names,
         )
 
 
@@ -1484,6 +1557,11 @@ def school_drivers_list():
                 if wo:
                     ent.work_order_number = wo.order_number
                     ent.route = f"{wo.trip_from or ''} ← {wo.trip_to or ''}" if wo.trip_from or wo.trip_to else wo.destination or ""
+                    # v2.87: سطر البديل يعرض نصيبه المخفَّض المحفوظ (50%) ولا يُستبدل
+                    # بإجمالي نصيبات حافلات الأمر كغيره من الأسطوار
+                    if getattr(ent, "is_replacement", False):
+                        ent.total_share = (ent.driver_share or 0) + (ent.overnight_stay or 0)
+                        continue
                     wo_buses = session.query(WorkOrderBus).filter(WorkOrderBus.work_order_id == wo.id).all()
                     total_trip_value = 0
                     total_driver_share = 0
@@ -1494,6 +1572,9 @@ def school_drivers_list():
                     ent.trip_value = total_trip_value
                     ent.driver_share = total_driver_share
                     ent.total_share = ent.driver_share + ent.overnight_stay
+
+        can_split = _can_split(session)
+        orig_names, split_options = _split_context(session, entitlements, can_split)
 
         total_trips = sum(e.trip_count for e in entitlements)
         total_value = sum(e.total_share for e in entitlements)
@@ -1531,7 +1612,116 @@ def school_drivers_list():
             search_type=search_type,
             all_drivers=all_drivers,
             all_entities=all_entities,
+            can_split=can_split,
+            split_options=split_options,
+            orig_names=orig_names,
         )
+
+
+# ============================================================
+# SPLIT DRIVER COMMISSION (قسمة عمولة السائق مع بديل) — v2.87
+# ============================================================
+
+@marketing_bp.route("/entitlements/<ent_id>/split", methods=["POST"])
+@login_required
+def entitlement_split(ent_id):
+    """v2.87: إضافة سطر مستحقات جديد للسائق البديل بنسبة 50% من نصيب الأصلي.
+
+    الأصلي يبقى على كامل نصيبه كما هو (لا يُنقص ولا يُلغي)، ونصيب البديل
+    يُضاف كصفة مستقلة بنفس الشهر/الأمر/الحافلة — أمر التشغيل واعتماداته
+    تبقى دون أي تغيير، والعملية تُدوَّن في سجل التدقيق.
+    """
+    with get_web_session() as session:
+        back = request.form.get("back") or ""
+        if not back.startswith("/"):
+            back = url_for("marketing.school_drivers_list")
+
+        if not _can_split(session):
+            flash("لا تملك صلاحية قسمة عمولة السائق", "danger")
+            return redirect(back)
+
+        orig = session.query(SchoolDriverEntitlement).get(ent_id)
+        if not orig:
+            flash("المستحق غير موجود", "danger")
+            return redirect(back)
+        if getattr(orig, "is_replacement", False):
+            flash("لا يمكن تقسيم نصيب بديل — القسمة تُطبَّق على المستحق الأصلي فقط", "danger")
+            return redirect(back)
+        if orig.status == "cancelled":
+            flash("لا يمكن تقسيم مستحق ملغٍ", "danger")
+            return redirect(back)
+        already = session.query(SchoolDriverEntitlement).filter(
+            SchoolDriverEntitlement.replacement_of_id == orig.id
+        ).first()
+        if already:
+            flash(f"تمت قسمة هذا المستحق مسبقاً — البديل {already.driver_name} مسجَّل بنسبة {(already.split_pct or 50):.0f}%", "warning")
+            return redirect(back)
+
+        share = orig.driver_share or 0
+        if share <= 0:
+            flash("لا توجد نسبة مسجّلة في هذا المستحق لتقسيمها", "danger")
+            return redirect(back)
+
+        rep_name = (request.form.get("replacement_name") or "").strip()
+        rep_id = (request.form.get("replacement_id") or "").strip() or None
+        reason = (request.form.get("split_reason") or "").strip()
+        if not rep_name:
+            flash("اختر سائق البديل", "danger")
+            return redirect(back)
+        if rep_name == orig.driver_name:
+            flash("لا يمكن أن يكون البديل هو السائق نفسه", "danger")
+            return redirect(back)
+
+        pct = 50.0
+        new_share = round(share * pct / 100.0, 2)
+        rep = SchoolDriverEntitlement(
+            month=orig.month,
+            year=orig.year,
+            driver_name=rep_name,
+            driver_id=rep_id,
+            school_name=orig.school_name,
+            bus_number=orig.bus_number,
+            trip_count=orig.trip_count,
+            driver_type=orig.driver_type,
+            entitlement_value=orig.entitlement_value,
+            company_share=orig.company_share,
+            net_entitlement=new_share,
+            entitlement_date=orig.entitlement_date,
+            status="pending",
+            notes=reason or f"بديل عن {orig.driver_name} — {pct:.0f}% من نصيبه",
+            work_order_id=orig.work_order_id,
+            work_order_number=orig.work_order_number,
+            route=orig.route,
+            trip_value=orig.trip_value,
+            driver_share=new_share,
+            overnight_stay=0.0,
+            total_share=new_share,
+            is_replacement=True,
+            replacement_of_id=orig.id,
+            split_pct=pct,
+        )
+        session.add(rep)
+
+        from src.core.models.base_models import AuditLog
+        session.add(AuditLog(
+            user_id=current_user.id,
+            username=current_user.username,
+            action="split",
+            module="marketing",
+            entity_type="school_driver_entitlement",
+            entity_id=orig.id,
+            entity_label=f"{orig.work_order_number or '-'}: {orig.driver_name} ← {rep_name}",
+            old_values=f"driver_share={share}",
+            new_values=f"replacement={rep_name} share={new_share} pct={pct:.0f}%" + (f" reason={reason}" if reason else ""),
+        ))
+        session.commit()
+
+        flash(
+            f"تمت قسمة نصيب {orig.driver_name} — أُضيف {rep_name} بنسبة {pct:.0f}% "
+            f"({new_share:,.0f} د.ل) ويبقى {orig.driver_name} على كامل نصيبه {share:,.0f} د.ل",
+            "success",
+        )
+        return redirect(back)
 
 
 # ============================================================
@@ -1555,6 +1745,10 @@ def school_drivers_print():
                 if wo:
                     ent.work_order_number = wo.order_number
                     ent.route = f"{wo.trip_from or ''} ← {wo.trip_to or ''}" if wo.trip_from or wo.trip_to else wo.destination or ""
+                    # v2.87: سطر البديل يعرض نصيبه المخفَّض المحفوظ ولا يُستبدل بإجمالي الحافلات
+                    if getattr(ent, "is_replacement", False):
+                        ent.total_share = (ent.driver_share or 0) + (ent.overnight_stay or 0)
+                        continue
                     wo_buses = session.query(WorkOrderBus).filter(WorkOrderBus.work_order_id == wo.id).all()
                     total_trip_value = 0
                     total_driver_share = 0
@@ -1565,6 +1759,9 @@ def school_drivers_print():
                     ent.trip_value = total_trip_value
                     ent.driver_share = total_driver_share
                     ent.total_share = ent.driver_share + ent.overnight_stay
+
+        # v2.87: أسماء السائقين الأصليين لشارة «بديل عن …» في الطباعة
+        orig_names, _ = _split_context(session, entitlements, False)
 
         total_trips = sum(e.trip_count for e in entitlements)
         total_value = sum(e.total_share for e in entitlements)
@@ -1621,6 +1818,7 @@ def school_drivers_print():
             executive_approved=executive_approved,
             marketing_by=marketing_by,
             executive_by=executive_by,
+            orig_names=orig_names,
         )
 
 
@@ -1757,7 +1955,8 @@ def school_drivers_pdf():
                 str(idx + 1),
                 ent.school_name or "-",
                 ent.bus_number or "-",
-                ent.driver_name,
+                # v2.87: تمييز سطر البديل في تقرير PDF
+                (ent.driver_name or "-") + (" (بديل)" if getattr(ent, "is_replacement", False) else ""),
                 str(ent.trip_count),
                 type_labels.get(ent.driver_type, ent.driver_type),
                 f"{ent.entitlement_value:,.0f} د.ل",
