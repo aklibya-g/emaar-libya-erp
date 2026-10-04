@@ -247,7 +247,8 @@
     font-size: 11.5px; font-weight: 700; color: #334155;
   }
 
-  /* v2.55/v2.56: هوامش أصغر وكتلة توقيعات ملتصقة بأسفل الورقة (إلا إن كان الجدول كبيراً) */
+  /* v2.55/v2.56: هوامش أصغر وكتلة توقيعات ملتصقة بأسفل الورقة (إلا إن كان الجدول كبيراً)
+     v2.84: حشوات أدق في الطباعة ليبقى الكشف المعتاد + التوقيعات في صفحة واحدة */
   @page { size: A4 landscape; margin: 3mm 4mm; }
   @media print {
     .att-header, .att-filters, .att-legend, .att-stats, .att-actions, .att-toast, .breadcrumb { display: none !important; }
@@ -260,14 +261,15 @@
     /* v2.56: عمود مرن بارتفاع الورقة (210mm − 6mm هوامش) فتُدفع كتلة الختام إلى آخر الصفحة */
     .att-page { max-width: none !important; padding: 0 !important; display: flex; flex-direction: column; min-height: 204mm; }
     .table-responsive { overflow: visible !important; }
-    .att-print-head { display: block !important; margin-bottom: 2px; }
+    .att-print-head { display: block !important; margin-bottom: 0 !important; }
     .att-print-head .ph-title { font-size: 14px; }
     .att-print-head .ph-sub { font-size: 10.5px; }
     .att-month-table thead { display: table-header-group; }
-    .att-month-table thead th { position: static !important; background: #1e293b !important; font-size: 9.5px; padding: 4px 2px; }
+    .att-month-table thead th { position: static !important; background: #1e293b !important; font-size: 9.5px; padding: 3px 2px; }
     .att-month-table thead th:first-child { min-width: 90px; }
-    .att-month-table tbody td { position: static !important; padding: 3px 2px; border-bottom: 1px solid #cbd5e1; }
-    .att-month-table tfoot td { padding: 3px 2px; border-top: 1.5px solid #1e293b; }
+    /* v2.84: حشوات أدق في الطباعة فقط — ليكفي متوسط الكشف صفحة واحدة والتوقيعات على الصفحة الأولى */
+    .att-month-table tbody td { position: static !important; padding: 2px 2px; border-bottom: 1px solid #cbd5e1; }
+    .att-month-table tfoot td { padding: 2px 2px; border-top: 1.5px solid #1e293b; }
     /* خانة مجموع «عدد الايام» تُخفى في الطباعة فقط (يبقى المجموع على الشاشة) */
     .att-month-table tfoot td.att-total-days { display: none !important; }
     /* v2.65: تثبيت مقاسات صف الإجماليات في الطباعة (كانت ترث الشاشة بلا قصد) */
@@ -292,7 +294,7 @@
     .att-legend-item { font-size: 10px; gap: 5px; }
     .att-legend-dot { width: 12px; height: 12px; font-size: 7.5px; }
     .attc-sigs { page-break-inside: avoid; break-inside: avoid; margin-top: 4px; padding: 0 14px; }
-    .attc-sig { padding-top: 14px; }
+    .attc-sig { padding-top: 10px; }
     .attc-sig-label { font-size: 10.5px; padding-top: 4px; }
     .attc-total, .attc-legend, .attc-sig-label, .attc-total-nums, .att-legend-dot {
       -webkit-print-color-adjust: exact; print-color-adjust: exact;
