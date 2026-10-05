@@ -373,8 +373,14 @@ class RouteTripPrice(Base, TimestampMixin):
     route_from: Mapped[str] = mapped_column(String(100), nullable=False)  # من
     route_to: Mapped[str] = mapped_column(String(100), nullable=False)  # الى
     trip_route: Mapped[str] = mapped_column(String(30), nullable=False)  # oneway/roundtrip/return
+    # v2.88: نوع السيارة — السعر صار لكل نوع على حدة؛ NULL = سعر عام (بيانات قديمة)
+    vehicle_type_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("vehicle_types.id"), default=None
+    )
     price: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)  # سعر ثابت للرحلة
     notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
+
+    vehicle_type: Mapped[Optional["VehicleType"]] = relationship()
 
 
 # ============================================================

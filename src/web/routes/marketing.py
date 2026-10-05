@@ -2523,20 +2523,25 @@ def _route_pricing_locations(session):
 
 
 def _read_route_pricing_form():
-    """قراءة وتوحيد حقول نموذج تسعير المسار. ترجع (route_from, route_to, trip_route, price, notes, error)."""
+    """قراءة وتوحيد حقول نموذج تسعير المسار.
+    ترجع (route_from, route_to, trip_route, vehicle_type_id, price, notes, error)
+    — v2.88: نوع السيارة صار مطالباً (السعر لكل نوع على حدة)."""
     route_from = (request.form.get("route_from") or "").strip()
     route_to = (request.form.get("route_to") or "").strip()
     trip_route = request.form.get("trip_route") or ""
+    vehicle_type_id = (request.form.get("vehicle_type_id") or "").strip() or None
     notes = (request.form.get("notes") or "").strip() or None
     try:
         price = float(request.form.get("price") or 0)
     except ValueError:
         price = 0
     if not route_from or not route_to or trip_route not in ROUTE_TRIP_ROUTE_LABELS:
-        return None, None, None, 0, None, "يجب ادخال نقطة الانطلاق والوجهة ونوع الرحلة"
+        return None, None, None, None, 0, None, "يجب ادخال نقطة الانطلاق والوجهة ونوع الرحلة"
+    if not vehicle_type_id:
+        return None, None, None, None, 0, None, "يجب ادخال نوع السيارة"
     if price <= 0:
-        return None, None, None, 0, None, "يجب ادخال سعر صحيح اكبر من صفر"
-    return route_from, route_to, trip_route, price, notes, None
+        return None, None, None, None, 0, None, "يجب ادخال سعر صحيح اكبر من صفر"
+    return route_from, route_to, trip_route, vehicle_type_id, price, notes, None
 
 
 @marketing_bp.route("/route-pricing")
@@ -2544,35 +2549,43 @@ def _read_route_pricing_form():
 def route_pricing():
     with get_web_session() as session:
         from src.core.models.marketing_models import RouteTripPrice
+        from src.core.models.base_models import VehicleType
         prices = session.query(RouteTripPrice).order_by(
             RouteTripPrice.route_from.asc(), RouteTripPrice.route_to.asc()
         ).all()
+        vehicle_types = session.query(VehicleType).filter(
+            VehicleType.is_active == True
+        ).order_by(VehicleType.name_ar).all()
         return render_template(
             "marketing/route_pricing.html",
             page_title="تسعير الرحلات بالمسار",
             prices=prices,
             trip_route_labels=ROUTE_TRIP_ROUTE_LABELS,
             locations=_route_pricing_locations(session),
+            vehicle_types=vehicle_types,
         )
 
 
 @marketing_bp.route("/route-pricing/add", methods=["POST"])
 @login_required
 def route_pricing_add():
-    route_from, route_to, trip_route, price, notes, error = _read_route_pricing_form()
+    route_from, route_to, trip_route, vehicle_type_id, price, notes, error = _read_route_pricing_form()
     if error:
         flash(error, "danger")
         return redirect(url_for("marketing.route_pricing"))
     with get_web_session() as session:
         from src.core.models.marketing_models import RouteTripPrice
+        # v2.88: مفتاح التفرّد = (من، الى، نوع الرحلة، نوع السيارة)
         existing = session.query(RouteTripPrice).filter(
             RouteTripPrice.route_from == route_from,
             RouteTripPrice.route_to == route_to,
             RouteTripPrice.trip_route == trip_route,
+            RouteTripPrice.vehicle_type_id == vehicle_type_id,
         ).first()
         if existing:
             existing.price = price
             existing.notes = notes
+            existing.vehicle_type_id = vehicle_type_id
             session.commit()
             flash("تم تحديث تسعير هذا المسار (موجود مسبقاً بنفس البيانات)", "success")
         else:
@@ -2580,6 +2593,7 @@ def route_pricing_add():
                 route_from=route_from,
                 route_to=route_to,
                 trip_route=trip_route,
+                vehicle_type_id=vehicle_type_id,
                 price=price,
                 notes=notes,
             ))
@@ -2591,7 +2605,7 @@ def route_pricing_add():
 @marketing_bp.route("/route-pricing/<price_id>/edit", methods=["POST"])
 @login_required
 def route_pricing_edit(price_id):
-    route_from, route_to, trip_route, price, notes, error = _read_route_pricing_form()
+    route_from, route_to, trip_route, vehicle_type_id, price, notes, error = _read_route_pricing_form()
     if error:
         flash(error, "danger")
         return redirect(url_for("marketing.route_pricing"))
@@ -2606,13 +2620,15 @@ def route_pricing_edit(price_id):
             RouteTripPrice.route_from == route_from,
             RouteTripPrice.route_to == route_to,
             RouteTripPrice.trip_route == trip_route,
+            RouteTripPrice.vehicle_type_id == vehicle_type_id,
         ).first()
         if dupe:
-            flash("مسار بنفس (من <- الى) ونوع الرحلة موجود مسبقاً - عدّل السعر الحالي بدلاً من التكرار", "danger")
+            flash("مسار بنفس (من <- الى) ونوع الرحلة ونوع السيارة موجود مسبقاً - عدّل السعر الحالي بدلاً من التكرار", "danger")
             return redirect(url_for("marketing.route_pricing"))
         row.route_from = route_from
         row.route_to = route_to
         row.trip_route = trip_route
+        row.vehicle_type_id = vehicle_type_id
         row.price = price
         row.notes = notes
         session.commit()
@@ -2640,15 +2656,35 @@ def api_route_trip_price():
     route_from = (request.args.get("from") or "").strip()
     route_to = (request.args.get("to") or "").strip()
     trip_route = request.args.get("trip_route") or ""
+    vehicle_type_id = (request.args.get("vehicle_type_id") or "").strip() or None
     with get_web_session() as session:
         from src.core.models.marketing_models import RouteTripPrice
         if not route_from or not route_to or trip_route not in ROUTE_TRIP_ROUTE_LABELS:
-            return jsonify({"success": False, "price": 0})
-        row = session.query(RouteTripPrice).filter(
+            return jsonify({"success": False, "price": 0, "count": 0})
+        base = and_(
             RouteTripPrice.route_from == route_from,
             RouteTripPrice.route_to == route_to,
             RouteTripPrice.trip_route == trip_route,
-        ).first()
+        )
+        # v2.88: عدد اسعار هذا المسار (لكل أنواع السيارات) لعرض حالة الصندوق
+        count = session.query(RouteTripPrice).filter(base).count()
+        row = None
+        if vehicle_type_id:
+            # مطابقة دقيقة لنوع السيارة المطلوب
+            row = session.query(RouteTripPrice).filter(
+                base, RouteTripPrice.vehicle_type_id == vehicle_type_id
+            ).first()
+        if row is None:
+            # رجوع للصف العام (بلا نوع — بيانات قديمة/سعر شامل)
+            row = session.query(RouteTripPrice).filter(
+                base, RouteTripPrice.vehicle_type_id.is_(None)
+            ).first()
         if row:
-            return jsonify({"success": True, "price": row.price, "id": row.id})
-        return jsonify({"success": False, "price": 0})
+            return jsonify({
+                "success": True,
+                "price": row.price,
+                "id": row.id,
+                "count": count,
+                "exact": bool(vehicle_type_id and row.vehicle_type_id == vehicle_type_id),
+            })
+        return jsonify({"success": False, "price": 0, "count": count})

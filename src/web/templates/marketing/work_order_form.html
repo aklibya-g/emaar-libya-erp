@@ -267,13 +267,13 @@
             <div id="routePriceFound" style="display:none">
               <i class="bi bi-signpost-split me-1" style="color:#7c3aed"></i>
               سعر المسار (<span id="routePriceFrom"></span> ← <span id="routePriceTo"></span> | <span id="routePriceType"></span>):
-              <strong id="routePriceValue" style="color:#059669;font-size:15px"></strong> د.ل
-              <span class="text-muted" style="font-size:11px">— ثابت لكل حافلة، لا يُضرب في عدد الايام</span>
+              <strong id="routePriceValue" style="color:#059669;font-size:15px"></strong> <span id="routePriceUnit">د.ل</span>
+              <span class="text-muted" style="font-size:11px" id="routePriceNote">— ثابت لكل حافلة، لا يُضرب في عدد الايام</span>
               <button type="button" class="btn btn-sm btn-outline-primary ms-2" style="border-radius:8px" onclick="applyRoutePricing()"><i class="bi bi-arrow-repeat me-1"></i>تطبيق السعر</button>
             </div>
             <div id="routePriceMissing" style="display:none">
               <i class="bi bi-exclamation-triangle me-1" style="color:#dc2626"></i>
-              لا يوجد تسعير مسارات مسجل لهذا المسار.
+              <span id="routePriceMissingMsg">لا يوجد تسعير مسارات مسجل لهذا المسار.</span>
               <a href="{{ url_for('marketing.route_pricing') }}" target="_blank">اضافة سعر من تسعير الرحلات بالمسار</a>
               <button type="button" class="btn btn-sm btn-outline-secondary ms-2" style="border-radius:8px" onclick="fetchRoutePrice(true)" title="إعادة المحاولة"><i class="bi bi-arrow-clockwise"></i></button>
             </div>
@@ -842,14 +842,22 @@ function onVehicleSelect(select, index) {
           }
         }
       });
-    } else if (pricingMode === 'route' && window._routePrice > 0) {
+    } else if (pricingMode === 'route') {
+      // v2.88: سعر المسار يُجلب حسب نوع سيارة هذه الحافلة (مع رجوع للسعر العام)
       var routePriceInput = document.querySelector('input[name="bus_price_' + index + '"]');
       if (routePriceInput) {
-        routePriceInput.value = window._routePrice;
-        routePriceInput.style.color = '#059669';
-        routePriceInput.style.fontWeight = '700';
-        calculateFinalCost();
-        calcDriverShare(index);
+        fetch(routePriceUrl(vehicleTypeId)).then(r => r.json()).then(function(data) {
+          if (getPricingMode() !== 'route') return;
+          if (data.success && data.price > 0) {
+            routePriceInput.value = data.price;
+            routePriceInput.style.color = '#059669';
+            routePriceInput.style.fontWeight = '700';
+            calculateFinalCost();
+            calcDriverShare(index);
+          } else {
+            showRoutePriceMissing(data.count || 0);
+          }
+        });
       }
     }
   }
@@ -988,7 +996,7 @@ function onPricingModeChange() {
     hint.textContent = 'سعر الحافلة باليوم يُقرأ تلقائياً من جدول اسعار ايجار الحافلات ويُضرب في عدد الايام';
     if (box) box.style.display = 'none';
   } else if (mode === 'route') {
-    hint.textContent = 'سعر ثابت يُقرأ من جدول تسعير المسارات حسب (من ← الى) ونوع الرحلة - لا يُعتمد على عدد ايام الرحلة';
+    hint.textContent = 'سعر ثابت يُقرأ من جدول تسعير المسارات حسب (من ← الى) ونوع الرحلة ونوع السيارة - لا يُعتمد على عدد ايام الرحلة';
     if (box) box.style.display = 'block';
     fetchRoutePrice(true);
   } else {
@@ -1017,55 +1025,105 @@ function onPricingModeChange() {
   calculateFinalCost();
 }
 
-// جلب سعر المسار الثابت (من ← الى) + نوع الرحلة
+// v2.88: رابط API سعر المسار (اختيارياً بحسب نوع السيارة)
+function routePriceUrl(vehicleTypeId) {
+  var from = (document.getElementById('tripFrom') || {}).value || '';
+  var to = (document.getElementById('tripTo') || {}).value || '';
+  var tr = (document.getElementById('tripRoute') || {}).value || '';
+  var u = '/marketing/api/route-trip-price?from=' + encodeURIComponent(from) +
+          '&to=' + encodeURIComponent(to) + '&trip_route=' + encodeURIComponent(tr);
+  if (vehicleTypeId) u += '&vehicle_type_id=' + encodeURIComponent(vehicleTypeId);
+  return u;
+}
+
+// رسالة عدم وجود سعر (للمسار كله أو لنوع سيارة محدد)
+function showRoutePriceMissing(count) {
+  var found = document.getElementById('routePriceFound');
+  var missing = document.getElementById('routePriceMissing');
+  var msg = document.getElementById('routePriceMissingMsg');
+  if (!found || !missing) return;
+  if (msg) {
+    msg.textContent = (count > 0)
+      ? 'لا يوجد سعر مسارات مسجل لنوع سيارة هذه الحافلة لهذا المسار.'
+      : 'لا يوجد تسعير مسارات مسجل لهذا المسار.';
+  }
+  found.style.display = 'none';
+  missing.style.display = 'block';
+}
+
+// جلب سعر المسار الثابت (من ← الى) + نوع الرحلة — v2.88: الحالة تُحسب من عدد
+// اسعار المسار (لكل أنواع السيارات)، والتطبيق لكل حافلة حسب نوعها
 function fetchRoutePrice(applyAfter) {
-  var fromEl = document.getElementById('tripFrom');
-  var toEl = document.getElementById('tripTo');
   var trEl = document.getElementById('tripRoute');
   var found = document.getElementById('routePriceFound');
   var missing = document.getElementById('routePriceMissing');
   if (getPricingMode() !== 'route' || !found || !missing) return;
-  var from = fromEl ? fromEl.value : '';
-  var to = toEl ? toEl.value : '';
+  var from = (document.getElementById('tripFrom') || {}).value || '';
+  var to = (document.getElementById('tripTo') || {}).value || '';
   var tr = trEl ? trEl.value : '';
   if (!from || !to || !tr) {
-    window._routePrice = 0;
     found.style.display = 'none';
     missing.style.display = 'none';
     return;
   }
-  fetch('/marketing/api/route-trip-price?from=' + encodeURIComponent(from) +
-        '&to=' + encodeURIComponent(to) + '&trip_route=' + encodeURIComponent(tr))
+  fetch(routePriceUrl(''))
     .then(function(r) { return r.json(); })
     .then(function(data) {
       if (getPricingMode() !== 'route') return;
-      if (data.success && data.price > 0) {
-        window._routePrice = data.price;
+      if ((data.count || 0) > 0) {
         document.getElementById('routePriceFrom').textContent = from;
         document.getElementById('routePriceTo').textContent = to;
         document.getElementById('routePriceType').textContent = (trEl.options[trEl.selectedIndex] || {}).text || tr;
-        document.getElementById('routePriceValue').textContent = Number(data.price).toLocaleString('en-US');
+        var valEl = document.getElementById('routePriceValue');
+        var unitEl = document.getElementById('routePriceUnit');
+        var noteEl = document.getElementById('routePriceNote');
+        if (data.success && data.price > 0) {
+          valEl.textContent = Number(data.price).toLocaleString('en-US');
+          if (unitEl) unitEl.textContent = 'د.ل';
+          if (noteEl) noteEl.textContent = '— سعر عام، وكل حافلة تُسعَّر حسب نوع سيارتها (أو بالسعر العام)';
+        } else {
+          valEl.textContent = 'مسجَّل حسب نوع السيارة';
+          if (unitEl) unitEl.textContent = '';
+          if (noteEl) noteEl.textContent = '— يُقرأ لكل حافلة حسب نوع سيارتها';
+        }
         found.style.display = 'block';
         missing.style.display = 'none';
         if (applyAfter) applyRoutePricing();
       } else {
-        window._routePrice = 0;
-        found.style.display = 'none';
-        missing.style.display = 'block';
+        showRoutePriceMissing(0);
       }
     })
     .catch(function() {});
 }
 
-// تطبيق سعر المسار على كل حافلات الطلب (ثابت - لا يضرب في الايام)
+// تطبيق سعر المسار على كل حافلات الطلب — v2.88: كل حافلة تأخذ سعر نوع سيارتها
 function applyRoutePricing() {
-  if (getPricingMode() !== 'route' || !(window._routePrice > 0)) return;
-  document.querySelectorAll('.bus-price').forEach(function(el) {
-    el.value = window._routePrice;
-    el.style.color = '#059669';
-    el.style.fontWeight = '700';
+  if (getPricingMode() !== 'route') return;
+  document.querySelectorAll('input[name^="bus_price_"]').forEach(function(el) {
+    var idx = el.name.replace('bus_price_', '');
+    var vSel = document.querySelector('select[name="vehicle_id_' + idx + '"]');
+    var vtid = '';
+    if (vSel && vSel.selectedIndex > 0) {
+      var opt = vSel.options[vSel.selectedIndex];
+      vtid = (opt && opt.dataset.vehicleTypeId) || '';
+    }
+    fetch(routePriceUrl(vtid)).then(function(r) { return r.json(); }).then(function(data) {
+      if (getPricingMode() !== 'route') return;
+      if (data.success && data.price > 0) {
+        el.value = data.price;
+        el.style.color = '#059669';
+        el.style.fontWeight = '700';
+        calculateFinalCost();
+        calcDriverShare(parseInt(idx, 10));
+      } else {
+        el.value = '';
+        el.style.color = '';
+        el.style.fontWeight = '';
+        showRoutePriceMissing(data.count || 0);
+        calculateFinalCost();
+      }
+    });
   });
-  calculateFinalCost();
 }
 
 // تغيير (من / الى / نوع المسار) اثناء اختيار وضع تسعير من المسار

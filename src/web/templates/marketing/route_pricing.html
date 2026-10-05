@@ -32,8 +32,8 @@
   <div class="card-body d-flex align-items-center gap-3" style="padding:16px 20px">
     <i class="bi bi-info-circle" style="font-size:20px;color:#7c3aed"></i>
     <div style="font-size:13px;color:#4c1d95">
-      سعر تلقائي ثابت يُحسب من (<strong>من ← الى</strong>) و<strong>نوع الرحلة</strong> — <strong>لا يعتمد على عدد ايام الرحلة</strong>.
-      عند اختيار وضع «تسعير من المسار» في أمر التشغيل، ينزل هذا السعر تلقائياً على كل حافلة.
+      سعر تلقائي ثابت يُحسب من (<strong>من ← الى</strong>) و<strong>نوع الرحلة</strong> و<strong>نوع السيارة</strong> — <strong>لا يعتمد على عدد ايام الرحلة</strong>.
+      عند اختيار وضع «تسعير من المسار» في أمر التشغيل، ينزل هذا السعر على كل حافلة <strong>حسب نوع سيارتها</strong>.
       الوضع الافتراضي في اوامر التشغيل يبقى <strong>التسعير اليدوي</strong>.
     </div>
   </div>
@@ -56,7 +56,7 @@
   <div class="col-md-6 d-flex align-items-center">
     <div class="input-group">
       <span class="input-group-text" style="border-radius:10px 0 0 10px;background:#f8fafc;border-color:#e2e8f0"><i class="bi bi-search"></i></span>
-      <input type="text" id="routeSearch" class="form-control" placeholder="بحث في (من / الى / نوع الرحلة)..." style="border-radius:0 10px 10px 0;border-color:#e2e8f0" oninput="filterRouteRows()">
+      <input type="text" id="routeSearch" class="form-control" placeholder="بحث في (من / الى / نوع الرحلة / نوع السيارة)..." style="border-radius:0 10px 10px 0;border-color:#e2e8f0" oninput="filterRouteRows()">
     </div>
   </div>
 </div>
@@ -73,6 +73,7 @@
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700"><i class="bi bi-geo-alt me-1"></i>من</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700"><i class="bi bi-geo-alt-fill me-1"></i>الى</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">نوع الرحلة</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">نوع السيارة</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">السعر الثابت (د.ل)</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">ملاحظات</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">العمليات</th>
@@ -85,6 +86,8 @@
               data-from="{{ p.route_from }}"
               data-to="{{ p.route_to }}"
               data-trip="{{ p.trip_route }}"
+              data-vt="{{ p.vehicle_type_id or '' }}"
+              data-vtname="{{ p.vehicle_type.name_ar if p.vehicle_type else '' }}"
               data-price="{{ p.price }}"
               data-notes="{{ p.notes or '' }}">
             <td style="padding:12px;text-align:center;color:#64748b;font-weight:600">{{ loop.index }}</td>
@@ -97,6 +100,13 @@
               <span style="background:#ede9fe;color:#6d28d9;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px"><i class="bi bi-arrow-left-right me-1"></i>{{ trip_route_labels.get(p.trip_route, p.trip_route) }}</span>
               {% else %}
               <span style="background:#dcfce7;color:#15803d;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px"><i class="bi bi-arrow-right me-1"></i>{{ trip_route_labels.get(p.trip_route, p.trip_route) }}</span>
+              {% endif %}
+            </td>
+            <td style="padding:12px;text-align:center">
+              {% if p.vehicle_type %}
+              <span style="background:#fef3c7;color:#92400e;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px"><i class="bi bi-bus-front me-1"></i>{{ p.vehicle_type.name_ar }}</span>
+              {% else %}
+              <span style="background:#f1f5f9;color:#64748b;padding:4px 12px;border-radius:20px;font-weight:600;font-size:12px" title="سعر عام مسجل قبل إضافة نوع السيارة">عام (بلا نوع)</span>
               {% endif %}
             </td>
             <td style="padding:12px;text-align:center">
@@ -124,7 +134,7 @@
     <div style="text-align:center;padding:60px 20px">
       <i class="bi bi-signpost-split" style="font-size:48px;color:#cbd5e1;margin-bottom:16px;display:block"></i>
       <h5 style="color:#64748b;font-weight:600;margin-bottom:8px">لا توجد اسعار مسارات مسجلة</h5>
-      <p style="color:#94a3b8;font-size:13px">اضغط "اضافة تسعير مسار" لتسجيل سعر تلقائي من (من ← الى) ونوع الرحلة</p>
+      <p style="color:#94a3b8;font-size:13px">اضغط "اضافة تسعير مسار" لتسجيل سعر تلقائي من (من ← الى) ونوع الرحلة ونوع السيارة</p>
     </div>
     {% endif %}
   </div>
@@ -164,6 +174,15 @@
               </select>
             </div>
             <div class="col-md-6">
+              <label class="form-label fw-bold">نوع السيارة <span class="text-danger">*</span></label>
+              <select class="form-select" name="vehicle_type_id" required style="border-radius:10px">
+                <option value="">اختر نوع السيارة</option>
+                {% for vt in vehicle_types %}
+                <option value="{{ vt.id }}">{{ vt.name_ar }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
               <label class="form-label fw-bold">السعر الثابت (د.ل) <span class="text-danger">*</span></label>
               <input type="number" class="form-control" name="price" required step="0.01" min="0.01" placeholder="0" style="border-radius:10px;font-weight:700;font-size:16px;color:#7c3aed">
               <small class="text-muted" style="font-size:11px">لكل حافلة - لا يُضرب في الايام</small>
@@ -174,7 +193,7 @@
             </div>
           </div>
           <div class="alert alert-info py-2 mb-0 mt-3" style="font-size:12px;border-radius:10px">
-            <i class="bi bi-lightbulb me-1"></i>إذا وُجد سعر بنفس (من ← الى ونوع الرحلة) فسيتم <strong>تحديثه</strong> تلقائياً بدلاً من التكرار.
+            <i class="bi bi-lightbulb me-1"></i>إذا وُجد سعر بنفس (من ← الى ونوع الرحلة ونوع السيارة) فسيتم <strong>تحديثه</strong> تلقائياً بدلاً من التكرار — ويمكن تسجيل سعر مختلف لكل نوع سيارة للمسار نفسه.
           </div>
         </div>
         <div class="modal-footer" style="border-top:1px solid #e2e8f0">
@@ -217,6 +236,15 @@
               </select>
             </div>
             <div class="col-md-6">
+              <label class="form-label fw-bold">نوع السيارة <span class="text-danger">*</span></label>
+              <select class="form-select" name="vehicle_type_id" id="editVehicleType" required style="border-radius:10px">
+                <option value="">اختر نوع السيارة</option>
+                {% for vt in vehicle_types %}
+                <option value="{{ vt.id }}">{{ vt.name_ar }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
               <label class="form-label fw-bold">السعر الثابت (د.ل) <span class="text-danger">*</span></label>
               <input type="number" class="form-control" name="price" id="editRoutePrice" required step="0.01" min="0.01" style="border-radius:10px;font-weight:700;font-size:16px;color:#7c3aed">
               <small class="text-muted" style="font-size:11px">لكل حافلة - لا يُضرب في الايام</small>
@@ -247,6 +275,7 @@ function openEditModal(btn) {
   document.getElementById('editRouteFrom').value = row.dataset.from;
   document.getElementById('editRouteTo').value = row.dataset.to;
   document.getElementById('editTripRoute').value = row.dataset.trip;
+  document.getElementById('editVehicleType').value = row.dataset.vt || '';
   document.getElementById('editRoutePrice').value = row.dataset.price;
   document.getElementById('editRouteNotes').value = row.dataset.notes;
   var modal = new bootstrap.Modal(document.getElementById('editRoutePriceModal'));
@@ -257,7 +286,7 @@ function filterRouteRows() {
   var q = (document.getElementById('routeSearch').value || '').trim().toLowerCase();
   var rows = document.querySelectorAll('#routePricesTable tbody tr');
   rows.forEach(function(r) {
-    var text = (r.dataset.from + ' ' + r.dataset.to + ' ' + r.dataset.trip).toLowerCase();
+    var text = (r.dataset.from + ' ' + r.dataset.to + ' ' + r.dataset.trip + ' ' + (r.dataset.vtname || '')).toLowerCase();
     r.style.display = (!q || text.indexOf(q) !== -1) ? '' : 'none';
   });
 }
