@@ -184,7 +184,7 @@
       {% set all_rep = (data.trips | selectattr('is_replacement') | list | length) == (data.trips | length) %}
       {% if all_rep and data.trips[0].replacement_of_id %}
       <div class="driver-meta" style="background:#ede9fe;color:#5b21b6;padding:3px 10px;border-radius:10px;font-weight:700;">
-        <i class="bi bi-arrow-left-right me-1"></i>بديل عن {{ orig_names.get(data.trips[0].replacement_of_id, '-') }} — {{ data.trips[0].split_pct or 50 }}%
+        <i class="bi bi-arrow-left-right me-1"></i>بديل عن {{ orig_names.get(data.trips[0].replacement_of_id, '-') }} — {{ (data.trips[0].split_pct or 50)|round|int }}%
       </div>
       {% endif %}
       <div class="driver-meta">

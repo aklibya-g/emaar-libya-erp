@@ -312,8 +312,9 @@ class SchoolDriverEntitlement(Base, TimestampMixin):
     overnight_stay: Mapped[float] = mapped_column(Float, default=0.0)  # مبيت السائق
     total_share: Mapped[float] = mapped_column(Float, default=0.0)  # اجمالي النسبة = مبيت + 10%
 
-    # v2.87: قسمة عمولة السائق — الأصلي يبقى على كامل نصيبه ويُضاف سطر جديد
-    # للبديل بنسبة 50% من نصيب الأصلي (لا يُمس أمر التشغيل نفسه أبداً)
+    # v2.87/v2.89: قسمة عمولة السائق — يُضاف سطر بديل بنسبة يدوية (1-100%);
+    # split_pct على البديل = نصيبه، وعلى الأصلي = نسبة تم إنزالها (عند التفعيل)
+    # ولا يُمس أمر التشغيل نفسه أبداً
     is_replacement: Mapped[bool] = mapped_column(Boolean, default=False)  # هل هذا السطر نصيب بديل؟
     replacement_of_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("marketing_school_driver_entitlements.id"), default=None

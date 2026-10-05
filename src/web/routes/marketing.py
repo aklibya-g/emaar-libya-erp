@@ -585,13 +585,37 @@ def _can_split(session):
     return bool(sp and sp.can_view)
 
 
+def _apply_split_reductions(entitlements):
+    """v2.89: إنزال نصيب السائق الأصلي عند اختيار «إنزال نصيب الغائب».
+
+    split_pct يُحفظ على الأصلي فقط عند تفعيل الإنزال، ويعني النسبة المنقولة
+    للبديل. المبلغ المنقول (نفس معادلة إنشاء سطر البديل) يُطرح من نصيب
+    الأصلي على مستوى العرض فقط — بعد الإثراء (قراءة الحافلات) — فلا يُدوَّن
+    في قاعدة البيانات ولا يُكرَّر. سطر البديل يبقى على نصيبه المحفوظ.
+    """
+    for e in entitlements:
+        if getattr(e, "is_replacement", False):
+            continue
+        pct = getattr(e, "split_pct", None)
+        if not pct:
+            continue
+        full_share = e.driver_share or 0
+        moved = round(full_share * float(pct) / 100.0, 2)
+        e.driver_share = round(full_share - moved, 2)
+        e.net_entitlement = max(round((e.net_entitlement or 0) - moved, 2), 0.0)
+        e.total_share = e.driver_share + (e.overnight_stay or 0)
+
+
 def _split_context(session, entitlements, can_split):
     """v2.87: بيانات عرض القسمة لصفحة المستحقات/أمر التشغيل.
 
     ترجع: أسماء السائقين الأصليين لكل سطر بديل (orig_names)، وخيارات قائمة
     السائقين البديلين (split_options)، وتعليم كل سطر بعلامة splittable
-    إن كان قابلاً للقسمة الآن.
+    إن كان قابلاً للقسمة الآن. v2.89: تطبَّق أيضاً إنزال نصيب الأصلي
+    وتضع نسبة البديل المعروضة (split_label_pct) على كل سطر.
     """
+    _apply_split_reductions(entitlements)
+
     orig_ids = [
         e.replacement_of_id for e in entitlements
         if getattr(e, "is_replacement", False) and e.replacement_of_id
@@ -604,15 +628,21 @@ def _split_context(session, entitlements, can_split):
             orig_names[o.id] = o.driver_name
 
     split_done = set()
+    label_pct = {}
     if entitlements:
-        for (rid,) in session.query(SchoolDriverEntitlement.replacement_of_id).filter(
+        for rid, rpct in session.query(
+            SchoolDriverEntitlement.replacement_of_id,
+            SchoolDriverEntitlement.split_pct,
+        ).filter(
             SchoolDriverEntitlement.replacement_of_id.in_([e.id for e in entitlements])
         ).all():
             if rid:
                 split_done.add(rid)
+                label_pct[rid] = rpct
 
     for e in entitlements:
         e.split_done = e.id in split_done
+        e.split_label_pct = label_pct.get(e.id)
         e.splittable = bool(
             can_split
             and not getattr(e, "is_replacement", False)
@@ -1625,11 +1655,11 @@ def school_drivers_list():
 @marketing_bp.route("/entitlements/<ent_id>/split", methods=["POST"])
 @login_required
 def entitlement_split(ent_id):
-    """v2.87: إضافة سطر مستحقات جديد للسائق البديل بنسبة 50% من نصيب الأصلي.
+    """v2.87/v2.89: إضافة سطر مستحقات للسائق البديل بنسبة يدوية (1-100%).
 
-    الأصلي يبقى على كامل نصيبه كما هو (لا يُنقص ولا يُلغي)، ونصيب البديل
-    يُضاف كصفة مستقلة بنفس الشهر/الأمر/الحافلة — أمر التشغيل واعتماداته
-    تبقى دون أي تغيير، والعملية تُدوَّن في سجل التدقيق.
+    الخيار «إنزال نصيب الغائب» يحفظ split_pct على الأصلي فيُطرح مبلغ البديل
+    من نصيبه عند العرض. بدونه يبقى الأصلي على كامل نصيبه. لا يُمس أمر
+    التشغيل إطلاقاً، والعملية تُدوَّن في سجل التدقيق.
     """
     with get_web_session() as session:
         back = request.form.get("back") or ""
@@ -1672,7 +1702,17 @@ def entitlement_split(ent_id):
             flash("لا يمكن أن يكون البديل هو السائق نفسه", "danger")
             return redirect(back)
 
-        pct = 50.0
+        pct_raw = (request.form.get("split_pct") or "").strip()
+        try:
+            pct = float(pct_raw) if pct_raw else 50.0
+        except ValueError:
+            pct = -1.0
+        if pct <= 0 or pct > 100:
+            flash("أدخل نسبة قسمة صحيحة بين 1 و 100", "danger")
+            return redirect(back)
+        # v2.89: خيار إنزال نصيب السائق الغائب بالمقدار المنقول للبديل
+        reduce_orig = (request.form.get("reduce_original") or "").strip().lower() in ("1", "on", "true", "yes")
+
         new_share = round(share * pct / 100.0, 2)
         rep = SchoolDriverEntitlement(
             month=orig.month,
@@ -1701,6 +1741,10 @@ def entitlement_split(ent_id):
             split_pct=pct,
         )
         session.add(rep)
+        if reduce_orig:
+            # v2.89: علامة + نسبة الإنزال على الأصلي — تُطبَّق على قيم العرض
+            # (بعد قراءة الحافلات) في _apply_split_reductions ولا تُدوَّن هنا
+            orig.split_pct = pct
 
         from src.core.models.base_models import AuditLog
         session.add(AuditLog(
@@ -1712,15 +1756,24 @@ def entitlement_split(ent_id):
             entity_id=orig.id,
             entity_label=f"{orig.work_order_number or '-'}: {orig.driver_name} ← {rep_name}",
             old_values=f"driver_share={share}",
-            new_values=f"replacement={rep_name} share={new_share} pct={pct:.0f}%" + (f" reason={reason}" if reason else ""),
+            new_values=f"replacement={rep_name} share={new_share} pct={pct:.0f}% "
+                       f"reduce_original={reduce_orig}" + (f" reason={reason}" if reason else ""),
         ))
         session.commit()
 
-        flash(
-            f"تمت قسمة نصيب {orig.driver_name} — أُضيف {rep_name} بنسبة {pct:.0f}% "
-            f"({new_share:,.0f} د.ل) ويبقى {orig.driver_name} على كامل نصيبه {share:,.0f} د.ل",
-            "success",
-        )
+        if reduce_orig:
+            flash(
+                f"تمت قسمة نصيب {orig.driver_name} — أُضيف {rep_name} بنسبة {pct:.0f}% "
+                f"({new_share:,.0f} د.ل) وانخفض نصيب {orig.driver_name} إلى "
+                f"{round(share - new_share, 2):,.0f} د.ل ({100 - pct:.0f}%)",
+                "success",
+            )
+        else:
+            flash(
+                f"تمت قسمة نصيب {orig.driver_name} — أُضيف {rep_name} بنسبة {pct:.0f}% "
+                f"({new_share:,.0f} د.ل) ويبقى {orig.driver_name} على كامل نصيبه {share:,.0f} د.ل",
+                "success",
+            )
         return redirect(back)
 
 
@@ -1836,6 +1889,8 @@ def school_drivers_pdf():
             SchoolDriverEntitlement.month == month,
             SchoolDriverEntitlement.year == year
         ).order_by(SchoolDriverEntitlement.driver_name).all()
+        # v2.89: إنزال نصيب الأصلي (إن تم قسمته) قبل جمع الاجماليات والرسم
+        _apply_split_reductions(entitlements)
         total_trips = sum(e.trip_count for e in entitlements)
         total_value = sum(e.net_entitlement for e in entitlements)
 

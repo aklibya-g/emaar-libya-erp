@@ -303,11 +303,11 @@
                 <td>
                   <strong>{{ e.driver_name }}</strong>
                   {% if e.is_replacement %}
-                  <span class="badge" style="background:#ede9fe;color:#5b21b6;font-size:10px;" title="نصيب البديل = {{ e.split_pct or 50 }}% من نصيب {{ orig_names.get(e.replacement_of_id, '—') }}">
-                    <i class="bi bi-arrow-left-right"></i> بديل عن {{ orig_names.get(e.replacement_of_id, '—') }} — {{ e.split_pct or 50 }}%
+                  <span class="badge" style="background:#ede9fe;color:#5b21b6;font-size:10px;" title="نصيب البديل = {{ (e.split_pct or 50)|round|int }}% من نصيب {{ orig_names.get(e.replacement_of_id, '—') }}">
+                    <i class="bi bi-arrow-left-right"></i> بديل عن {{ orig_names.get(e.replacement_of_id, '—') }} — {{ (e.split_pct or 50)|round|int }}%
                   </span>
                   {% elif e.split_done %}
-                  <span class="badge" style="background:#e0e7ff;color:#3730a3;font-size:10px;"><i class="bi bi-check2-all"></i> تمّت القسمة</span>
+                  <span class="badge" style="background:#e0e7ff;color:#3730a3;font-size:10px;" title="أُضيف سطر البديل بنسبة {{ (e.split_label_pct or 50)|round|int }}% من نصيب هذا السائق{% if e.split_pct %} — وانخفض نصيبه إلى {{ (100 - e.split_pct)|round|int }}%{% endif %}"><i class="bi bi-check2-all"></i> تمّت القسمة{% if e.split_pct %} — نُزِّل إلى {{ (100 - e.split_pct)|round|int }}%{% endif %}</span>
                   {% endif %}
                 </td>
                 <td>{{ e.year }}/{{ '%02d'|format(e.month) }}</td>
@@ -702,6 +702,20 @@
             {% endfor %}
           </select>
         </div>
+        <div class="row g-2 mb-3">
+          <div class="col-5">
+            <label class="form-label fw-bold">نسبة البديل % <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" name="split_pct" id="splitPct" value="50" min="1" max="100" step="1" required style="border-radius:10px;font-weight:700;text-align:center;font-size:16px;">
+          </div>
+          <div class="col-7 d-flex align-items-center">
+            <div class="form-check m-0">
+              <input class="form-check-input" type="checkbox" name="reduce_original" id="reduceOriginal" checked>
+              <label class="form-check-label" for="reduceOriginal" style="font-size:13px;font-weight:600;">
+                إنزال نصيب السائق الغائب بالمقدار المنقول
+              </label>
+            </div>
+          </div>
+        </div>
         <div class="mb-3">
           <label class="form-label fw-bold">سائق البديل <span class="text-danger">*</span></label>
           <select class="form-select" id="splitRep" required>
@@ -714,15 +728,18 @@
           <input type="hidden" name="replacement_name" id="splitRepName">
         </div>
         <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:12px;text-align:center;margin-bottom:16px;">
-          <div style="font-size:12px;color:#4338ca;margin-bottom:2px;">نصيب البديل = 50% من نصيب الأصلي</div>
+          <div style="font-size:12px;color:#4338ca;margin-bottom:2px;" id="splitPreviewLbl">نصيب البديل = 50% من نصيب الأصلي</div>
           <div style="font-size:20px;font-weight:900;color:#4338ca;" id="splitPreviewVal">—</div>
+          <div style="font-size:13px;color:#4338ca;display:none;" id="splitOrigAfter">
+            نصيب الأصلي بعد الإنزال: <strong id="splitOrigAfterVal" style="color:#dc2626;">—</strong> د.ل
+          </div>
         </div>
         <div class="mb-0">
           <label class="form-label fw-bold">سبب القسمة</label>
           <textarea name="split_reason" id="splitReason" class="form-control" rows="2" placeholder="مثال: السائق الأصلي لم يُكمل الرحلة وبديل أنجزها…"></textarea>
         </div>
         <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small">
-          <i class="bi bi-shield-check me-1"></i>الأصلي يبقى على كامل نصيبه — يُضاف سطر مستقل للبديل بنسبة 50% فقط، ولا يتغير أمر التشغيل.
+          <i class="bi bi-shield-check me-1"></i>القسمة تُسجَّل في المستحقات فقط ولا تمس أمر التشغيل — عند تفعيل الإنزال ينخفض نصيب الأصلي بالمقدار المنقول للبديل، وعند إلغائه يبقى على كامل نصيبه.
         </div>
       </div>
       <div class="modal-footer">
@@ -780,7 +797,7 @@ function updateFinal(val) {
   finalDisplay.style.color = val < totalValue ? '#166534' : '#dc2626';
 }
 
-// v2.87: نافذة قسمة العمولة
+// v2.87/v2.89: نافذة قسمة العمولة — نسبة يدوية + خيار إنزال الأصلي
 (function () {
   const form = document.getElementById('splitForm');
   if (!form) return;
@@ -789,17 +806,43 @@ function updateFinal(val) {
   const repSel = document.getElementById('splitRep');
   const repId = document.getElementById('splitRepId');
   const repName = document.getElementById('splitRepName');
+  const pctInput = document.getElementById('splitPct');
+  const reduceChk = document.getElementById('reduceOriginal');
   const preview = document.getElementById('splitPreviewVal');
+  let curShare = 0;
+
+  function refreshSplitPreview() {
+    const pct = parseFloat(pctInput.value);
+    const okPct = (!isNaN(pct) && pct >= 1 && pct <= 100) ? pct : 50;
+    document.getElementById('splitPreviewLbl').textContent =
+      'نصيب البديل = ' + (pctInput.value || '50') + '% من نصيب الأصلي';
+    if (!curShare) { preview.textContent = '—'; }
+    else {
+      const moved = curShare * okPct / 100;
+      preview.textContent = Math.round(moved).toLocaleString('en') +
+        ' د.ل (من أصل ' + curShare.toLocaleString('en') + ' د.ل)';
+      const origAfter = document.getElementById('splitOrigAfter');
+      if (reduceChk.checked) {
+        origAfter.style.display = '';
+        document.getElementById('splitOrigAfterVal').textContent =
+          Math.round(curShare - moved).toLocaleString('en');
+      } else {
+        origAfter.style.display = 'none';
+      }
+    }
+  }
 
   form.action = tmpl;
   entSel.addEventListener('change', () => {
     form.action = entSel.value ? tmpl.replace('__ENT__', entSel.value) : tmpl;
     const opt = entSel.options[entSel.selectedIndex];
-    const share = parseFloat(opt.dataset.share || '0');
-    preview.textContent = opt.dataset.share
-      ? Math.round(share * 0.5).toLocaleString('en') + ' د.ل (من أصل ' + share.toLocaleString('en') + ' د.ل)'
-      : '—';
+    curShare = parseFloat(opt.dataset.share || '0');
+    pctInput.value = '50';
+    reduceChk.checked = true;
+    refreshSplitPreview();
   });
+  pctInput.addEventListener('input', refreshSplitPreview);
+  reduceChk.addEventListener('change', refreshSplitPreview);
   repSel.addEventListener('change', () => {
     const opt = repSel.options[repSel.selectedIndex];
     repId.value = repSel.value || '';
@@ -807,7 +850,9 @@ function updateFinal(val) {
   });
   form.addEventListener('submit', e => {
     if (!entSel.value) { e.preventDefault(); alert('اختر المستحق الذي سيُقسَّم'); return; }
-    if (!repName.value) { e.preventDefault(); alert('اختر سائق البديل'); }
+    if (!repName.value) { e.preventDefault(); alert('اختر سائق البديل'); return; }
+    const p = parseFloat(pctInput.value);
+    if (isNaN(p) || p < 1 || p > 100) { e.preventDefault(); alert('أدخل نسبة قسمة صحيحة بين 1 و 100'); }
   });
 })();
 </script>
