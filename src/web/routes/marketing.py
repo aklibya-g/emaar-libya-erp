@@ -8,7 +8,7 @@ from src.core.models.marketing_models import (
     MarketingClient, MarketingContract, WorkOrder, WorkOrderBus, WorkOrderAnnex,
     Trip, SchoolDriverEntitlement, MonthlyTripSheet
 )
-from src.core.models.base_models import Driver, UserSidebarPermission
+from src.core.models.base_models import Driver, UserSidebarPermission, User, Role
 from src.core.models.vehicle_models import Vehicle
 # v2.71: توليد أرقام المطالبات يُعاد استخدامه من finance (ترتيب رقمي حقيقي —
 # كان order_by(id.desc()) هنا يلتقط UUID عشوائياً فيولّد رقماً مكرراً → 500)
@@ -571,10 +571,14 @@ def _can_adjust(session):
 
 
 def _can_split(session):
-    """v2.87: صلاحية قسمة عمولة السائق (إضافة سطر البديل بنسبة 50% من نصيب الأصلي).
+    """v2.87/v2.90: صلاحية قسمة عمولة السائق (زر «قسمة» في المستحقات/أمر التشغيل).
 
-    تُدار من صفحة المستخدمين (بطاقة «صلاحيات التسويق التجاري») — الافتراضي مخفية
-    للجميع. القسمة تُسجَّل في جدول المستحقات فقط ولا تمس أمر التشغيل أبداً.
+    التحكم من صفحة المستخدمين (بطاقة «صلاحيات التسويق التجاري»):
+    - صلاحية صريحة (mkt_split): تتفعّل أو تُوقف من هناك — التفوق لها دائماً.
+    - بدون صلاحية صريحة: قاعدة الدور — صاحب دور «مدير النظام» أو
+      «مدير التسويق التجاري» يرى الزر تلقائياً (v2.90)، ويمكن إيقافه لاحقاً
+      من صفحة المستخدمين بإنزال الصلاحية صراحةً.
+    - باقي المستخدمين: مخفية (الافتراضي العام).
     """
     if not current_user.is_authenticated:
         return False
@@ -582,7 +586,12 @@ def _can_split(session):
         UserSidebarPermission.user_id == current_user.id,
         UserSidebarPermission.module_name == "mkt_split",
     ).first()
-    return bool(sp and sp.can_view)
+    if sp:
+        return bool(sp.can_view)
+    role_name = session.query(Role.name_ar).join(
+        User, User.role_id == Role.id
+    ).filter(User.id == current_user.id).scalar()
+    return role_name in ("مدير النظام", "مدير التسويق التجاري")
 
 
 def _apply_split_reductions(entitlements):
