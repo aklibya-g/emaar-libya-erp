@@ -3107,39 +3107,78 @@ def loans_list():
 def loan_add():
     session = get_web_session()
     if request.method == "POST":
-        # توليد رقم السلفة
-        from sqlalchemy import func
-        max_num = session.query(func.max(EmployeeLoan.loan_number)).scalar()
-        if max_num and max_num.startswith("LN"):
-            try:
-                num = int(max_num[2:]) + 1
-            except ValueError:
-                num = 1
-        else:
-            num = 1
-        loan_number = f"LN{num:04d}"
-
+        # v2.94: تحقق خادمي — كان strptime(None) وfloat('') يُسقطان الصفحة بـ 500
+        errors = []
         employee_id = request.form.get("employee_id")
-        amount = float(request.form.get("amount", 0))
-        monthly_deduction = float(request.form.get("monthly_deduction", 0))
+        if not employee_id:
+            errors.append("الموظف مطلوب")
+        else:
+            emp = session.query(Employee).filter(
+                Employee.id == employee_id,
+                Employee.is_deleted == False,
+            ).first()
+            if not emp:
+                errors.append("الموظف غير موجود")
+        amount = monthly = None
+        try:
+            amount = float(request.form.get("amount") or 0)
+            if amount <= 0:
+                errors.append("قيمة السلفة يجب أن تكون أكبر من صفر")
+        except (ValueError, TypeError):
+            errors.append("قيمة السلفة يجب أن تكون رقماً")
+        try:
+            monthly = float(request.form.get("monthly_deduction") or 0)
+            if monthly < 0:
+                errors.append("الخصم الشهري لا يكون سالباً")
+        except (ValueError, TypeError):
+            errors.append("الخصم الشهري يجب أن يكون رقماً")
+        loan_d = due_d = None
+        loan_raw = request.form.get("loan_date")
+        if not loan_raw:
+            errors.append("تاريخ السلفة مطلوب")
+        else:
+            try:
+                loan_d = datetime.strptime(loan_raw, "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                errors.append("تاريخ السلفة غير صالح")
+        due_raw = request.form.get("due_date")
+        if due_raw:
+            try:
+                due_d = datetime.strptime(due_raw, "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                errors.append("تاريخ الاستحقاق غير صالح")
+        if errors:
+            flash("، ".join(errors), "danger")
+        else:
+            # توليد رقم السلفة
+            from sqlalchemy import func
+            max_num = session.query(func.max(EmployeeLoan.loan_number)).scalar()
+            if max_num and max_num.startswith("LN"):
+                try:
+                    num = int(max_num[2:]) + 1
+                except ValueError:
+                    num = 1
+            else:
+                num = 1
+            loan_number = f"LN{num:04d}"
 
-        loan = EmployeeLoan(
-            loan_number=loan_number,
-            employee_id=employee_id,
-            loan_type=request.form.get("loan_type", "advance"),
-            amount=amount,
-            remaining_amount=amount,
-            monthly_deduction=monthly_deduction,
-            loan_date=datetime.strptime(request.form.get("loan_date"), "%Y-%m-%d").date(),
-            due_date=datetime.strptime(request.form.get("due_date"), "%Y-%m-%d").date() if request.form.get("due_date") else None,
-            reason=request.form.get("reason"),
-            notes=request.form.get("notes"),
-            approved_by=request.form.get("approved_by"),
-        )
-        session.add(loan)
-        session.commit()
-        flash(f"تم اضافة سلفة رقم {loan_number} بنجاح", "success")
-        return redirect(url_for("hr.loans_list"))
+            loan = EmployeeLoan(
+                loan_number=loan_number,
+                employee_id=employee_id,
+                loan_type=request.form.get("loan_type", "advance"),
+                amount=amount,
+                remaining_amount=amount,
+                monthly_deduction=monthly,
+                loan_date=loan_d,
+                due_date=due_d,
+                reason=request.form.get("reason"),
+                notes=request.form.get("notes"),
+                approved_by=request.form.get("approved_by"),
+            )
+            session.add(loan)
+            session.commit()
+            flash(f"تم اضافة سلفة رقم {loan_number} بنجاح", "success")
+            return redirect(url_for("hr.loans_list"))
 
     employees = session.query(Employee).filter(Employee.is_deleted == False, Employee.status == "active").all()
     return render_template("hr/loan_form.html",
@@ -3158,11 +3197,48 @@ def loan_edit(loan_id):
         return redirect(url_for("hr.loans_list"))
 
     if request.method == "POST":
+        # v2.94: تحقق خادمي — كان strptime(None) وfloat('') يُسقطان التعديل بـ 500
+        errors = []
+        amount = monthly = None
+        try:
+            amount = float(request.form.get("amount") or loan.amount)
+            if amount <= 0:
+                errors.append("قيمة السلفة يجب أن تكون أكبر من صفر")
+        except (ValueError, TypeError):
+            errors.append("قيمة السلفة يجب أن تكون رقماً")
+        try:
+            monthly = float(request.form.get("monthly_deduction") or loan.monthly_deduction)
+            if monthly < 0:
+                errors.append("الخصم الشهري لا يكون سالباً")
+        except (ValueError, TypeError):
+            errors.append("الخصم الشهري يجب أن يكون رقماً")
+        loan_d = due_d = None
+        loan_raw = request.form.get("loan_date")
+        if not loan_raw:
+            errors.append("تاريخ السلفة مطلوب")
+        else:
+            try:
+                loan_d = datetime.strptime(loan_raw, "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                errors.append("تاريخ السلفة غير صالح")
+        due_raw = request.form.get("due_date")
+        if due_raw:
+            try:
+                due_d = datetime.strptime(due_raw, "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                errors.append("تاريخ الاستحقاق غير صالح")
+        if errors:
+            flash("، ".join(errors), "danger")
+            employees = session.query(Employee).filter(Employee.is_deleted == False, Employee.status == "active").all()
+            return render_template("hr/loan_form.html",
+                                 page_title=f"تعديل سلفة {loan.loan_number}",
+                                 loan=loan,
+                                 employees=employees)
         loan.loan_type = request.form.get("loan_type", loan.loan_type)
-        loan.amount = float(request.form.get("amount", loan.amount))
-        loan.monthly_deduction = float(request.form.get("monthly_deduction", loan.monthly_deduction))
-        loan.loan_date = datetime.strptime(request.form.get("loan_date"), "%Y-%m-%d").date()
-        loan.due_date = datetime.strptime(request.form.get("due_date"), "%Y-%m-%d").date() if request.form.get("due_date") else None
+        loan.amount = amount
+        loan.monthly_deduction = monthly
+        loan.loan_date = loan_d
+        loan.due_date = due_d
         loan.status = request.form.get("status", loan.status)
         loan.reason = request.form.get("reason")
         loan.notes = request.form.get("notes")
@@ -3187,9 +3263,23 @@ def loan_payment(loan_id):
         flash("السلفة غير موجودة", "danger")
         return redirect(url_for("hr.loans_list"))
 
-    amount = float(request.form.get("amount", 0))
+    # v2.94: تحقق خادمي — float('') وstrptime(None) كانا 500
+    try:
+        amount = float(request.form.get("amount") or 0)
+    except (ValueError, TypeError):
+        flash("قيمة الدفعة يجب أن تكون رقماً", "danger")
+        return redirect(url_for("hr.loans_list"))
     if amount <= 0:
         flash("المبلغ يجب ان يكون اكبر من صفر", "danger")
+        return redirect(url_for("hr.loans_list"))
+    pay_raw = request.form.get("payment_date")
+    if not pay_raw:
+        flash("تاريخ الدفعة مطلوب", "danger")
+        return redirect(url_for("hr.loans_list"))
+    try:
+        pay_date = datetime.strptime(pay_raw, "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        flash("تاريخ الدفعة غير صالح", "danger")
         return redirect(url_for("hr.loans_list"))
 
     # توليد رقم الدفعة
@@ -3198,7 +3288,7 @@ def loan_payment(loan_id):
         loan_id=loan.id,
         payment_number=last_payment + 1,
         amount=amount,
-        payment_date=datetime.strptime(request.form.get("payment_date"), "%Y-%m-%d").date(),
+        payment_date=pay_date,
         notes=request.form.get("notes"),
     )
     session.add(payment)
