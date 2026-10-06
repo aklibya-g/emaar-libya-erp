@@ -287,9 +287,8 @@
           <div class="topbar-actions">
           <a href="{{ url_for('hr.notifications_list') }}" class="topbar-notification text-decoration-none" title="الإشعارات">
             <i class="bi bi-bell" style="font-size:17px"></i>
-            {% if unread_notifications is defined and unread_notifications > 0 %}
-            <span class="tb-badge bg-danger">{{ unread_notifications }}</span>
-            {% endif %}
+            {# v2.92: الشارة تُرسم دائماً (مخفيّة عند الصفر) ليحدّثها الـ JS حياً #}
+            <span class="tb-badge bg-danger" id="tbNotifBadge"{% if not (unread_notifications is defined and unread_notifications > 0) %} style="display:none"{% endif %}>{{ unread_notifications|default(0) }}</span>
           </a>
           {% if current_user.is_admin or is_movement|default(false) %}
           {% set approval_n = pending_driver_approvals if current_user.is_admin else (movement_pending_drivers|default(0)) %}
@@ -935,9 +934,11 @@
           }
         }
         lastCount = data.count;
-        var bell = document.querySelector('.topbar-notification .badge.bg-danger');
+        // v2.92: مطابقة حقيقية — الشارة id=tbNotifBadge (كان المحدد القديم
+        // '.badge.bg-danger' لا يطابق markup 'tb-badge' فلم يتحدث العدّاد أبداً)
+        var bell = document.getElementById('tbNotifBadge');
         if (bell) {
-          if (data.count > 0) { bell.textContent = data.count; bell.style.display = 'inline'; }
+          if (data.count > 0) { bell.textContent = data.count; bell.style.display = ''; }
           else { bell.style.display = 'none'; }
         }
       }
