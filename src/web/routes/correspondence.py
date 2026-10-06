@@ -1,12 +1,14 @@
 import os
 import uuid
+import html as html_mod
+import io as io_mod
 from flask import Blueprint, render_template, redirect, url_for, request, flash, send_file, current_app
 from flask_login import login_required, current_user
 from src.core.database.connection import get_web_session
 from src.core.models.base_models import (
     Correspondence, CorrespondenceType, CorrespondenceStatus,
     CorrespondenceAttachment, Department, Employee, Driver, Customer, User,
-    UserCorrespondencePermission, CorrespondenceAction,
+    UserCorrespondencePermission, CorrespondenceAction, Company,
 )
 from src.modules.correspondence.service import CorrespondenceService
 from src.modules.correspondence.workflow import CorrespondenceWorkflow, WorkflowState
@@ -435,6 +437,139 @@ def correspondence_view_file(att_id):
 </html>'''
 
 
+_COR_MONTHS = ["", "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+               "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+
+
+def _cor_pdf_html(cor, company, session):
+    """v2.91: بناء HTML عربي RTL لمراسلة واحدة — يُحوَّل إلى PDF عبر WeasyPrint
+    (كان يستدعي TemplateEngine.generate_pdf غير الموجودة ← 500، وPDFGenerator
+    كان يُخرج العربية مربعات سوداء لغياب خط عربي في reportlab)."""
+    e = html_mod.escape
+    ref = e(cor.reference_number or "-")
+    if cor.date:
+        d = cor.date
+        date_ar = f"{d.day} {_COR_MONTHS[d.month]} {d.year}"
+        date_iso = d.strftime("%Y-%m-%d")
+    else:
+        date_ar = date_iso = "-"
+    importance_map = {"high": "عاجل", "normal": "عادي", "low": "منخفض"}
+    importance = importance_map.get(cor.importance, "عادي")
+    body_html = e(cor.body or "").replace("\n", "<br/>")
+    subject = e(cor.subject or "-")
+
+    atts = []
+    if cor.id:
+        atts = [a.filename for a in session.query(CorrespondenceAttachment)
+                .filter(CorrespondenceAttachment.correspondence_id == cor.id).all()]
+    att_html = ""
+    if atts:
+        items = "".join(f"<li>{e(a)}</li>" for a in atts)
+        att_html = f'<div class="block"><div class="lbl">المرفقات:</div><ul class="atts">{items}</ul></div>'
+
+    conf_html = ('<div class="secret">سري — سري —</div>'
+                 if cor.is_confidential else "")
+    company_ar = e(company.name_ar if company else "شركة إعمار ليبيا لنقل الركاب")
+    company_en = e(company.name_en if company else "Emaar Libya Passenger Transport")
+    company_contact = e(company.phone if company and company.phone else "")
+
+    return f'''<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8">
+<style>
+  @page {{ size: A4; margin: 18mm 16mm; }}
+  * {{ box-sizing: border-box; }}
+  body {{ font-family: Tahoma, Arial, sans-serif; color:#111827; font-size:13px; margin:0; }}
+  .head {{ text-align:center; border-bottom:3px solid #1e40af; padding-bottom:10px; margin-bottom:14px; }}
+  .head h1 {{ margin:0; font-size:21px; color:#1e40af; }}
+  .head h2 {{ margin:4px 0 0; font-size:13px; color:#6b7280; font-weight:normal; }}
+  .meta {{ width:100%; border-collapse:collapse; margin-bottom:12px; }}
+  .meta td {{ padding:5px 8px; border-bottom:1px dotted #d1d5db; }}
+  .meta .lbl {{ color:#374151; font-weight:bold; white-space:nowrap; width:110px; }}
+  .subject {{ background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;
+              padding:10px 12px; font-size:15px; font-weight:bold; text-align:center;
+              color:#1e3a8a; margin:12px 0; }}
+  .bodytext {{ line-height:1.95; text-align:justify; white-space:normal; }}
+  .secret {{ margin-top:16px; text-align:center; color:#dc2626; font-weight:bold;
+             font-size:15px; border:2px dashed #dc2626; border-radius:8px; padding:8px; }}
+  .atts {{ margin:4px 0; padding-right:20px; }}
+  .block {{ margin-top:10px; }}
+  .lbl {{ color:#374151; font-weight:bold; }}
+  .sign {{ margin-top:52px; display:flex; justify-content:space-between; }}
+  .sign .cell {{ width:46%; text-align:center; border-top:1.5px solid #9ca3af; padding-top:6px; color:#4b5563; }}
+  .footer {{ position:fixed; bottom:0; left:0; right:0; text-align:center;
+             font-size:10px; color:#9ca3af; border-top:1px solid #e5e7eb; padding-top:4px; }}
+</style></head>
+<body>
+  <div class="head">
+    <h1>{company_ar}</h1>
+    <h2>{company_en}{(" — " + company_contact) if company_contact else ""}</h2>
+  </div>
+  <table class="meta">
+    <tr><td class="lbl">الرقم الإشاري:</td><td>{ref}</td>
+        <td class="lbl">التاريخ:</td><td>{date_ar} <span dir="ltr">({date_iso})</span></td></tr>
+    <tr><td class="lbl">الأهمية:</td><td>{e(importance)}</td>
+        <td class="lbl">النوع:</td><td>{e(cor.cor_type.name_ar if cor.cor_type and getattr(cor.cor_type, "name_ar", None) else (cor.cor_type.code if cor.cor_type else "-"))}</td></tr>
+    <tr><td class="lbl">الجهة المرسلة:</td><td>{e(cor.sender_entity or "-")}</td>
+        <td class="lbl">الجهة المستلمة:</td><td>{e(cor.receiver_entity or "-")}</td></tr>
+  </table>
+  <div class="subject">{subject}</div>
+  <div class="bodytext">{body_html or "&nbsp;"}</div>
+  {conf_html}
+  {att_html}
+  <div class="sign">
+    <div class="cell">المسؤول: {e(cor.responsible_employee.full_name_ar if cor.responsible_employee else "-")}</div>
+    <div class="cell">التوقيع والختم</div>
+  </div>
+  <div class="footer">تم إنشاء هذا المستند إلكترونياً — {__import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M")}</div>
+</body></html>'''
+
+
+_COR_PDF_BROWSERS = (
+    r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+    r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
+    r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+    r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
+)
+
+
+def _html_to_pdf_bytes(html_str):
+    """v2.91: HTML → PDF عبر متصفح Headless (Chrome/Edge) — يدعم العربية
+    بالتشكيل والاتجاه RTL بشكل مثالي وبلا اعتماديات نظام جديدة.
+    (WeasyPrint مثبّت لكنه عاجز: ينقصه gobject-2.0/Pango على هذه الآلة.)"""
+    import tempfile
+    import subprocess
+    browser = next((b for b in _COR_PDF_BROWSERS if os.path.exists(b)), None)
+    if not browser:
+        raise RuntimeError("لم يُعثر على Chrome/Edge لتحويل HTML إلى PDF")
+
+    tmpdir = tempfile.mkdtemp(prefix="corpdf_")
+    html_path = os.path.join(tmpdir, "doc.html")
+    pdf_path = os.path.join(tmpdir, "doc.pdf")
+    try:
+        with open(html_path, "w", encoding="utf-8") as f:
+            f.write(html_str)
+        file_url = "file:///" + html_path.replace("\\", "/")
+        proc = subprocess.run(
+            [browser, "--headless=new", "--disable-gpu", "--no-sandbox",
+             "--no-pdf-header-footer", "--disable-extensions",
+             f"--print-to-pdf={pdf_path}", file_url],
+            capture_output=True, timeout=60,
+        )
+        if not os.path.exists(pdf_path) or os.path.getsize(pdf_path) < 500:
+            raise RuntimeError(
+                f"فشل تحويل PDF (exit={proc.returncode}): "
+                f"{proc.stderr.decode('utf-8', 'ignore')[:300]}")
+        with open(pdf_path, "rb") as f:
+            return f.read()
+    finally:
+        try:
+            import shutil
+            shutil.rmtree(tmpdir, ignore_errors=True)
+        except Exception:
+            pass
+
+
 @correspondence_bp.route("/<id>/pdf")
 @login_required
 def correspondence_pdf(id):
@@ -444,16 +579,17 @@ def correspondence_pdf(id):
         flash("المراسلة غير موجودة", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
 
-    from src.modules.correspondence.template_engine import TemplateEngine
-    engine = TemplateEngine(session)
-    pdf_path = engine.generate_pdf(id)
+    company = session.query(Company).first()
+    try:
+        pdf_bytes = _html_to_pdf_bytes(_cor_pdf_html(cor, company, session))
+    except Exception as exc:
+        current_app.logger.exception("correspondence_pdf failed")
+        flash(f"فشل في إنشاء ملف PDF: {exc}", "danger")
+        return redirect(url_for("correspondence.correspondence_detail", id=id))
 
-    if pdf_path and os.path.exists(pdf_path):
-        return send_file(pdf_path, as_attachment=True,
-                        download_name=f"{cor.reference_number}.pdf")
-
-    flash("فشل في إنشاء ملف PDF", "danger")
-    return redirect(url_for("correspondence.correspondence_detail", id=id))
+    fname = f"{cor.reference_number or 'correspondence'}.pdf"
+    return send_file(io_mod.BytesIO(pdf_bytes), mimetype="application/pdf",
+                     as_attachment=True, download_name=fname)
 
 
 @correspondence_bp.route("/<id>/delete", methods=["POST"])
