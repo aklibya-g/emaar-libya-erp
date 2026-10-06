@@ -59,6 +59,28 @@ def parse_departure_time(form):
     return time(hh % 24, mm)
 
 
+# v2.93: تحويلات آمنة — القيم غير الرقمية كانت تسقط الحفظ بـ ValueError → 500
+def _to_int(val, default=0):
+    try:
+        return int(str(val).strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _to_float(val, default=0.0):
+    try:
+        return float(str(val).strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _to_float_opt(val):
+    try:
+        return float(str(val).strip())
+    except (TypeError, ValueError):
+        return None
+
+
 def check_driver_availability(session, driver_name, start_date, end_date, exclude_order_id=None):
     """
     التحقق من حالة السائق (Active/Free) لحظة اختيار اسمه
@@ -247,6 +269,11 @@ def clients_list():
 @login_required
 def client_add():
     if request.method == "POST":
+        name_ar = (request.form.get("name_ar") or "").strip()
+        if not name_ar:
+            # v2.93: تحقق خادمي — كان يُنشئ عميلاً فارغاً ويحذفه المستخدم لاحقاً
+            flash("اسم العميل مطلوب", "danger")
+            return render_template("marketing/client_form.html", page_title="إضافة عميل", client=None)
         with get_web_session() as session:
             from sqlalchemy import func
             max_num = session.query(func.max(MarketingClient.client_number)).scalar()
@@ -260,7 +287,7 @@ def client_add():
             client_number = f"C{num:04d}"
             client = MarketingClient(
                 client_number=client_number,
-                name_ar=request.form.get("name_ar", ""),
+                name_ar=name_ar,
                 name_en=request.form.get("name_en"),
                 phone=request.form.get("phone"),
                 address=request.form.get("address"),
@@ -317,38 +344,73 @@ def contracts_list():
 @login_required
 def contract_add():
     if request.method == "POST":
-        with get_web_session() as session:
-            from sqlalchemy import func
-            max_num = session.query(func.max(MarketingContract.contract_number)).scalar()
-            if max_num and max_num.startswith("CON"):
-                try:
-                    num = int(max_num[3:]) + 1
-                except ValueError:
+        # v2.93: تحقق خادمي متكامل — كان strptime(None) يُسقط الصفحة بـ 500
+        title = (request.form.get("title") or "").strip()
+        client_id = request.form.get("client_id")
+        start_raw = request.form.get("start_date")
+        end_raw = request.form.get("end_date")
+        errors = []
+        if not title:
+            errors.append("عنوان العقد مطلوب")
+        if not client_id:
+            errors.append("العميل مطلوب")
+        start_d = end_d = None
+        if not start_raw:
+            errors.append("تاريخ بداية العقد مطلوب")
+        else:
+            try:
+                start_d = datetime.strptime(start_raw, "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                errors.append("تاريخ البداية غير صالح")
+        if not end_raw:
+            errors.append("تاريخ نهاية العقد مطلوب")
+        else:
+            try:
+                end_d = datetime.strptime(end_raw, "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                errors.append("تاريخ النهاية غير صالح")
+        if start_d and end_d and end_d < start_d:
+            errors.append("تاريخ النهاية قبل تاريخ البداية")
+        try:
+            total_value = float(request.form.get("total_value") or 0)
+        except (ValueError, TypeError):
+            errors.append("قيمة العقد يجب أن تكون رقماً")
+            total_value = 0.0
+        if errors:
+            flash("، ".join(errors), "danger")
+        else:
+            with get_web_session() as session:
+                from sqlalchemy import func
+                max_num = session.query(func.max(MarketingContract.contract_number)).scalar()
+                if max_num and max_num.startswith("CON"):
+                    try:
+                        num = int(max_num[3:]) + 1
+                    except ValueError:
+                        num = 1
+                else:
                     num = 1
-            else:
-                num = 1
-            contract_number = f"CON{num:04d}"
-            contract = MarketingContract(
-                contract_number=contract_number,
-                title=request.form.get("title", ""),
-                activity_type=request.form.get("activity_type", "").strip() or None,
-                client_id=request.form.get("client_id"),
-                start_date=datetime.strptime(request.form.get("start_date"), "%Y-%m-%d").date(),
-                end_date=datetime.strptime(request.form.get("end_date"), "%Y-%m-%d").date(),
-                total_value=float(request.form.get("total_value", 0)),
-                bus_count=int(request.form["bus_count"]) if request.form.get("bus_count") else None,
-                responsible_name=request.form.get("responsible_name") or None,
-                entity_address=request.form.get("entity_address", "").strip() or None,
-                description=request.form.get("description"),
-                notes=request.form.get("notes"),
-                amendment_bus_count=int(request.form["amendment_bus_count"]) if request.form.get("amendment_bus_count") else None,
-                amendment_value=float(request.form["amendment_value"]) if request.form.get("amendment_value") else None,
-                amendment_description=request.form.get("amendment_description") or None,
-            )
-            session.add(contract)
-            session.commit()
-            flash("تم إضافة العقد بنجاح", "success")
-            return redirect(url_for("marketing.contracts_list"))
+                contract_number = f"CON{num:04d}"
+                contract = MarketingContract(
+                    contract_number=contract_number,
+                    title=title,
+                    activity_type=request.form.get("activity_type", "").strip() or None,
+                    client_id=client_id,
+                    start_date=start_d,
+                    end_date=end_d,
+                    total_value=total_value,
+                    bus_count=_to_int(request.form.get("bus_count"), 0) or None,
+                    responsible_name=request.form.get("responsible_name") or None,
+                    entity_address=request.form.get("entity_address", "").strip() or None,
+                    description=request.form.get("description"),
+                    notes=request.form.get("notes"),
+                    amendment_bus_count=_to_int(request.form.get("amendment_bus_count"), 0) or None,
+                    amendment_value=_to_float_opt(request.form.get("amendment_value")),
+                    amendment_description=request.form.get("amendment_description") or None,
+                )
+                session.add(contract)
+                session.commit()
+                flash("تم إضافة العقد بنجاح", "success")
+                return redirect(url_for("marketing.contracts_list"))
     with get_web_session() as session:
         clients = session.query(MarketingClient).filter(MarketingClient.is_active == True).all()
         return render_template(
@@ -368,19 +430,49 @@ def contract_edit(contract_id):
             flash("العقد غير موجود", "danger")
             return redirect(url_for("marketing.contracts_list"))
         if request.method == "POST":
+            # v2.93: تحقق التواريخ — كان strptime(None) يُسقط التعديل بـ 500
+            errors = []
+            start_raw = request.form.get("start_date")
+            end_raw = request.form.get("end_date")
+            start_d = end_d = None
+            if not start_raw:
+                errors.append("تاريخ بداية العقد مطلوب")
+            else:
+                try:
+                    start_d = datetime.strptime(start_raw, "%Y-%m-%d").date()
+                except (ValueError, TypeError):
+                    errors.append("تاريخ البداية غير صالح")
+            if not end_raw:
+                errors.append("تاريخ نهاية العقد مطلوب")
+            else:
+                try:
+                    end_d = datetime.strptime(end_raw, "%Y-%m-%d").date()
+                except (ValueError, TypeError):
+                    errors.append("تاريخ النهاية غير صالح")
+            if start_d and end_d and end_d < start_d:
+                errors.append("تاريخ النهاية قبل تاريخ البداية")
+            if errors:
+                flash("، ".join(errors), "danger")
+                clients = session.query(MarketingClient).filter(MarketingClient.is_active == True).all()
+                return render_template(
+                    "marketing/contract_form.html",
+                    page_title="تعديل العقد",
+                    contract=contract,
+                    clients=clients,
+                )
             contract.title = request.form.get("title", contract.title)
             contract.activity_type = request.form.get("activity_type", "").strip() or None
             contract.client_id = request.form.get("client_id", contract.client_id)
-            contract.start_date = datetime.strptime(request.form.get("start_date"), "%Y-%m-%d").date()
-            contract.end_date = datetime.strptime(request.form.get("end_date"), "%Y-%m-%d").date()
-            contract.total_value = float(request.form.get("total_value", contract.total_value))
-            contract.bus_count = int(request.form["bus_count"]) if request.form.get("bus_count") else None
+            contract.start_date = start_d
+            contract.end_date = end_d
+            contract.total_value = _to_float_opt(request.form.get("total_value")) or contract.total_value or 0.0
+            contract.bus_count = _to_int(request.form.get("bus_count"), 0) or None
             contract.responsible_name = request.form.get("responsible_name") or None
             contract.entity_address = request.form.get("entity_address", "").strip() or None
             contract.description = request.form.get("description")
             contract.notes = request.form.get("notes")
-            contract.amendment_bus_count = int(request.form["amendment_bus_count"]) if request.form.get("amendment_bus_count") else None
-            contract.amendment_value = float(request.form["amendment_value"]) if request.form.get("amendment_value") else None
+            contract.amendment_bus_count = _to_int(request.form.get("amendment_bus_count"), 0) or None
+            contract.amendment_value = _to_float_opt(request.form.get("amendment_value"))
             contract.amendment_description = request.form.get("amendment_description") or None
             contract.status = request.form.get("status", contract.status)
             session.commit()
@@ -689,46 +781,66 @@ def work_order_add():
             order_number = generate_next_order_number(session)
             # v2.69: قراءة الحقول المالية غير معتمَدة إلا بصلاحية mkt_adjust
             can_adjust = _can_adjust(session)
+            # v2.93: تحقق خادمي — client_id فارغ كان IntegrityError 500،
+            # وتاريخ غير صالح كان strptime 500
+            errors = []
+            client_id = request.form.get("client_id")
+            if not client_id:
+                errors.append("العميل مطلوب")
             start_date = request.form.get("departure_date")
             end_date = request.form.get("return_date")
-            if start_date and end_date:
-                start_date = datetime.strptime(start_date, "%Y-%m-%d").date()
-                end_date = datetime.strptime(end_date, "%Y-%m-%d").date()
-                bus_count = int(request.form.get("bus_count", 0))
+            start_d = end_d = None
+            if start_date:
+                try:
+                    start_d = datetime.strptime(start_date, "%Y-%m-%d").date()
+                except (ValueError, TypeError):
+                    errors.append("تاريخ المغادرة غير صالح")
+            if end_date:
+                try:
+                    end_d = datetime.strptime(end_date, "%Y-%m-%d").date()
+                except (ValueError, TypeError):
+                    errors.append("تاريخ العودة غير صالح")
+            if start_d and end_d and end_d < start_d:
+                errors.append("تاريخ العودة قبل تاريخ المغادرة")
+            if errors:
+                flash("، ".join(errors), "danger")
+                return redirect(url_for("marketing.work_order_add"))
+            if start_d and end_d:
+                bus_count = _to_int(request.form.get("bus_count"), 0)
                 for i in range(bus_count):
                     driver_name = request.form.get(f"driver_name_{i}")
                     bus_number = request.form.get(f"bus_number_{i}")
-                    driver_ok, driver_msg = check_driver_availability(session, driver_name, start_date, end_date)
+                    driver_ok, driver_msg = check_driver_availability(session, driver_name, start_d, end_d)
                     if not driver_ok:
                         flash(driver_msg, "danger")
                         return redirect(url_for("marketing.work_order_add"))
-                    bus_ok, bus_msg = check_bus_availability(session, bus_number, start_date, end_date)
+                    bus_ok, bus_msg = check_bus_availability(session, bus_number, start_d, end_d)
                     if not bus_ok:
                         flash(bus_msg, "danger")
                         return redirect(url_for("marketing.work_order_add"))
             order = WorkOrder(
                 order_number=order_number,
                 contract_id=request.form.get("contract_id") or None,
-                client_id=request.form.get("client_id"),
+                client_id=client_id,
                 destination=request.form.get("destination") or request.form.get("trip_to") or "",
                 contact_phone=request.form.get("contact_phone"),
                 trip_route=request.form.get("trip_route"),
                 trip_from=request.form.get("trip_from"),
                 trip_to=request.form.get("trip_to"),
-                duration_days=int(request.form.get("duration_days", 1)),
-                bus_count_requested=int(request.form.get("bus_count_requested", 1)),
-                bus_rental_value=float(request.form.get("bus_rental_value") or 0),
-                bus_maintenance_value=float(request.form.get("bus_maintenance_value") or 0),
-                driver_transport_value=float(request.form.get("driver_transport_value") or 0),
-                trip_price=float(request.form.get("trip_price") or 0),
-                total_value=float(request.form.get("total_value") or 0),
-                estimated_distance=float(request.form["estimated_distance"]) if request.form.get("estimated_distance") else None,
-                adjustment_percent=float(request.form["adjustment_percent"]) if can_adjust and request.form.get("adjustment_percent") else None,
-                adjustment_value=float(request.form["adjustment_value"]) if can_adjust and request.form.get("adjustment_value") else None,
+                duration_days=_to_int(request.form.get("duration_days"), 1),
+                bus_count_requested=_to_int(request.form.get("bus_count_requested"), 1),
+                bus_rental_value=_to_float(request.form.get("bus_rental_value")),
+                bus_maintenance_value=_to_float(request.form.get("bus_maintenance_value")),
+                driver_transport_value=_to_float(request.form.get("driver_transport_value")),
+                trip_price=_to_float(request.form.get("trip_price")),
+                total_value=_to_float(request.form.get("total_value")),
+                estimated_distance=_to_float_opt(request.form.get("estimated_distance")),
+                adjustment_percent=_to_float_opt(request.form.get("adjustment_percent")) if can_adjust else None,
+                adjustment_value=_to_float_opt(request.form.get("adjustment_value")) if can_adjust else None,
                 adjustment_type=(request.form.get("adjustment_type") or None) if can_adjust else None,
-                departure_date=start_date if isinstance(start_date, date) else None,
+                departure_date=start_d,
                 departure_time=parse_departure_time(request.form),
-                return_date=end_date if isinstance(end_date, date) else None,
+                return_date=end_d,
                 notes=request.form.get("notes"),
                 is_draft=True,
                 status="draft",
@@ -744,7 +856,7 @@ def work_order_add():
             )
             session.add(order)
             session.flush()
-            bus_count = int(request.form.get("bus_count", 0))
+            bus_count = _to_int(request.form.get("bus_count"), 0)
             for i in range(bus_count):
                 vehicle_id = request.form.get(f"vehicle_id_{i}") or None
                 driver_id = request.form.get(f"driver_id_{i}") or None
@@ -766,9 +878,9 @@ def work_order_add():
                     driver_id=driver_id,
                     bus_number=bus_number,
                     driver_name=driver_name,
-                    bus_price=float(request.form.get(f"bus_price_{i}", 0)),
-                    driver_share_pct=float(request.form.get(f"driver_share_pct_{i}", 10) or 10),
-                    driver_share_value=float(request.form.get(f"driver_share_value_{i}", 0) or 0),
+                    bus_price=_to_float(request.form.get(f"bus_price_{i}")),
+                    driver_share_pct=_to_float(request.form.get(f"driver_share_pct_{i}"), 10),
+                    driver_share_value=_to_float(request.form.get(f"driver_share_value_{i}")),
                     notes=request.form.get(f"bus_notes_{i}"),
                 )
                 session.add(bus)
@@ -923,8 +1035,12 @@ def work_order_edit(order_id):
             return redirect(url_for("marketing.work_order_detail", order_id=order.id))
         if request.method == "POST":
             was_active = order.status == "active"
-            # v2.69: دون الصلاحية تُترك قيم التعديل (زيادة/تخفيض) في قاعدة البيانات كما هي
+            # v2.69: دون الصلاحية تُقيَّم قيم التعديل (زيادة/تخفيض) في قاعدة البيانات كما هي
             can_adjust = _can_adjust(session)
+            if not request.form.get("client_id"):
+                # v2.93: منع تفريغ العميل (IntegrityError عند الالتزام)
+                flash("العميل مطلوب", "danger")
+                return redirect(url_for("marketing.work_order_edit", order_id=order_id))
             order.contract_id = request.form.get("contract_id") or None
             order.client_id = request.form.get("client_id")
             order.contact_phone = request.form.get("contact_phone")
@@ -932,27 +1048,38 @@ def work_order_edit(order_id):
             order.trip_from = request.form.get("trip_from")
             order.trip_to = request.form.get("trip_to")
             order.destination = request.form.get("destination") or request.form.get("trip_to") or ""
-            order.duration_days = int(request.form.get("duration_days", 1))
-            order.bus_count_requested = int(request.form.get("bus_count_requested", 1))
-            order.bus_maintenance_value = float(request.form.get("bus_maintenance_value") or 0)
-            order.driver_transport_value = float(request.form.get("driver_transport_value") or 0)
-            order.trip_price = float(request.form.get("trip_price") or 0)
-            order.total_value = float(request.form.get("total_value") or 0)
-            order.estimated_distance = float(request.form["estimated_distance"]) if request.form.get("estimated_distance") else None
+            order.duration_days = _to_int(request.form.get("duration_days"), 1)
+            order.bus_count_requested = _to_int(request.form.get("bus_count_requested"), 1)
+            order.bus_maintenance_value = _to_float(request.form.get("bus_maintenance_value"))
+            order.driver_transport_value = _to_float(request.form.get("driver_transport_value"))
+            order.trip_price = _to_float(request.form.get("trip_price"))
+            order.total_value = _to_float(request.form.get("total_value"))
+            order.estimated_distance = _to_float_opt(request.form.get("estimated_distance"))
             if can_adjust:
-                order.adjustment_percent = float(request.form["adjustment_percent"]) if request.form.get("adjustment_percent") else None
-                order.adjustment_value = float(request.form["adjustment_value"]) if request.form.get("adjustment_value") else None
+                order.adjustment_percent = _to_float_opt(request.form.get("adjustment_percent"))
+                order.adjustment_value = _to_float_opt(request.form.get("adjustment_value"))
                 order.adjustment_type = request.form.get("adjustment_type") or None
             order.notes = request.form.get("notes")
             order.edited_by_user_id = current_user.id if current_user.is_authenticated else None
             order.edited_by_name = current_user.full_name_ar if current_user.is_authenticated else None
             dep = request.form.get("departure_date")
             ret = request.form.get("return_date")
+            dep_d = ret_d = None
             if dep:
-                order.departure_date = datetime.strptime(dep, "%Y-%m-%d").date()
+                try:
+                    dep_d = datetime.strptime(dep, "%Y-%m-%d").date()
+                except (ValueError, TypeError):
+                    flash("تاريخ المغادرة غير صالح", "danger")
+                    return redirect(url_for("marketing.work_order_edit", order_id=order_id))
             order.departure_time = parse_departure_time(request.form)
             if ret:
-                order.return_date = datetime.strptime(ret, "%Y-%m-%d").date()
+                try:
+                    ret_d = datetime.strptime(ret, "%Y-%m-%d").date()
+                except (ValueError, TypeError):
+                    flash("تاريخ العودة غير صالح", "danger")
+                    return redirect(url_for("marketing.work_order_edit", order_id=order_id))
+            order.departure_date = dep_d
+            order.return_date = ret_d
             order.is_draft = True
             order.status = "draft"
             order.trip_type = request.form.get("trip_type") or "internal"
@@ -984,9 +1111,9 @@ def work_order_edit(order_id):
                     driver_id=driver_id,
                     bus_number=bus_number,
                     driver_name=driver_name,
-                    bus_price=float(request.form.get(f"bus_price_{i}", 0)),
-                    driver_share_pct=float(request.form.get(f"driver_share_pct_{i}", 10) or 10),
-                    driver_share_value=float(request.form.get(f"driver_share_value_{i}", 0) or 0),
+                    bus_price=_to_float(request.form.get(f"bus_price_{i}")),
+                    driver_share_pct=_to_float(request.form.get(f"driver_share_pct_{i}"), 10),
+                    driver_share_value=_to_float(request.form.get(f"driver_share_value_{i}")),
                     notes=request.form.get(f"bus_notes_{i}"),
                 )
                 session.add(bus)
@@ -1413,13 +1540,13 @@ def annex_add(order_id):
                 work_order_id=order_id,
                 annex_number=annex_number,
                 title=request.form.get("title", ""),
-                extended_days=int(request.form.get("extended_days", 0)),
-                new_bus_count=int(request.form.get("new_bus_count", 0)),
-                reduction_days=int(request.form.get("reduction_days", 0)),
-                reduction_value=float(request.form.get("reduction_value", 0)),
+                extended_days=_to_int(request.form.get("extended_days"), 0),
+                new_bus_count=_to_int(request.form.get("new_bus_count"), 0),
+                reduction_days=_to_int(request.form.get("reduction_days"), 0),
+                reduction_value=_to_float(request.form.get("reduction_value")),
                 replacement_bus_number=request.form.get("replacement_bus_number"),
                 replacement_driver_name=request.form.get("replacement_driver_name"),
-                total_value=float(request.form.get("total_value", 0)),
+                total_value=_to_float(request.form.get("total_value")),
                 notes=request.form.get("notes"),
             )
             session.add(annex)
