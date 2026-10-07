@@ -109,7 +109,7 @@
                 <a href="{{ url_for('movement.stoppages_list', state='open', vehicle=v.id) }}" class="btn btn-outline-danger" title="سجل الإيقاف المفتوح"><i class="bi bi-exclamation-octagon-fill"></i></a>
                 {% endif %}
                 <button type="button" class="btn btn-outline-danger" title="حذف السيارة"
-                        onclick="confirmDeleteVehicle({{ v.id|tojson }}, {{ v.plate_number|tojson }})"><i class="bi bi-trash3"></i></button>
+                        onclick='confirmDeleteVehicle({{ v.id|tojson }}, {{ v.plate_number|tojson }})'><i class="bi bi-trash3"></i></button>
               </div>
             </td>
           </tr>
