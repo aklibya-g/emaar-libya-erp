@@ -7,10 +7,10 @@ from sqlalchemy import Float, Index, ForeignKey, String, Text, Date, Time, DateT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.database.connection import Base
-from src.core.models.base_models import generate_uuid, TimestampMixin, VehicleType
+from src.core.models.base_models import generate_uuid, TimestampMixin, SoftDeleteMixin, VehicleType
 
 
-class Vehicle(Base, TimestampMixin):
+class Vehicle(Base, TimestampMixin, SoftDeleteMixin):
     """السيارات والمركبات"""
     __tablename__ = "vehicles"
     __table_args__ = {'extend_existing': True}

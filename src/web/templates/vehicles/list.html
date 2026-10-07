@@ -1,6 +1,10 @@
 {% extends "layouts/base.html" %}
 {% block title %}قائمة السيارات | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 {% block content %}
+<style>
+.btn-delete-all { background: linear-gradient(135deg, #f87171, #ef4444); border: none; color: #fff; padding: 10px 20px; border-radius: 12px; font-weight: 700; font-size: 13px; box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3); transition: var(--transition-normal); display: inline-flex; align-items: center; gap: 8px; }
+.btn-delete-all:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(239, 68, 68, 0.4); color: #fff; }
+</style>
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
     <div class="d-flex align-items-center gap-4">
@@ -21,6 +25,11 @@
     </div>
     <div class="d-flex gap-3 header-actions">
       <a href="{{ url_for('vehicles.vehicle_add') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>إضافة سيارة</a>
+      {% if current_user.is_admin and vehicles %}
+      <button type="button" class="btn-delete-all" data-bs-toggle="modal" data-bs-target="#deleteAllVehicleModal">
+        <i class="bi bi-trash3"></i> حذف الكل
+      </button>
+      {% endif %}
     </div>
   </div>
 </div>
@@ -99,6 +108,8 @@
                 {% elif open_stop_map.get(v.id) %}
                 <a href="{{ url_for('movement.stoppages_list', state='open', vehicle=v.id) }}" class="btn btn-outline-danger" title="سجل الإيقاف المفتوح"><i class="bi bi-exclamation-octagon-fill"></i></a>
                 {% endif %}
+                <button type="button" class="btn btn-outline-danger" title="حذف السيارة"
+                        onclick="confirmDeleteVehicle({{ v.id|tojson }}, {{ v.plate_number|tojson }})"><i class="bi bi-trash3"></i></button>
               </div>
             </td>
           </tr>
@@ -111,4 +122,80 @@
     </div>
   </div>
 </div>
+
+<!-- مودال تأكيد حذف سيارة -->
+<div class="modal fade" id="deleteVehicleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:2px solid var(--accent-red);overflow:hidden">
+      <div class="modal-header" style="background:rgba(248,113,113,0.08);border-bottom:1px solid var(--border-color)">
+        <h5 class="modal-title" style="color:var(--accent-red);font-weight:700">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>حذف السيارة
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:24px;text-align:center">
+        <p class="mb-2" style="font-size:15px">هل أنت متأكد من حذف السيارة؟</p>
+        <p class="text-center mb-0" id="deleteVehicleName" style="color:var(--accent);font-weight:700;font-size:16px"></p>
+        <p class="text-center mt-2 mb-0" style="color:var(--text-muted);font-size:13px">
+          يمكن استعادتها لاحقاً من سلة المحذوفات
+        </p>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid var(--border-color);padding:16px 24px">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">إلغاء</button>
+        <form method="POST" id="deleteVehicleForm" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger" style="border-radius:10px;font-weight:700;padding:10px 28px">
+            <i class="bi bi-trash3 me-1"></i> نعم، حذف
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- مودال تأكيد حذف جميع السيارات -->
+{% if current_user.is_admin and vehicles %}
+<div class="modal fade" id="deleteAllVehicleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:2px solid var(--accent-red);overflow:hidden">
+      <div class="modal-header" style="background:rgba(248,113,113,0.08);border-bottom:1px solid var(--border-color)">
+        <h5 class="modal-title" style="color:var(--accent-red);font-weight:700">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>حذف جميع السيارات
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('vehicles.vehicle_delete_all') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body" style="padding:24px">
+          <div class="alert alert-danger" style="border-radius:10px;margin-bottom:16px">
+            <i class="bi bi-exclamation-diamond-fill me-1"></i>
+            <strong>تحذير:</strong> سيتم حذف <strong>{{ total_count }}</strong> سيارة (جميع السيارات غير المحذوفة).
+            يمكن استعادتها من سلة المحذوفات.
+          </div>
+          <label class="form-label fw-bold">اكتب <span style="color:var(--accent-red)">DELETE</span> للتأكيد <span class="text-danger">*</span></label>
+          <input type="text" name="typed_confirm" class="form-control" id="deleteAllVehicleTyped"
+                 placeholder="اكتب DELETE" autocomplete="off" required
+                 style="border-radius:10px;letter-spacing:2px;font-weight:700"
+                 oninput="document.getElementById('deleteAllVehicleSubmitBtn').disabled = this.value.trim() !== 'DELETE'">
+        </div>
+        <div class="modal-footer" style="border-top:1px solid var(--border-color);padding:16px 24px">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">إلغاء</button>
+          <button type="submit" class="btn btn-danger" id="deleteAllVehicleSubmitBtn" disabled
+                  style="border-radius:10px;font-weight:700;padding:10px 28px;opacity:0.5">
+            <i class="bi bi-trash3 me-1"></i> حذف الكل
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+function confirmDeleteVehicle(vehicleId, vehiclePlate) {
+  document.getElementById('deleteVehicleName').textContent = vehiclePlate;
+  document.getElementById('deleteVehicleForm').action = '{{ url_for("vehicles.vehicle_delete", id="") }}' + vehicleId;
+  new bootstrap.Modal(document.getElementById('deleteVehicleModal')).show();
+}
+</script>
 {% endblock %}

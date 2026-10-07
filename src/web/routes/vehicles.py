@@ -19,10 +19,10 @@ def vehicle_dashboard():
     with session_scope() as session:
         today = date.today()
 
-        total_vehicles = session.query(Vehicle).count()
-        active_vehicles = session.query(Vehicle).filter(Vehicle.status == "active").count()
-        maintenance_vehicles = session.query(Vehicle).filter(Vehicle.status == "maintenance").count()
-        inactive_vehicles = session.query(Vehicle).filter(Vehicle.status == "inactive").count()
+        total_vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False).count()
+        active_vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False, Vehicle.status == "active").count()
+        maintenance_vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False, Vehicle.status == "maintenance").count()
+        inactive_vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False, Vehicle.status == "inactive").count()
 
         pending_maintenance = session.query(VehicleMaintenance).filter(
             VehicleMaintenance.status.in_(["pending", "in_progress"])
@@ -30,17 +30,21 @@ def vehicle_dashboard():
 
         from datetime import timedelta
         expiring_insurance = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False,
             Vehicle.insurance_expiry <= today + timedelta(days=30),
             Vehicle.insurance_expiry >= today,
         ).count()
         expiring_registration = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False,
             Vehicle.registration_expiry <= today + timedelta(days=30),
             Vehicle.registration_expiry >= today,
         ).count()
         expired_insurance = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False,
             Vehicle.insurance_expiry < today,
         ).count()
         expired_registration = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False,
             Vehicle.registration_expiry < today,
         ).count()
 
@@ -66,7 +70,7 @@ def vehicle_dashboard():
             VehicleMaintenance.created_at.desc()
         ).limit(6).all()
 
-        assigned_count = session.query(Vehicle).filter(Vehicle.driver_id.isnot(None)).count()
+        assigned_count = session.query(Vehicle).filter(Vehicle.is_deleted == False, Vehicle.driver_id.isnot(None)).count()
 
         from sqlalchemy import func as sa_func
         open_stoppages_count = session.query(sa_func.count(VehicleStoppage.id)).filter(
@@ -102,7 +106,7 @@ def vehicle_list():
         type_id = request.args.get("type_id", "").strip()
         status = request.args.get("status", "").strip()
 
-        q = session.query(Vehicle)
+        q = session.query(Vehicle).filter(Vehicle.is_deleted == False)
         if search:
             q = q.filter(
                 (Vehicle.plate_number.ilike(f"%{search}%"))
@@ -116,6 +120,7 @@ def vehicle_list():
             q = q.filter(Vehicle.status == status)
 
         vehicles = q.order_by(Vehicle.plate_number).all()
+        total_count = session.query(Vehicle).filter(Vehicle.is_deleted == False).count()
         vehicle_types = session.query(VehicleType).filter(VehicleType.is_active == True).all()
         open_stops = session.query(VehicleStoppage).filter(VehicleStoppage.closed == False).all()
         open_stop_map = {s.vehicle_id: s for s in open_stops}
@@ -123,6 +128,7 @@ def vehicle_list():
             vehicles=vehicles, vehicle_types=vehicle_types,
             search=search, type_id=type_id, status=status,
             open_stop_map=open_stop_map,
+            total_count=total_count,
         )
 
 
@@ -133,6 +139,7 @@ def expiring_insurance():
         from datetime import timedelta
         today = date.today()
         vehicles = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False,
             Vehicle.insurance_expiry.isnot(None),
             Vehicle.insurance_expiry <= today + timedelta(days=30),
         ).order_by(Vehicle.insurance_expiry).all()
@@ -151,6 +158,7 @@ def expiring_registration():
         from datetime import timedelta
         today = date.today()
         vehicles = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False,
             Vehicle.registration_expiry.isnot(None),
             Vehicle.registration_expiry <= today + timedelta(days=30),
         ).order_by(Vehicle.registration_expiry).all()
@@ -227,7 +235,7 @@ def vehicle_add():
 @login_required
 def vehicle_detail(id):
     with session_scope() as session:
-        vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
         if not vehicle:
             flash("السيارة غير موجودة", "danger")
             return redirect(url_for("vehicles.vehicle_list"))
@@ -304,7 +312,7 @@ def vehicle_detail(id):
 @login_required
 def vehicle_edit(id):
     with session_scope() as session:
-        vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
         if not vehicle:
             flash("السيارة غير موجودة", "danger")
             return redirect(url_for("vehicles.vehicle_list"))
@@ -368,7 +376,7 @@ def vehicle_edit(id):
 @login_required
 def maintenance_add(id):
     with session_scope() as session:
-        vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
         if not vehicle:
             flash("السيارة غير موجودة", "danger")
             return redirect(url_for("vehicles.vehicle_list"))
@@ -409,7 +417,7 @@ def maintenance_update_status(id, mid):
 @login_required
 def breakdown_add(id):
     with session_scope() as session:
-        vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
         if not vehicle:
             flash("السيارة غير موجودة", "danger")
             return redirect(url_for("vehicles.vehicle_list"))
@@ -446,7 +454,7 @@ def breakdown_resolve(id, bid):
 @login_required
 def expense_add(id):
     with session_scope() as session:
-        vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
         if not vehicle:
             flash("السيارة غير موجودة", "danger")
             return redirect(url_for("vehicles.vehicle_list"))
@@ -470,7 +478,7 @@ def expense_add(id):
 @login_required
 def fuel_add(id):
     with session_scope() as session:
-        vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
         if not vehicle:
             flash("السيارة غير موجودة", "danger")
             return redirect(url_for("vehicles.vehicle_list"))
@@ -498,7 +506,7 @@ def fuel_add(id):
 @login_required
 def spare_part_add(id):
     with session_scope() as session:
-        vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
         if not vehicle:
             flash("السيارة غير موجودة", "danger")
             return redirect(url_for("vehicles.vehicle_list"))
@@ -555,7 +563,7 @@ def spare_part_add(id):
 @login_required
 def document_add(id):
     with session_scope() as session:
-        vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
         if not vehicle:
             flash("السيارة غير موجودة", "danger")
             return redirect(url_for("vehicles.vehicle_list"))
@@ -596,7 +604,7 @@ def document_delete(id, did):
 @login_required
 def driver_log_add(id):
     with session_scope() as session:
-        vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
         if not vehicle:
             flash("السيارة غير موجودة", "danger")
             return redirect(url_for("vehicles.vehicle_list"))
@@ -632,12 +640,57 @@ def driver_log_end(id, lid):
         log = session.query(VehicleDriverLog).filter(VehicleDriverLog.id == lid).first()
         if log:
             log.end_date = date.today()
-            vehicle = session.query(Vehicle).filter(Vehicle.id == id).first()
+            vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
             if vehicle and vehicle.driver_id == log.driver_id:
                 vehicle.driver_id = None
             session.commit()
             flash("تم إنهاء فترة السائق بنجاح", "success")
         return redirect(url_for("vehicles.vehicle_detail", id=id, tab="drivers"))
+
+
+@vehicle_bp.route("/<id>/delete", methods=["POST"])
+@login_required
+def vehicle_delete(id):
+    with session_scope() as session:
+        vehicle = session.query(Vehicle).filter(Vehicle.id == id, Vehicle.is_deleted == False).first()
+        if not vehicle:
+            flash("السيارة غير موجودة", "danger")
+            return redirect(url_for("vehicles.vehicle_list"))
+        plate = vehicle.plate_number
+        label = f"{vehicle.brand or ''} {vehicle.model or ''}".strip() or plate
+        vehicle.is_deleted = True
+        vehicle.deleted_at = datetime.utcnow()
+        vehicle.deleted_by = current_user.id
+        from src.web.routes.recycle_bin import add_to_recycle_bin
+        add_to_recycle_bin(session, "vehicle", vehicle.id, item_number=plate, item_title=label)
+        session.commit()
+        flash(f"تم حذف السيارة {plate} بنجاح — يمكن استعادتها من سلة المحذوفات", "success")
+        return redirect(url_for("vehicles.vehicle_list"))
+
+
+@vehicle_bp.route("/delete-all", methods=["POST"])
+@login_required
+def vehicle_delete_all():
+    if not current_user.is_admin:
+        flash("هذه العملية متاحة لمدير النظام فقط", "danger")
+        return redirect(url_for("vehicles.vehicle_list"))
+    confirm = request.form.get("typed_confirm", request.form.get("confirm", "")).strip()
+    if confirm != "DELETE":
+        flash('يرجى كتابة DELETE في مربع التأكيد', "danger")
+        return redirect(url_for("vehicles.vehicle_list"))
+    with session_scope() as session:
+        vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False).all()
+        from src.web.routes.recycle_bin import add_to_recycle_bin
+        for vehicle in vehicles:
+            vehicle.is_deleted = True
+            vehicle.deleted_at = datetime.utcnow()
+            vehicle.deleted_by = current_user.id
+            label = f"{vehicle.brand or ''} {vehicle.model or ''}".strip() or vehicle.plate_number
+            add_to_recycle_bin(session, "vehicle", vehicle.id,
+                               item_number=vehicle.plate_number, item_title=label)
+        session.commit()
+        flash(f"تم حذف جميع السيارات ({len(vehicles)}) بنجاح — يمكن استعادتها من سلة المحذوفات", "success")
+        return redirect(url_for("vehicles.vehicle_list"))
 
 
 @vehicle_bp.route("/types")

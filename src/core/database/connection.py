@@ -95,6 +95,16 @@ def init_database() -> None:
     import src.core.models.approvals_models  # noqa: F401
     Base.metadata.create_all(bind=engine)
     _ensure_columns()
+    _backfill_new_columns()
+
+
+def _backfill_new_columns() -> None:
+    """تعبئة قيم الأعمدة المضافة حديثاً في صفوف قواعد البيانات القديمة (آمن للتكرار)."""
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE vehicles SET is_deleted = 0 WHERE is_deleted IS NULL"))
+    except Exception:
+        pass
 
 
 def _ensure_columns() -> None:

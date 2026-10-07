@@ -2386,7 +2386,7 @@ def trip_tracking():
     with get_web_session() as session:
         today = date.today()
         drivers = session.query(Driver).filter(Driver.is_deleted == False).order_by(Driver.full_name_ar).all()
-        vehicle_map = {v.driver_id: v for v in session.query(Vehicle).filter(Vehicle.driver_id.isnot(None)).all()}
+        vehicle_map = {v.driver_id: v for v in session.query(Vehicle).filter(Vehicle.is_deleted == False, Vehicle.driver_id.isnot(None)).all()}
         drivers_data = []
         for driver in drivers:
             vehicle = vehicle_map.get(driver.id)

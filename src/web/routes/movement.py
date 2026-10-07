@@ -115,7 +115,7 @@ def movement_dashboard():
 @login_required
 def driver_vehicle_binding():
     with get_web_session() as session:
-        vehicles = session.query(Vehicle).order_by(Vehicle.plate_number).all()
+        vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False).order_by(Vehicle.plate_number).all()
         drivers = session.query(Driver).filter(Driver.is_deleted == False).order_by(Driver.full_name_ar).all()
         logs = session.query(VehicleDriverLog).order_by(VehicleDriverLog.created_at.desc()).limit(50).all()
         open_stops = session.query(VehicleStoppage).filter(VehicleStoppage.closed == False).all()
@@ -207,6 +207,7 @@ def available_vehicles():
 
     with get_web_session() as session:
         q = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False,
             Vehicle.status == "active"
         )
 
@@ -560,7 +561,7 @@ def toggle_driver_status():
             ).first()
             if log:
                 log.end_date = suspension_date
-            vehicle = session.query(Vehicle).filter(Vehicle.driver_id == driver_id).first()
+            vehicle = session.query(Vehicle).filter(Vehicle.is_deleted == False, Vehicle.driver_id == driver_id).first()
             if vehicle:
                 vehicle.driver_id = None
 
@@ -622,7 +623,7 @@ def stoppages_list():
         permanent_count = session.query(func.count(VehicleStoppage.id)).filter(VehicleStoppage.closed == False, VehicleStoppage.kind == "permanent").scalar() or 0
         accident_count = session.query(func.count(VehicleStoppage.id)).filter(VehicleStoppage.cause == "accident", VehicleStoppage.created_at >= date.today().replace(day=1)).scalar() or 0
 
-        vehicles = session.query(Vehicle).order_by(Vehicle.plate_number).all()
+        vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False).order_by(Vehicle.plate_number).all()
         today = date.today()
 
         return render_template("movement/stoppages.html",

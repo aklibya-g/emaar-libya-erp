@@ -112,7 +112,7 @@ def requests_list():
                 MaintenanceRequest.request_number.ilike(f"%{search}%")
             )
         requests = q.order_by(desc(MaintenanceRequest.created_at)).all()
-        vehicles = session.query(Vehicle).all()
+        vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False).all()
         return render_template("maintenance/requests_list.html",
             requests=requests, vehicles=vehicles,
             status_filter=status_filter, search=search,
@@ -127,7 +127,7 @@ def requests_list():
 @login_required
 def requests_add():
     with get_web_session() as session:
-        vehicles = session.query(Vehicle).order_by(Vehicle.plate_number).all()
+        vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False).order_by(Vehicle.plate_number).all()
         next_code = _next_request_number(session)
 
         if request.method == "POST":
@@ -231,7 +231,7 @@ def requests_edit(request_id):
             flash("طلب الصيانة غير موجود", "danger")
             return redirect(url_for("maintenance.requests_list"))
 
-        vehicles = session.query(Vehicle).order_by(Vehicle.plate_number).all()
+        vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False).order_by(Vehicle.plate_number).all()
 
         if request.method == "POST":
             req.vehicle_id = request.form.get("vehicle_id", req.vehicle_id).strip()
@@ -506,7 +506,7 @@ def logs_list():
         logs = session.query(MaintenanceLog).order_by(
             desc(MaintenanceLog.log_date)
         ).all()
-        vehicles = session.query(Vehicle).all()
+        vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False).all()
         return render_template("maintenance/logs_list.html", logs=logs, vehicles=vehicles)
 
 
@@ -559,7 +559,7 @@ def confirm_return(return_id):
 def schedules_list():
     with get_web_session() as session:
         schedules = session.query(MaintenanceSchedule).all()
-        vehicles = session.query(Vehicle).all()
+        vehicles = session.query(Vehicle).filter(Vehicle.is_deleted == False).all()
         return render_template("maintenance/schedules_list.html", schedules=schedules, vehicles=vehicles)
 
 
