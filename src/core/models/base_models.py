@@ -992,11 +992,33 @@ class AuditLog(Base):
     old_values: Mapped[Optional[str]] = mapped_column(Text, default=None)
     new_values: Mapped[Optional[str]] = mapped_column(Text, default=None)
     ip_address: Mapped[Optional[str]] = mapped_column(String(45), default=None)
+    # v2.98: الصفحة التي نُفذ منها الإجراء (للتنقل المباشر من كشف اليومية)
+    request_path: Mapped[Optional[str]] = mapped_column(String(300), default=None)
     timestamp: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, nullable=False
     )
 
     user: Mapped[Optional["User"]] = relationship(back_populates="audit_logs")
+
+
+# ============================================================
+# DAILY WORK REPORT (تقرير اليومية المُرسل إلى المدير)
+# ============================================================
+
+class DailyReport(Base, TimestampMixin):
+    __tablename__ = "daily_reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    sender_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("users.id"), default=None)
+    sender_name: Mapped[Optional[str]] = mapped_column(String(200), default=None)
+    report_date: Mapped[date] = mapped_column(Date, nullable=False)  # تاريخ الإرسال
+    scope: Mapped[str] = mapped_column(String(10), default="day")  # day / month / year
+    scope_value: Mapped[Optional[str]] = mapped_column(String(20), default=None)  # قيمة الفلتر وقت الإرسال
+    total_count: Mapped[int] = mapped_column(Integer, default=0)
+    insert_count: Mapped[int] = mapped_column(Integer, default=0)
+    update_count: Mapped[int] = mapped_column(Integer, default=0)
+    delete_count: Mapped[int] = mapped_column(Integer, default=0)
+    entries_json: Mapped[Optional[str]] = mapped_column(Text, default=None)
 
 
 # ============================================================

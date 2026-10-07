@@ -1,0 +1,282 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ page_title }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('dashboard.dashboard_view') }}" class="back-btn-header">
+        <i class="bi bi-arrow-right"></i>
+        لوحة التحكم
+      </a>
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard_view') }}">الرئيسية</a></li>
+            <li class="breadcrumb-item active">{{ page_title }}</li>
+          </ol>
+        </nav>
+        <h1><i class="bi bi-journal-text me-2"></i>{{ page_title }}</h1>
+      </div>
+    </div>
+    <div class="d-flex gap-3 header-actions">
+      <a href="{{ url_for('daily.print_report') }}" id="dpBtn" target="_blank"
+         style="background:linear-gradient(135deg,#f59e0b,#f97316);color:white;padding:10px 22px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 12px rgba(245,158,11,0.4);">
+        <i class="bi bi-printer-fill"></i> طباعة اليومية
+      </a>
+      <form method="POST" action="{{ url_for('daily.send_report') }}" class="d-inline" id="sendForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="scope" value="{{ scope }}">
+        <input type="hidden" name="{% if scope == 'day' %}d{% elif scope == 'month' %}m{% else %}y{% endif %}" value="{{ value }}">
+        {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+        <button type="submit"
+                style="background:linear-gradient(135deg,#10b981,#059669);color:white;padding:10px 22px;border:none;border-radius:10px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 12px rgba(16,185,129,0.4);cursor:pointer;">
+          <i class="bi bi-send-check-fill"></i> إرسال إلى المدير
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<ul class="nav nav-tabs" id="dwTabs" role="tablist" style="margin-bottom:18px;">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabMine" type="button">
+      <i class="bi bi-clock-history me-1"></i> يوميتي
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSent" type="button">
+      <i class="bi bi-envelope-check me-1"></i> التقارير المُرسلة
+      <span class="badge bg-primary">{{ sent_reports|length }}</span>
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <!-- ===== تبويب يوميتي ===== -->
+  <div class="tab-pane fade show active" id="tabMine">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-body">
+        <form method="get" action="{{ url_for('daily.index') }}" id="filtForm" class="row g-2 align-items-end">
+          <div class="col-auto">
+            <label class="form-label mb-1" style="font-size:12px;font-weight:700;">نطاق العرض</label>
+            <select name="scope" id="scopeSel" class="form-select" style="border-radius:10px;min-width:110px;">
+              <option value="day" {% if scope == 'day' %}selected{% endif %}>يوم</option>
+              <option value="month" {% if scope == 'month' %}selected{% endif %}>شهر</option>
+              <option value="year" {% if scope == 'year' %}selected{% endif %}>سنة</option>
+            </select>
+          </div>
+          <div class="col-auto" id="wrapD">
+            <label class="form-label mb-1" style="font-size:12px;font-weight:700;">اليوم</label>
+            <input type="date" name="d" id="inD" class="form-control" style="border-radius:10px;"
+                   value="{{ value if scope == 'day' else today }}" {% if scope != 'day' %}disabled{% endif %}>
+          </div>
+          <div class="col-auto" id="wrapM">
+            <label class="form-label mb-1" style="font-size:12px;font-weight:700;">الشهر</label>
+            <input type="month" name="m" id="inM" class="form-control" style="border-radius:10px;"
+                   value="{{ value if scope == 'month' else today[:7] }}" {% if scope != 'month' %}disabled{% endif %}>
+          </div>
+          <div class="col-auto" id="wrapY">
+            <label class="form-label mb-1" style="font-size:12px;font-weight:700;">السنة</label>
+            <input type="number" name="y" id="inY" class="form-control" style="border-radius:10px;width:110px;"
+                   min="2020" max="2100" value="{{ value if scope == 'year' else today[:4] }}" {% if scope != 'year' %}disabled{% endif %}>
+          </div>
+          <div class="col-auto">
+            <label class="form-label mb-1" style="font-size:12px;font-weight:700;">بحث</label>
+            <input type="text" name="q" class="form-control" style="border-radius:10px;min-width:200px;"
+                   placeholder="اسم السجل، الوحدة، الحقول…" value="{{ q }}">
+          </div>
+          {% if users_opts %}
+          <div class="col-auto">
+            <label class="form-label mb-1" style="font-size:12px;font-weight:700;">الموظف</label>
+            <select name="user" class="form-select" style="border-radius:10px;min-width:160px;">
+              <option value="" {% if not user or user == current_user.get_id() %}selected{% endif %}>يوميتي</option>
+              <option value="__all__" {% if user == '__all__' %}selected{% endif %}>كل الموظفين</option>
+              {% for u in users_opts %}
+              <option value="{{ u.id }}" {% if user == u.id %}selected{% endif %}>{{ u.full_name_ar or u.username }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+          <div class="col-auto">
+            <button type="submit" class="btn btn-primary" style="border-radius:10px;font-weight:700;">
+              <i class="bi bi-search me-1"></i> عرض
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="row g-3" style="margin-bottom:16px;">
+      <div class="col-6 col-md-3">
+        <div class="card" style="border-radius:14px;">
+          <div class="card-body py-3 text-center">
+            <div style="font-size:24px;font-weight:900;color:#1e40af;">{{ stats.total }}</div>
+            <div style="font-size:12px;color:#94a3b8;font-weight:700;">إجمالي العمليات</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card" style="border-radius:14px;">
+          <div class="card-body py-3 text-center">
+            <div style="font-size:24px;font-weight:900;color:#16a34a;">{{ stats.insert }}</div>
+            <div style="font-size:12px;color:#94a3b8;font-weight:700;">إضافات</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card" style="border-radius:14px;">
+          <div class="card-body py-3 text-center">
+            <div style="font-size:24px;font-weight:900;color:#2563eb;">{{ stats['update'] }}</div>
+            <div style="font-size:12px;color:#94a3b8;font-weight:700;">تعديلات</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card" style="border-radius:14px;">
+          <div class="card-body py-3 text-center">
+            <div style="font-size:24px;font-weight:900;color:#dc2626;">{{ stats.delete }}</div>
+            <div style="font-size:12px;color:#94a3b8;font-weight:700;">حذوفات</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الوقت</th>
+                <th>الإجراء</th>
+                <th>النوع</th>
+                <th>ما تم إنجازه</th>
+                <th>الوحدة</th>
+                <th>بواسطة</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in rows %}
+              <tr {% if r.url %}style="cursor:pointer" onclick="window.location.href='{{ r.url }}'"{% endif %}>
+                <td class="text-muted">{{ loop.index }}</td>
+                <td class="text-muted" style="font-family:monospace;">{{ r.time }}</td>
+                <td>
+                  {% if r.action == 'insert' %}
+                  <span class="badge bg-success">{{ r.action_ar }}</span>
+                  {% elif r.action == 'delete' %}
+                  <span class="badge bg-danger">{{ r.action_ar }}</span>
+                  {% else %}
+                  <span class="badge bg-primary">{{ r.action_ar }}</span>
+                  {% endif %}
+                </td>
+                <td style="font-weight:700;">{{ r.entity_ar }}
+                  {% if r.label %}<small class="text-muted d-block" style="font-weight:400;">{{ r.label }}</small>{% endif %}
+                </td>
+                <td>{{ r.purpose }}
+                  {% if r.details %}<small class="text-muted d-block">الحقول: {{ r.details }}</small>{% endif %}
+                </td>
+                <td class="text-muted">{{ r.module_ar }}</td>
+                <td class="text-muted">{{ r.username }}</td>
+                <td>
+                  {% if r.url %}
+                  <a href="{{ r.url }}" class="btn btn-sm btn-outline-info" title="فتح مباشرة"
+                     onclick="event.stopPropagation()"><i class="bi bi-box-arrow-up-left"></i></a>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+              {% if not rows %}
+              <tr>
+                <td colspan="8" class="text-center text-muted py-4">لا توجد أعمال مسجلة في هذا النطاق</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== تبويب التقارير المُرسلة ===== -->
+  <div class="tab-pane fade" id="tabSent">
+    <div class="card">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>نطاق التقرير</th>
+                {% if current_user.is_admin %}<th>المرسل</th>{% endif %}
+                <th>تاريخ الإرسال</th>
+                <th>الإجمالي</th>
+                <th>إضافات</th>
+                <th>تعديلات</th>
+                <th>حذوفات</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for rep in sent_reports %}
+              <tr>
+                <td class="text-muted">{{ loop.index }}</td>
+                <td style="font-weight:700;">
+                  {% if rep.scope == 'day' %}يومية {{ rep.scope_value }}
+                  {% elif rep.scope == 'month' %}شهرية {{ rep.scope_value }}
+                  {% else %}سنوية {{ rep.scope_value }}{% endif %}
+                </td>
+                {% if current_user.is_admin %}<td>{{ rep.sender_name or '-' }}</td>{% endif %}
+                <td class="text-muted">{{ rep.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td><span class="badge bg-dark">{{ rep.total_count }}</span></td>
+                <td><span class="badge bg-success">{{ rep.insert_count }}</span></td>
+                <td><span class="badge bg-primary">{{ rep.update_count }}</span></td>
+                <td><span class="badge bg-danger">{{ rep.delete_count }}</span></td>
+                <td>
+                  <a href="{{ url_for('daily.sent_view', report_id=rep.id) }}" class="btn btn-sm btn-outline-info" title="عرض التقرير">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                </td>
+              </tr>
+              {% endfor %}
+              {% if not sent_reports %}
+              <tr>
+                <td colspan="9" class="text-center text-muted py-4">لم تُرسل أي تقرير بعد — استخدم زر «إرسال إلى المدير»</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var scopeSel = document.getElementById('scopeSel');
+  var inD = document.getElementById('inD');
+  var inM = document.getElementById('inM');
+  var inY = document.getElementById('inY');
+  var form = document.getElementById('filtForm');
+
+  function syncScope() {
+    var s = scopeSel.value;
+    inD.disabled = (s !== 'day');
+    inM.disabled = (s !== 'month');
+    inY.disabled = (s !== 'year');
+  }
+  scopeSel.addEventListener('change', function () { syncScope(); form.submit(); });
+
+  var dpBtn = document.getElementById('dpBtn');
+  if (dpBtn) {
+    dpBtn.addEventListener('click', function () {
+      var p = new URLSearchParams(new FormData(form)).toString();
+      this.href = "{{ url_for('daily.print_report') }}" + '?' + p;
+    });
+  }
+})();
+</script>
+{% endblock %}

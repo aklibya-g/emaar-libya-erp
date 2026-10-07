@@ -3436,6 +3436,9 @@ def notifications_count():
         elif latest.reference_type == "points_transaction" and latest.reference_id:
             # v2.80: إشعار النقاط يفتح صفحة «نقاطي»
             latest_url = url_for("hr.points_my")
+        elif latest.reference_type == "daily_report" and latest.reference_id:
+            # v2.98: إشعار تقرير اليومية يفتح التقرير المُرسل
+            latest_url = url_for("daily.sent_view", report_id=latest.reference_id)
         payload["latest"] = {
             "title": latest.title or "",
             "message": latest.message or "",

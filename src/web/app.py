@@ -209,6 +209,9 @@ def create_app() -> Flask:
     csrf.exempt(app.view_functions["systemlog.api_ping"])
     csrf.exempt(app.view_functions["systemlog.api_online"])
 
+    from src.web.routes.daily import daily_bp
+    app.register_blueprint(daily_bp)
+
     # v2.63: سجل تقارير الطباعة (الصفحات عبر beforeprint من المتصفح،
     # وملفات PDF عبر خطاف after_request أسفله)
     from src.web.routes.print_logs import printlogs_bp
@@ -259,6 +262,13 @@ def create_app() -> Flask:
         _g.audit_username = None
         _g.audit_ip = _req.headers.get("X-Forwarded-For", _req.remote_addr or "")[:45] or None
         _g.audit_module = _req.blueprint or "web"
+        # v2.98: مسار الصفحة القادمة منها الإجراء (للتنقل المباشر من كشف اليومية)
+        try:
+            from urllib.parse import urlsplit as _urlsplit
+            _ref_path = _urlsplit(_req.headers.get("Referer", "") or "").path
+            _g.audit_path = (_ref_path if _ref_path.startswith("/") else (_req.path or ""))[:300] or None
+        except Exception:
+            _g.audit_path = (_req.path or "")[:300] or None
 
         if not (_cu.is_authenticated and _cu.is_active):
             return

@@ -122,6 +122,10 @@
 
         {% if current_user.is_authenticated %}
         <div class="sidebar-section">
+          <a href="{{ url_for('daily.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('daily.') %}active{% endif %}">
+            <i class="bi bi-journal-text"></i>
+            <span>تقرير اليومية</span>
+          </a>
           <a href="{{ url_for('hr.points_my') }}" class="nav-item {% if request.endpoint == 'hr.points_my' %}active{% endif %}">
             <i class="bi bi-star-fill"></i>
             <span>نقاطي</span>

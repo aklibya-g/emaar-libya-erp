@@ -1,0 +1,115 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ page_title }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('daily.index') }}" class="back-btn-header">
+        <i class="bi bi-arrow-right"></i>
+        تقرير اليومية
+      </a>
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a href="{{ url_for('daily.index') }}">تقرير اليومية</a></li>
+            <li class="breadcrumb-item active">تقرير مُرسل</li>
+          </ol>
+        </nav>
+        <h1><i class="bi bi-envelope-check me-2"></i>{{ page_title }}</h1>
+      </div>
+    </div>
+    <div class="d-flex gap-3 header-actions">
+      <a href="{{ url_for('daily.sent_print', report_id=report.id) }}" target="_blank"
+         style="background:linear-gradient(135deg,#f59e0b,#f97316);color:white;padding:10px 22px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 12px rgba(245,158,11,0.4);">
+        <i class="bi bi-printer-fill"></i> طباعة التقرير
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-3">
+        <div style="font-size:12px;color:#94a3b8;font-weight:700;">المرسل</div>
+        <div style="font-weight:800;">{{ report.sender_name or '-' }}</div>
+      </div>
+      <div class="col-md-3">
+        <div style="font-size:12px;color:#94a3b8;font-weight:700;">نطاق التقرير</div>
+        <div style="font-weight:800;">{{ scope_label }}</div>
+      </div>
+      <div class="col-md-3">
+        <div style="font-size:12px;color:#94a3b8;font-weight:700;">تاريخ الإرسال</div>
+        <div style="font-weight:800;">{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+      </div>
+      <div class="col-md-3">
+        <div style="font-size:12px;color:#94a3b8;font-weight:700;">العمليات</div>
+        <div>
+          <span class="badge bg-dark">{{ report.total_count }} إجمالي</span>
+          <span class="badge bg-success">{{ report.insert_count }} إضافة</span>
+          <span class="badge bg-primary">{{ report.update_count }} تعديل</span>
+          <span class="badge bg-danger">{{ report.delete_count }} حذف</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>الوقت</th>
+            <th>الإجراء</th>
+            <th>النوع</th>
+            <th>ما تم إنجازه</th>
+            <th>الوحدة</th>
+            <th>بواسطة</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr {% if r.url %}style="cursor:pointer" onclick="window.location.href='{{ r.url }}'"{% endif %}>
+            <td class="text-muted">{{ loop.index }}</td>
+            <td class="text-muted" style="font-family:monospace;">{{ r.time }}</td>
+            <td>
+              {% if r.action == 'insert' %}
+              <span class="badge bg-success">{{ r.action_ar }}</span>
+              {% elif r.action == 'delete' %}
+              <span class="badge bg-danger">{{ r.action_ar }}</span>
+              {% else %}
+              <span class="badge bg-primary">{{ r.action_ar }}</span>
+              {% endif %}
+            </td>
+            <td style="font-weight:700;">{{ r.entity_ar }}
+              {% if r.label %}<small class="text-muted d-block" style="font-weight:400;">{{ r.label }}</small>{% endif %}
+            </td>
+            <td>{{ r.purpose }}
+              {% if r.details %}<small class="text-muted d-block">الحقول: {{ r.details }}</small>{% endif %}
+            </td>
+            <td class="text-muted">{{ r.module_ar }}</td>
+            <td class="text-muted">{{ r.username }}</td>
+            <td>
+              {% if r.url %}
+              <a href="{{ r.url }}" class="btn btn-sm btn-outline-info" title="فتح مباشرة"
+                 onclick="event.stopPropagation()"><i class="bi bi-box-arrow-up-left"></i></a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not rows %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">التقرير لا يحتوي على أي عمليات</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

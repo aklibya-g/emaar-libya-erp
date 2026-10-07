@@ -86,6 +86,10 @@ def _before_flush(session: Session, flush_context, instances) -> None:
         ip = getattr(g, "audit_ip", None)
     except Exception:
         ip = None
+    try:
+        req_path = getattr(g, "audit_path", None)
+    except Exception:
+        req_path = None
 
     from src.core.models.base_models import AuditLog, UserSession
 
@@ -141,8 +145,25 @@ def _before_flush(session: Session, flush_context, instances) -> None:
                     changes[key] = [None, _short(val)]
             except Exception:
                 changes = {}
-        if action != "delete":
+        # v2.98: عند الحذف نسجّل آخر قيم السجل في old_values ليظهر الكشف بتفاصيله
+        if action == "delete" and not changes:
+            try:
+                changes = {}
+                for attr in mapper.column_attrs:
+                    key = attr.key
+                    if key in SKIP_COLUMNS:
+                        continue
+                    try:
+                        val = getattr(obj, key)
+                    except Exception:
+                        continue
+                    changes[key] = [_short(val), None]
+            except Exception:
+                changes = {}
+        try:
             label = _label(obj)
+        except Exception:
+            label = None
         rows.append(AuditLog(
             user_id=user_id,
             username=username,
@@ -154,6 +175,7 @@ def _before_flush(session: Session, flush_context, instances) -> None:
             old_values=json.dumps({k: v[0] for k, v in changes.items()}, ensure_ascii=False, default=str) if changes else None,
             new_values=json.dumps({k: v[1] for k, v in changes.items()}, ensure_ascii=False, default=str) if changes else None,
             ip_address=ip,
+            request_path=req_path,
             timestamp=datetime.utcnow(),
         ))
 

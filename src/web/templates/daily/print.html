@@ -1,0 +1,246 @@
+{% from "_macros.html" import marks_inline %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>كشف الأعمال المنجزة — {{ scope_label }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+    @page { size: A4 portrait; margin: 8mm; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Cairo','Tahoma',sans-serif; color:#1e293b; background:#fff; padding:6mm; font-size:13px; line-height:1.45; }
+
+    .header {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:8px 16px; margin-bottom:3mm;
+      background:linear-gradient(135deg, #0c1222 0%, #1a2744 50%, #0f1d36 100%);
+      border-radius:10px; color:#fff; position:relative; overflow:hidden;
+    }
+    .h-company { font-size:15px; font-weight:900; }
+    .h-sub { font-size:12px; color:rgba(255,255,255,0.45); }
+    .h-title {
+      font-size:15px; font-weight:800; padding:7px 22px; border-radius:6px;
+      background:linear-gradient(135deg, #2563eb, #3b82f6);
+      box-shadow:0 2px 8px rgba(37,99,235,0.4);
+    }
+    .h-date { font-size:12px; color:rgba(255,255,255,0.55); }
+
+    .emp-box {
+      display:flex; gap:0; border:1px solid #e2e8f0; border-radius:8px;
+      overflow:hidden; margin-bottom:3mm;
+    }
+    .emp-item { flex:1; padding:6px 12px; border-left:1px solid #e2e8f0; }
+    .emp-item:last-child { border-left:none; }
+    .emp-item .el { font-size:11px; color:#94a3b8; font-weight:700; }
+    .emp-item .ev { font-size:13px; color:#0f172a; font-weight:800; }
+
+    .stats-bar {
+      display:flex; gap:0; margin-bottom:3mm; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;
+    }
+    .stat-item { flex:1; padding:6px 10px; text-align:center; border-left:1px solid #e2e8f0; }
+    .stat-item:last-child { border-left:none; }
+    .stat-item .sv { font-size:16px; font-weight:900; color:#0f172a; }
+    .stat-item .sl { font-size:11px; color:#94a3b8; font-weight:700; }
+    .stat-item.green .sv { color:#16a34a; }
+    .stat-item.blue .sv { color:#2563eb; }
+    .stat-item.red .sv { color:#dc2626; }
+
+    .dw-table { width:100%; border-collapse:collapse; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; }
+    .dw-table thead th {
+      background:#f1f5f9; color:#475569; padding:6px 8px; font-size:12px; font-weight:800;
+      white-space:nowrap; text-align:center; border-bottom:2px solid #e2e8f0;
+    }
+    .dw-table tbody td {
+      padding:5px 8px; border-bottom:1px solid #f8fafc; text-align:center;
+      font-size:12px; vertical-align:middle;
+    }
+    .dw-table tbody tr:nth-child(even) { background:#fafbfd; }
+    .dw-table tbody tr:last-child td { border-bottom:none; }
+    .cell-right { text-align:right !important; }
+    .cell-sub { display:block; font-size:10px; color:#94a3b8; font-weight:600; margin-top:1px; }
+    .t-time { font-family:monospace; font-weight:700; color:#334155; }
+
+    .empty-box { text-align:center; padding:30px; color:#94a3b8; font-weight:700; border:1px dashed #e2e8f0; border-radius:8px; }
+
+    .purpose-note {
+      margin-top:3mm; padding:8px 12px; border-right:4px solid #2563eb;
+      background:#f8fafc; border-radius:6px; font-size:12px; color:#475569;
+    }
+
+    .approval-section { display:flex; gap:6mm; margin-top:4mm; }
+    .approval-box { flex:1; text-align:center; }
+    .approval-stamp-box {
+      padding:8px; border:2px dashed #e2e8f0; border-radius:8px;
+      min-height:80px; display:flex; flex-direction:column; justify-content:center; align-items:center;
+    }
+    .approval-title {
+      font-size:13px; font-weight:800; margin-bottom:5px; padding:3px 14px;
+      border-radius:4px; display:inline-block;
+    }
+    .at-blue { background:#dbeafe; color:#1d4ed8; }
+    .at-green { background:#d1fae5; color:#065f46; }
+    .approval-line { display:flex; align-items:baseline; font-size:13px; color:#64748b; margin:4px 0; width:100%; }
+    .approval-line .dots { flex:1; border-bottom:1px dotted #cbd5e1; margin:0 3px; min-width:20px; }
+    .emp-sig-name { font-size:13px; font-weight:800; color:#0f172a; }
+
+    .footer-note { text-align:center; font-size:10px; color:#cbd5e1; margin-top:3mm; }
+
+    .btns { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:8px; z-index:1000; }
+    .btn-print {
+      background:linear-gradient(135deg,#2563eb,#3b82f6); color:white; border:none; padding:9px 26px;
+      border-radius:10px; font-size:13px; font-weight:700; cursor:pointer;
+      box-shadow:0 4px 16px rgba(37,99,235,0.35); display:flex; align-items:center; gap:6px;
+    }
+    .btn-close {
+      background:#64748b; color:white; border:none; padding:9px 16px;
+      border-radius:10px; font-size:13px; font-weight:700; cursor:pointer;
+      display:flex; align-items:center; gap:6px;
+    }
+
+    @media print {
+      .btns { display:none !important; }
+      body { padding:0; }
+      .header, .stats-bar, .dw-table { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <div class="h-company">شركة اعمار ليبيا لنقل الركاب</div>
+      <div class="h-sub">شركة اعمار ليبيا القابضة</div>
+    </div>
+    <div>
+      <div class="h-title"><i class="bi bi-journal-check me-1"></i>كشف الأعمال المنجزة — {{ scope_label }}</div>
+    </div>
+    <div style="text-align:left;">
+      <div class="h-date"><i class="bi bi-calendar3 me-1"></i>{{ generated_at.strftime('%Y-%m-%d') }}</div>
+      <div class="h-date" style="font-size:11px;">{{ generated_at.strftime('%H:%M') }}</div>
+    </div>
+  </div>
+
+  <div class="emp-box">
+    <div class="emp-item">
+      <div class="el">الموظف</div>
+      <div class="ev">{{ employee.full_name_ar if employee and employee.full_name_ar else (employee.username if employee else '-') }}</div>
+    </div>
+    <div class="emp-item">
+      <div class="el">اسم المستخدم</div>
+      <div class="ev">{{ employee.username if employee else '-' }}</div>
+    </div>
+    <div class="emp-item">
+      <div class="el">الدور</div>
+      <div class="ev">{{ (employee.role.name_ar if employee and employee.role and employee.role.name_ar else (employee.role.name if employee and employee.role else '-')) }}</div>
+    </div>
+    <div class="emp-item">
+      <div class="el">نطاق التقرير</div>
+      <div class="ev">{{ scope_label }}</div>
+    </div>
+    <div class="emp-item">
+      <div class="el">حالة التقرير</div>
+      <div class="ev">{% if is_snapshot %}مُرسل إلى المدير{% else %}معروض من النظام{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-item blue">
+      <div class="sv">{{ stats.total }}</div>
+      <div class="sl">إجمالي العمليات</div>
+    </div>
+    <div class="stat-item green">
+      <div class="sv">{{ stats.insert }}</div>
+      <div class="sl">إضافات</div>
+    </div>
+    <div class="stat-item">
+      <div class="sv">{{ stats['update'] }}</div>
+      <div class="sl">تعديلات</div>
+    </div>
+    <div class="stat-item red">
+      <div class="sv">{{ stats.delete }}</div>
+      <div class="sl">حذوفات</div>
+    </div>
+  </div>
+
+  {% if rows %}
+  <table class="dw-table">
+    <thead>
+      <tr>
+        <th style="width:34px;">م</th>
+        <th style="width:60px;">الوقت</th>
+        <th style="width:70px;">الإجراء</th>
+        <th style="width:130px;">النوع</th>
+        <th>البيان</th>
+        <th style="width:110px;">الوحدة</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="t-time">{{ loop.index }}</td>
+        <td class="t-time">{{ r.time }}</td>
+        <td>
+          {% if r.action == 'insert' %}
+          <span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">{{ r.action_ar }}</span>
+          {% elif r.action == 'delete' %}
+          <span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">{{ r.action_ar }}</span>
+          {% else %}
+          <span style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">{{ r.action_ar }}</span>
+          {% endif %}
+        </td>
+        <td class="cell-right" style="font-weight:700;">
+          {{ r.entity_ar }}
+          {% if r.label %}<span class="cell-sub">{{ r.label }}</span>{% endif %}
+        </td>
+        <td class="cell-right">
+          {{ r.purpose }}
+          {% if r.details %}<span class="cell-sub">الحقول: {{ r.details }}</span>{% endif %}
+        </td>
+        <td class="cell-sub" style="font-size:11px;margin-top:0;">{{ r.module_ar }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-box"><i class="bi bi-inbox me-2"></i>لا توجد أعمال مسجلة في هذا النطاق</div>
+  {% endif %}
+
+  <div class="purpose-note">
+    <i class="bi bi-shield-check me-1"></i>
+    يُثبت هذا الكشف الأعمال التي نفّذها الموظف المذكور أعلاه خلال نطاق العمل المحدد،
+    مسجّلة آلياً من نظام المتابعة بتواريخها وأوقاتها — دليلاً على إنجاز عمله الكامل لدى رؤسائه.
+  </div>
+
+  <div class="approval-section">
+    <div class="approval-box">
+      <div class="approval-stamp-box">
+        <div class="approval-title at-blue">أعدّ التقرير</div>
+        <div class="emp-sig-name">{{ employee.full_name_ar if employee and employee.full_name_ar else (employee.username if employee else '-') }}</div>
+        <div class="approval-line">التوقيع <span class="dots"></span></div>
+        <div class="approval-line">التاريخ <span class="dots"></span></div>
+      </div>
+    </div>
+    <div class="approval-box">
+      <div class="approval-stamp-box">
+        <div class="approval-title at-green">اعتمده المدير</div>
+        {{ marks_inline(label='المدير التنفيذي') }}
+        <div class="approval-line">التوقيع <span class="dots"></span></div>
+        <div class="approval-line">التاريخ <span class="dots"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">شركة اعمار ليبيا لنقل الركاب — تقرير اليومية {{ generated_at.strftime('%Y') }} — جميع الحقوق محفوظة</div>
+
+  <div class="btns">
+    <button class="btn-print" onclick="window.print()">
+      <i class="bi bi-printer-fill"></i> طباعة
+    </button>
+    <button class="btn-close" onclick="window.close()">
+      <i class="bi bi-x-lg"></i> إغلاق
+    </button>
+  </div>
+
+{% include "layouts/print_hook.html" %}
+</body>
+</html>
