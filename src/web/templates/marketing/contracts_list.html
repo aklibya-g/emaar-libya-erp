@@ -20,6 +20,10 @@
       </div>
     </div>
     <div class="d-flex gap-3 header-actions">
+      <a href="{{ url_for('marketing.contracts_print_list') }}" target="_blank"
+         style="background:linear-gradient(135deg,#f59e0b,#f97316);color:white;padding:10px 22px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 12px rgba(245,158,11,0.4);transition:all 0.2s;">
+        <i class="bi bi-printer-fill"></i> طباعة كشف العقود
+      </a>
       <a href="{{ url_for('marketing.contract_add') }}" class="btn btn-new">
         <i class="bi bi-plus-circle me-1"></i>اضافة عقد
       </a>

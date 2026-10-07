@@ -487,6 +487,47 @@ def contract_edit(contract_id):
         )
 
 
+@marketing_bp.route("/contracts/print-list")
+@login_required
+def contracts_print_list():
+    # v2.97: كشف إداري منظم بجميع العقود الصادرة للطباعة (عرض A4)
+    with get_web_session() as session:
+        contracts = session.query(MarketingContract).order_by(
+            MarketingContract.contract_number.asc()
+        ).all()
+        total = len(contracts)
+        active = sum(1 for c in contracts if c.status == "active")
+        closed = sum(1 for c in contracts if c.status in ("completed", "cancelled"))
+        amended = 0
+        total_buses = 0
+        total_value = 0.0
+        for c in contracts:
+            c.duration_days = (c.end_date - c.start_date).days + 1 if (c.start_date and c.end_date) else 0
+            c.eff_buses = c.amendment_bus_count if c.amendment_bus_count is not None else (c.bus_count or 0)
+            c.eff_value = c.amendment_value if c.amendment_value is not None else (c.total_value or 0)
+            c.has_amendment = bool(
+                c.amendment_description
+                or c.amendment_bus_count is not None
+                or c.amendment_value is not None
+            )
+            if c.has_amendment:
+                amended += 1
+            total_buses += c.eff_buses
+            total_value += c.eff_value
+        return render_template(
+            "marketing/contracts_print_list.html",
+            contracts=contracts,
+            total=total,
+            active=active,
+            closed=closed,
+            amended=amended,
+            total_buses=total_buses,
+            total_value=total_value,
+            today=date.today().strftime('%Y-%m-%d'),
+            current_year=date.today().year,
+        )
+
+
 @marketing_bp.route("/contracts/<contract_id>")
 @login_required
 def contract_detail(contract_id):
