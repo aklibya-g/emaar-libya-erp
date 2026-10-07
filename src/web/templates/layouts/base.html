@@ -93,32 +93,12 @@
         {% set can_printlogs = not sidebar_perms or current_user.is_admin or sp_printlogs is none or sp_printlogs.can_view %}
 
         {% if current_user.is_authenticated and current_user.is_admin %}
-        {# v2.99: إعادة تصنيف القائمة — لمدير النظام فقط #}
+        {# v2.99/v2.100: إعادة تصنيف القائمة — أقسام الشركة تحت لوحة التحكم مباشرة (لمدير النظام فقط) #}
         <div class="sidebar-section">
           <div class="sidebar-section-title">الرئيسية</div>
           <a href="{{ url_for('dashboard.dashboard_view') }}" class="nav-item {% if request.endpoint == 'dashboard.dashboard_view' %}active{% endif %}">
             <i class="bi bi-grid-1x2-fill"></i>
             <span>لوحة التحكم</span>
-          </a>
-        </div>
-
-        <div class="sidebar-section">
-          <div class="sidebar-section-title">أعمالي</div>
-          <a href="{{ url_for('approvals.approvals_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('approvals') %}active{% endif %}">
-            <i class="bi bi-calendar-check"></i>
-            <span>جدول الأعمال</span>
-          </a>
-          <a href="{{ url_for('daily.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('daily.') %}active{% endif %}">
-            <i class="bi bi-journal-text"></i>
-            <span>تقرير اليومية</span>
-          </a>
-          <a href="{{ url_for('hr.points_my') }}" class="nav-item {% if request.endpoint == 'hr.points_my' %}active{% endif %}">
-            <i class="bi bi-star-fill"></i>
-            <span>نقاطي</span>
-          </a>
-          <a href="{{ url_for('hr.points_admin') }}" class="nav-item {% if request.endpoint == 'hr.points_admin' %}active{% endif %}">
-            <i class="bi bi-shield-exclamation"></i>
-            <span>نظام نقاط الموظفين</span>
           </a>
         </div>
 
@@ -167,6 +147,26 @@
           <a href="{{ url_for('warehouses.warehouses_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('warehouses') %}active{% endif %}">
             <i class="bi bi-box-seam-fill"></i>
             <span>قسم المخازن</span>
+          </a>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">أعمالي</div>
+          <a href="{{ url_for('approvals.approvals_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('approvals') %}active{% endif %}">
+            <i class="bi bi-calendar-check"></i>
+            <span>جدول الأعمال</span>
+          </a>
+          <a href="{{ url_for('daily.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('daily.') %}active{% endif %}">
+            <i class="bi bi-journal-text"></i>
+            <span>تقرير اليومية</span>
+          </a>
+          <a href="{{ url_for('hr.points_my') }}" class="nav-item {% if request.endpoint == 'hr.points_my' %}active{% endif %}">
+            <i class="bi bi-star-fill"></i>
+            <span>نقاطي</span>
+          </a>
+          <a href="{{ url_for('hr.points_admin') }}" class="nav-item {% if request.endpoint == 'hr.points_admin' %}active{% endif %}">
+            <i class="bi bi-shield-exclamation"></i>
+            <span>نظام نقاط الموظفين</span>
           </a>
         </div>
 
