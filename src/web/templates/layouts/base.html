@@ -92,6 +92,125 @@
         {% set sp_printlogs = sidebar_perms.get('printlogs') %}
         {% set can_printlogs = not sidebar_perms or current_user.is_admin or sp_printlogs is none or sp_printlogs.can_view %}
 
+        {% if current_user.is_authenticated and current_user.is_admin %}
+        {# v2.99: إعادة تصنيف القائمة — لمدير النظام فقط #}
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">الرئيسية</div>
+          <a href="{{ url_for('dashboard.dashboard_view') }}" class="nav-item {% if request.endpoint == 'dashboard.dashboard_view' %}active{% endif %}">
+            <i class="bi bi-grid-1x2-fill"></i>
+            <span>لوحة التحكم</span>
+          </a>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">أعمالي</div>
+          <a href="{{ url_for('approvals.approvals_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('approvals') %}active{% endif %}">
+            <i class="bi bi-calendar-check"></i>
+            <span>جدول الأعمال</span>
+          </a>
+          <a href="{{ url_for('daily.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('daily.') %}active{% endif %}">
+            <i class="bi bi-journal-text"></i>
+            <span>تقرير اليومية</span>
+          </a>
+          <a href="{{ url_for('hr.points_my') }}" class="nav-item {% if request.endpoint == 'hr.points_my' %}active{% endif %}">
+            <i class="bi bi-star-fill"></i>
+            <span>نقاطي</span>
+          </a>
+          <a href="{{ url_for('hr.points_admin') }}" class="nav-item {% if request.endpoint == 'hr.points_admin' %}active{% endif %}">
+            <i class="bi bi-shield-exclamation"></i>
+            <span>نظام نقاط الموظفين</span>
+          </a>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">أقسام الشركة</div>
+          <a href="{{ url_for('movement.movement_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('movement') %}active{% endif %}">
+            <i class="bi bi-arrow-left-right"></i>
+            <span>قسم الحركة</span>
+          </a>
+          <a href="{{ url_for('hr.hr_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('hr.') %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i>
+            <span>قسم الشؤون الادارية</span>
+          </a>
+          <a href="{{ url_for('marketing.dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('marketing') %}active{% endif %}">
+            <i class="bi bi-megaphone-fill"></i>
+            <span>قسم التسويق التجاري</span>
+          </a>
+          <a href="{{ url_for('maintenance.dashboard') }}" class="nav-item {% if request.endpoint == 'maintenance.dashboard' %}active{% endif %}">
+            <i class="bi bi-tools"></i>
+            <span>قسم الصيانة</span>
+          </a>
+          {% if request.endpoint and request.endpoint.startswith('maintenance') and request.endpoint != 'maintenance.dashboard' %}
+          <div class="sidebar-submenu">
+            <a href="{{ url_for('maintenance.requests_list') }}" class="nav-item {% if request.endpoint in ['maintenance.requests_list','maintenance.requests_detail','maintenance.requests_add','maintenance.requests_edit'] %}active{% endif %}">
+              <i class="bi bi-clipboard-list"></i><span>طلبات الصيانة</span>
+            </a>
+            <a href="{{ url_for('maintenance.logs_list') }}" class="nav-item {% if request.endpoint == 'maintenance.logs_list' %}active{% endif %}">
+              <i class="bi bi-journal-text"></i><span>سجلات الصيانة</span>
+            </a>
+            <a href="{{ url_for('maintenance.returns_list') }}" class="nav-item {% if request.endpoint == 'maintenance.returns_list' %}active{% endif %}">
+              <i class="bi bi-arrow-return-left"></i><span>إعادات القطع</span>
+            </a>
+            <a href="{{ url_for('maintenance.schedules_list') }}" class="nav-item {% if request.endpoint == 'maintenance.schedules_list' %}active{% endif %}">
+              <i class="bi bi-calendar-check"></i><span>الصيانة الدورية</span>
+            </a>
+          </div>
+          {% endif %}
+          <a href="{{ url_for('finance.finance_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('finance') %}active{% endif %}">
+            <i class="bi bi-wallet2"></i>
+            <span>قسم المالية</span>
+          </a>
+          <a href="{{ url_for('correspondence.correspondence_list') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('correspondence') %}active{% endif %}">
+            <i class="bi bi-envelope-paper-fill"></i>
+            <span>قسم المراسلات</span>
+          </a>
+          <a href="{{ url_for('warehouses.warehouses_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('warehouses') %}active{% endif %}">
+            <i class="bi bi-box-seam-fill"></i>
+            <span>قسم المخازن</span>
+          </a>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">الأدوات</div>
+          <a href="{{ url_for('reports.reports_index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('reports') %}active{% endif %}">
+            <i class="bi bi-bar-chart-line-fill"></i>
+            <span>التقارير</span>
+          </a>
+          <a href="{{ url_for('printlogs.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('printlogs') %}active{% endif %}">
+            <i class="bi bi-printer"></i>
+            <span>سجل تقارير الطباعة</span>
+          </a>
+          <a href="{{ url_for('departments.departments_list') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('departments') %}active{% endif %}">
+            <i class="bi bi-diagram-3-fill"></i>
+            <span>الأقسام</span>
+          </a>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">النظام</div>
+          <a href="{{ url_for('systemlog.index') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('systemlog') %}active{% endif %}">
+            <i class="bi bi-clock-history"></i>
+            <span>السجل</span>
+          </a>
+          <a href="{{ url_for('users.users_list') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('users') %}active{% endif %}">
+            <i class="bi bi-person-gear"></i>
+            <span>المستخدمون</span>
+          </a>
+          <a href="{{ url_for('settings.settings_view') }}" class="nav-item {% if request.endpoint == 'settings.settings_view' %}active{% endif %}">
+            <i class="bi bi-gear-fill"></i>
+            <span>الإعدادات</span>
+          </a>
+          <a href="{{ url_for('settings.approval_steps_list') }}" class="nav-item {% if request.endpoint == 'settings.approval_steps_list' %}active{% endif %}">
+            <i class="bi bi-clipboard-check"></i>
+            <span>قسم الاعتمادات</span>
+          </a>
+          <a href="{{ url_for('recycle.recycle_bin') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('recycle') %}active{% endif %}">
+            <i class="bi bi-trash3"></i>
+            <span>سلة المحذوفات</span>
+            <span class="badge bg-danger ms-auto" id="recycleCount"></span>
+          </a>
+        </div>
+        {% else %}
         {% if not sidebar_perms or (sp_dash and sp_dash.can_view) %}
         <div class="sidebar-section">
           <div class="sidebar-section-title">الرئيسية</div>
@@ -261,6 +380,7 @@
           </a>
           {% endif %}
         </div>
+        {% endif %}
         {% endif %}
       </nav>
 
