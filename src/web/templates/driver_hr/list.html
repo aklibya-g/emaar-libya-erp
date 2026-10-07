@@ -74,7 +74,12 @@
   .dh-table tbody tr:nth-child(2n) { background:rgba(var(--accent-rgb),.022); }
   .dh-table tbody tr:hover { background:var(--bg-hover); box-shadow:inset -4px 0 0 var(--accent); }
   .dh-c-idx { width:54px; }
-  .dh-c-act { width:96px; }
+  .dh-c-act { width:134px; }
+  .dh-c-cb { width:44px; text-align:center; }
+  .dh-row-cb, #dhCbAll { width:16px; height:16px; accent-color:#ef4444; cursor:pointer; }
+  .dh-btn.danger { background:linear-gradient(135deg,#f87171,#ef4444); color:#fff; box-shadow:0 4px 14px rgba(239,68,68,.30); }
+  .dh-btn.danger:hover { color:#fff; transform:translateY(-1px); box-shadow:0 8px 20px rgba(239,68,68,.40); }
+  .dh-btn.danger:disabled { background:var(--bg-input); color:var(--text-muted); border-color:var(--border-color); box-shadow:none; cursor:not-allowed; transform:none; }
 
   .dh-idx { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:9px; background:var(--bg-input); border:1px solid var(--border-color); font-size:12px; font-weight:800; color:var(--text-muted); font-variant-numeric:tabular-nums; }
 
@@ -149,7 +154,7 @@
     @page { size:A4; margin:12mm 8mm 15mm 8mm; }
 
     /* ---------- إخفاء عناصر الواجهة ---------- */
-    .dh-hero, .dh-toolbar, .dh-card-head, .dh-c-act, .breadcrumb, .toast-container, .sidebar-overlay,
+    .dh-hero, .dh-toolbar, .dh-card-head, .dh-c-act, .dh-c-cb, .breadcrumb, .toast-container, .sidebar-overlay,
     .dh-empty .dh-btn { display:none !important; }
     html, body { background:#fff !important; }
     .page-content { padding:0 !important; }
@@ -296,13 +301,24 @@
 <section class="dh-card">
   <div class="dh-card-head">
     <div class="t"><i class="bi bi-table"></i> سجل السائقين</div>
-    <div class="m">تاريخ اليوم: {{ today.strftime('%Y-%m-%d') }}</div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <button type="button" class="dh-btn danger" id="dhBtnDeleteSel" disabled>
+        <i class="bi bi-trash3"></i> حذف المحدد (<span id="dhSelN">0</span>)
+      </button>
+      {% if current_user.is_admin %}
+      <button type="button" class="dh-btn danger" data-bs-toggle="modal" data-bs-target="#dhDeleteAllModal">
+        <i class="bi bi-trash3"></i> حذف الكل
+      </button>
+      {% endif %}
+      <div class="m">تاريخ اليوم: {{ today.strftime('%Y-%m-%d') }}</div>
+    </div>
   </div>
   {% if drivers %}
   <div class="table-responsive">
     <table class="dh-table">
       <thead>
         <tr>
+          <th class="dh-c-cb"><input type="checkbox" id="dhCbAll" title="تحديد الكل"></th>
           <th class="dh-c-idx"><span class="i bi bi-hash"></span></th>
           <th><span class="i bi bi-person"></span>السائق</th>
           <th><span class="i bi bi-telephone"></span>الاتصال</th>
@@ -319,6 +335,7 @@
         {% set ini = (parts[0][:1] if parts else 'س') %}
         {% if parts|length > 1 %}{% set ini = ini ~ parts[-1][:1] %}{% endif %}
         <tr>
+          <td class="dh-c-cb"><input type="checkbox" class="dh-row-cb" value="{{ driver.id }}"></td>
           <td><span class="dh-idx">{{ loop.index }}</span></td>
           <td>
             <div class="dh-person">
@@ -390,6 +407,8 @@
             <div class="dh-acts">
               <a href="{{ url_for('driver_hr.driver_file', id=driver.id) }}" class="dh-act" title="ملف السائق"><i class="bi bi-folder2-open"></i></a>
               <a href="{{ url_for('drivers.drivers_edit', id=driver.id) }}" class="dh-act" title="تعديل البيانات"><i class="bi bi-pencil"></i></a>
+              <button type="button" class="dh-act" title="حذف السائق"
+                      onclick='dhConfirmSingle({{ driver.id|tojson }}, {{ driver.full_name_ar|tojson }})'><i class="bi bi-trash3"></i></button>
             </div>
           </td>
         </tr>
@@ -412,8 +431,7 @@
 </section>
 
 <!-- ===== توقيعات وثيقة الطباعة (تظهر في الكشف المطبوع فقط) ===== -->
-{% set stamp_owner = marks_user_for('مدير إدارة الحركة') %}
-<div class="dh-print-sign">
+{% set stamp_owner = marks_user_for('مدير إدارة الحركة') %}<div class="dh-print-sign">
   <div class="sg">
     <div class="sg-t">أُعدّه</div>
     <div class="sg-body">
@@ -444,4 +462,142 @@
   <span>كشف السائقين — نموذج إداري</span>
   <span>تاريخ الإصدار: {{ today.strftime('%Y-%m-%d') }}</span>
 </div>
+
+<!-- ===== مودال تأكيد حذف سائق واحد ===== -->
+<div class="modal fade" id="dhDeleteSingleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:2px solid #ef4444;overflow:hidden">
+      <div class="modal-header" style="background:rgba(239,68,68,.08);border-bottom:1px solid var(--border-color)">
+        <h5 class="modal-title" style="color:#ef4444;font-weight:700"><i class="bi bi-exclamation-triangle-fill me-2"></i>حذف السائق</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:24px;text-align:center">
+        <p class="mb-2" style="font-size:15px">هل أنت متأكد من حذف السائق؟</p>
+        <p class="mb-0" id="dhSingleName" style="color:var(--accent);font-weight:700;font-size:16px"></p>
+        <p class="mt-2 mb-0" style="color:var(--text-muted);font-size:13px">يمكن استعادته لاحقاً من سلة المحذوفات</p>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid var(--border-color);padding:16px 24px">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">إلغاء</button>
+        <form method="POST" id="dhSingleForm" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('driver_hr.driver_list') }}">
+          <button type="submit" class="btn btn-danger" style="border-radius:10px;font-weight:700;padding:10px 28px"><i class="bi bi-trash3 me-1"></i> نعم، حذف</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== مودال تأكيد حذف السائقين المحددين ===== -->
+<div class="modal fade" id="dhDeleteSelModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:2px solid #ef4444;overflow:hidden">
+      <div class="modal-header" style="background:rgba(239,68,68,.08);border-bottom:1px solid var(--border-color)">
+        <h5 class="modal-title" style="color:#ef4444;font-weight:700"><i class="bi bi-exclamation-triangle-fill me-2"></i>حذف السائقين المحددين</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:24px;text-align:center">
+        <p class="mb-2" style="font-size:15px">هل أنت متأكد من حذف <strong id="dhSelCount" style="color:#ef4444">0</strong> سائق محدد؟</p>
+        <p class="mt-2 mb-0" style="color:var(--text-muted);font-size:13px">يمكن استعادتهم لاحقاً من سلة المحذوفات</p>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid var(--border-color);padding:16px 24px">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">إلغاء</button>
+        <form method="POST" id="dhSelForm" action="{{ url_for('drivers.drivers_delete_selected') }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('driver_hr.driver_list') }}">
+          <button type="submit" class="btn btn-danger" style="border-radius:10px;font-weight:700;padding:10px 28px"><i class="bi bi-trash3 me-1"></i> نعم، حذف</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== مودال تأكيد حذف الكل ===== -->
+{% if current_user.is_admin %}
+<div class="modal fade" id="dhDeleteAllModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:2px solid #ef4444;overflow:hidden">
+      <div class="modal-header" style="background:rgba(239,68,68,.08);border-bottom:1px solid var(--border-color)">
+        <h5 class="modal-title" style="color:#ef4444;font-weight:700"><i class="bi bi-exclamation-triangle-fill me-2"></i>حذف جميع السائقين</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:24px">
+        <p class="mb-2" style="font-size:15px">سيتم حذف <strong style="color:#ef4444">{{ stats.total }}</strong> سائق من السجل النشط.</p>
+        <p class="mb-3" style="color:var(--text-muted);font-size:13px">للتأكيد اكتب كلمة <b>DELETE</b> في الحقل التالي:</p>
+        <input type="text" id="dhAllTyped" class="form-control" placeholder="DELETE" autocomplete="off">
+      </div>
+      <div class="modal-footer" style="border-top:1px solid var(--border-color);padding:16px 24px">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">إلغاء</button>
+        <form method="POST" action="{{ url_for('drivers.drivers_delete_all') }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('driver_hr.driver_list') }}">
+          <button type="submit" id="dhAllSubmit" class="btn btn-danger" style="border-radius:10px;font-weight:700;padding:10px 28px;opacity:.5;pointer-events:none" disabled><i class="bi bi-trash3 me-1"></i> نعم، احذف الكل</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+(function () {
+  const DH_URL_SINGLE = '{{ url_for("drivers.drivers_delete", id="") }}';
+  const dhBtnSel = document.getElementById('dhBtnDeleteSel');
+  const dhCbAll = document.getElementById('dhCbAll');
+
+  function dhSyncSel() {
+    const boxes = document.querySelectorAll('.dh-row-cb');
+    const checked = document.querySelectorAll('.dh-row-cb:checked');
+    if (dhBtnSel) {
+      dhBtnSel.disabled = checked.length === 0;
+      document.getElementById('dhSelN').textContent = checked.length;
+    }
+    if (dhCbAll) {
+      dhCbAll.checked = boxes.length > 0 && checked.length === boxes.length;
+      dhCbAll.indeterminate = checked.length > 0 && checked.length < boxes.length;
+    }
+  }
+
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'dhCbAll') {
+      document.querySelectorAll('.dh-row-cb').forEach(function (b) { b.checked = e.target.checked; });
+      dhSyncSel();
+    } else if (e.target.classList && e.target.classList.contains('dh-row-cb')) {
+      dhSyncSel();
+    }
+  });
+
+  window.dhConfirmSingle = function (id, name) {
+    document.getElementById('dhSingleForm').action = DH_URL_SINGLE + id;
+    document.getElementById('dhSingleName').textContent = name;
+    new bootstrap.Modal(document.getElementById('dhDeleteSingleModal')).show();
+  };
+
+  if (dhBtnSel) {
+    dhBtnSel.addEventListener('click', function () {
+      const form = document.getElementById('dhSelForm');
+      form.querySelectorAll('input[name="driver_ids"]').forEach(function (i) { i.remove(); });
+      const sel = document.querySelectorAll('.dh-row-cb:checked');
+      sel.forEach(function (b) {
+        const inp = document.createElement('input');
+        inp.type = 'hidden'; inp.name = 'driver_ids'; inp.value = b.value;
+        form.appendChild(inp);
+      });
+      document.getElementById('dhSelCount').textContent = sel.length;
+      new bootstrap.Modal(document.getElementById('dhDeleteSelModal')).show();
+    });
+  }
+
+  const dhAllTyped = document.getElementById('dhAllTyped');
+  if (dhAllTyped) {
+    dhAllTyped.addEventListener('input', function () {
+      const ok = dhAllTyped.value.trim() === 'DELETE';
+      const btn = document.getElementById('dhAllSubmit');
+      btn.disabled = !ok;
+      btn.style.opacity = ok ? '1' : '.5';
+      btn.style.pointerEvents = ok ? 'auto' : 'none';
+    });
+  }
+})();
+</script>
 {% endblock %}

@@ -54,6 +54,19 @@ def restore_item(item_id):
             else:
                 flash("أمر التشغيل غير موجود في قاعدة البيانات", "danger")
 
+        elif deleted.item_type == "driver":
+            from src.core.models.base_models import Driver
+            driver = session.query(Driver).filter(Driver.id == deleted.item_id).first()
+            if driver:
+                driver.is_deleted = False
+                driver.deleted_at = None
+                driver.deleted_by = None
+                session.delete(deleted)
+                session.commit()
+                flash(f"تمت استعادة السائق {driver.full_name_ar}", "success")
+            else:
+                flash("السائق غير موجود في قاعدة البيانات", "danger")
+
         elif deleted.item_type == "vehicle":
             from src.core.models.vehicle_models import Vehicle
             vehicle = session.query(Vehicle).filter(Vehicle.id == deleted.item_id).first()

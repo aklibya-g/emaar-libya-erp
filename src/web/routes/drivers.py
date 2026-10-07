@@ -3,10 +3,18 @@ from flask_login import login_required, current_user
 from src.core.database.connection import get_web_session
 from src.core.models.base_models import Driver, DriverApprovalMessage, Notification, User, UserSidebarPermission
 from src.core.repositories.base_repository import BaseRepository
-from datetime import date
+from datetime import date, datetime
 from sqlalchemy import func
 
 drivers_bp = Blueprint("drivers", __name__, url_prefix="/drivers")
+
+
+def _back(default_endpoint, **kwargs):
+    """إعادة التحويل إلى الصفحة القادمة من خلالها الطلب (حقل next الآمن)."""
+    nxt = request.form.get("next", "")
+    if nxt.startswith("/") and not nxt.startswith("//"):
+        return redirect(nxt)
+    return redirect(url_for(default_endpoint, **kwargs))
 
 
 def _parse_date(val):
@@ -561,13 +569,47 @@ def drivers_message(id):
 @login_required
 def drivers_delete(id):
     session = get_web_session()
-    repo = BaseRepository(session, Driver)
-    if repo.delete(id, soft=True):
+    driver = session.query(Driver).filter(Driver.id == id, Driver.is_deleted == False).first()
+    if driver:
+        # v2.96: قيد في سلة المحذوفات لتصبح الاستعادة ممكنة (كان النص يعدها ولا مسار لها)
+        driver.is_deleted = True
+        driver.deleted_at = datetime.utcnow()
+        driver.deleted_by = current_user.id
+        from src.web.routes.recycle_bin import add_to_recycle_bin
+        add_to_recycle_bin(session, "driver", driver.id,
+                           item_number=driver.driver_number, item_title=driver.full_name_ar)
         session.commit()
-        flash("تم حذف السائق بنجاح", "success")
+        flash("تم حذف السائق بنجاح — يمكن استعادته من سلة المحذوفات", "success")
     else:
         flash("لم يتم العثور على السائق", "danger")
-    return redirect(url_for("drivers.drivers_list"))
+    return _back("drivers.drivers_list")
+
+
+@drivers_bp.route("/delete-selected", methods=["POST"])
+@login_required
+def drivers_delete_selected():
+    # v2.96: حذف السائقين المحددين بمربعات الاختيار في قائمة السائقين
+    ids = [x for x in request.form.getlist("driver_ids") if x]
+    if not ids:
+        flash("لم يتم تحديد أي سائق", "danger")
+        return _back("drivers.drivers_list")
+    session = get_web_session()
+    drivers = session.query(Driver).filter(
+        Driver.id.in_(ids), Driver.is_deleted == False
+    ).all()
+    if not drivers:
+        flash("لم يتم العثور على السائقين المحددين", "danger")
+        return _back("drivers.drivers_list")
+    from src.web.routes.recycle_bin import add_to_recycle_bin
+    for d in drivers:
+        d.is_deleted = True
+        d.deleted_at = datetime.utcnow()
+        d.deleted_by = current_user.id
+        add_to_recycle_bin(session, "driver", d.id,
+                           item_number=d.driver_number, item_title=d.full_name_ar)
+    session.commit()
+    flash(f"تم حذف {len(drivers)} سائق — يمكن استعادتهم من سلة المحذوفات", "success")
+    return _back("drivers.drivers_list")
 
 
 @drivers_bp.route("/delete-all", methods=["POST"])
@@ -575,14 +617,20 @@ def drivers_delete(id):
 def drivers_delete_all():
     if not current_user.is_admin:
         flash("هذه العملية متاحة لمدير النظام فقط", "danger")
-        return redirect(url_for("drivers.drivers_list"))
+        return _back("drivers.drivers_list")
     confirm = request.form.get("typed_confirm", request.form.get("confirm", "")).strip()
     if confirm != "DELETE":
         flash('يرجى كتابة DELETE في مربع التأكيد', "danger")
-        return redirect(url_for("drivers.drivers_list"))
+        return _back("drivers.drivers_list")
     session = get_web_session()
-    count = session.query(Driver).filter(Driver.is_deleted == False).count()
-    session.query(Driver).filter(Driver.is_deleted == False).update({"is_deleted": True}, synchronize_session=False)
+    drivers = session.query(Driver).filter(Driver.is_deleted == False).all()
+    from src.web.routes.recycle_bin import add_to_recycle_bin
+    for d in drivers:
+        d.is_deleted = True
+        d.deleted_at = datetime.utcnow()
+        d.deleted_by = current_user.id
+        add_to_recycle_bin(session, "driver", d.id,
+                           item_number=d.driver_number, item_title=d.full_name_ar)
     session.commit()
-    flash(f"تم حذف جميع السائقين ({count}) بنجاح", "success")
-    return redirect(url_for("drivers.drivers_list"))
+    flash(f"تم حذف جميع السائقين ({len(drivers)}) بنجاح — يمكن استعادتهم من سلة المحذوفات", "success")
+    return _back("drivers.drivers_list")
