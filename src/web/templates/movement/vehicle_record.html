@@ -1,0 +1,429 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ page_title }} | قسم الحركة{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+  <h4 class="page-title"><i class="bi bi-file-earmark-text me-2"></i>كشف بيانات المركبة — {{ v.plate_number }}</h4>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('movement.vehicles_records') }}" class="back-btn-header">
+      <i class="bi bi-arrow-right"></i> سجلات المركبات
+    </a>
+    <a href="{{ url_for('vehicles.vehicle_detail', id=v.id) }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-gear"></i> التفاصيل الكاملة
+    </a>
+    <a href="{{ url_for('movement.vehicle_record_print', vehicle_id=v.id) }}" target="_blank" class="btn btn-warning btn-sm">
+      <i class="bi bi-printer"></i> طباعة الكشف
+    </a>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4 col-6">
+    <div class="stat-card stat-blue">
+      <div class="stat-value" style="font-size:22px;">{{ v.plate_number }}</div>
+      <div class="stat-label">{{ vtype }} — <span class="badge bg-{{ status_cls }}">{{ status_label }}</span></div>
+    </div>
+  </div>
+  <div class="col-md-4 col-6">
+    <div class="stat-card stat-green">
+      <div class="stat-value">{{ '%g'|format(v.current_km or 0) }} <small style="font-size:13px;">كم</small></div>
+      <div class="stat-label">العداد الحالي{% if age %} — عمر {{ age }} سنة{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-md-4 col-6">
+    <div class="stat-card stat-yellow">
+      <div class="stat-value">{{ '%.2f'|format(totals.grand) }}</div>
+      <div class="stat-label">إجمالي التكاليف (ل.د) — وقود {{ '%.0f'|format(totals.fuel) }} / صيانة وأعطال {{ '%.0f'|format(totals.maint + totals.breakdown) }} / مصاريف {{ '%.0f'|format(totals.expense) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4 col-6">
+    <div class="stat-card stat-red">
+      <div class="stat-value">{% if fuel.km_per_l %}{{ '%.2f'|format(fuel.km_per_l) }}{% else %}—{% endif %}</div>
+      <div class="stat-label">متوسط كم/لتر{% if fuel.l_per_100 %} — {{ '%.1f'|format(fuel.l_per_100) }} ل/100كم{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-md-4 col-6">
+    <div class="stat-card stat-green">
+      <div class="stat-value" style="font-size:20px;">
+        {% if ins_days is not none %}{{ ins_days if ins_days >= 0 else 'منتهٍ' }}{% else %}—{% endif %}
+        {% if ins_days is not none and ins_days >= 0 %}<small style="font-size:13px;">يوم</small>{% endif %}
+      </div>
+      <div class="stat-label">باقٍ على التأمين{% if reg_days is not none %} — الفحص: {% if reg_days >= 0 %}{{ reg_days }} يوم{% else %}منتهٍ{% endif %}{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-md-4 col-6">
+    <div class="stat-card stat-yellow">
+      <div class="stat-value" style="font-size:18px;">{{ driver.full_name_ar if driver else 'غير محدد' }}</div>
+      <div class="stat-label">السائق المسؤول{% if last_maint %} — آخر صيانة: {{ last_maint.strftime('%Y-%m-%d') }}{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<!-- البيانات الفنية -->
+<div class="card mb-3">
+  <div class="card-header">
+    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>البيانات الفنية</h6>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4 col-6"><div class="small text-muted">رقم اللوحة</div><div class="fw-bold">{{ v.plate_number }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">رقم إعمار</div><div class="fw-bold">{{ v.emaar_number or '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">نوع المركبة</div><div class="fw-bold">{{ vtype }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">الماركة</div><div class="fw-bold">{{ v.brand or '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">الموديل</div><div class="fw-bold">{{ v.model or '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">سنة الصنع</div><div class="fw-bold">{{ v.year or '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">اللون</div><div class="fw-bold">{{ v.color or '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">رقم المحرك</div><div class="fw-bold">{{ v.engine_number or '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">رقم الهيكل</div><div class="fw-bold">{{ v.chassis_number or '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">نوع الوقود</div><div class="fw-bold">{{ fuel_type_ar }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">سعة الخزان (لتر)</div><div class="fw-bold">{{ '%g'|format(v.tank_capacity) if v.tank_capacity else '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">عدد المقاعد</div><div class="fw-bold">{{ v.seats_count or '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">العداد الحالي (كم)</div><div class="fw-bold">{{ '%g'|format(v.current_km or 0) }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">التأمين حتى</div><div class="fw-bold">{{ v.insurance_expiry.strftime('%Y-%m-%d') if v.insurance_expiry else '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">الفحص الفني حتى</div><div class="fw-bold">{{ v.registration_expiry.strftime('%Y-%m-%d') if v.registration_expiry else '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">الحالة</div><div class="fw-bold"><span class="badge bg-{{ status_cls }}">{{ status_label }}</span></div></div>
+      {% if v.notes %}
+      <div class="col-12"><div class="small text-muted">ملاحظات</div><div>{{ v.notes }}</div></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- الصيانة -->
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0"><i class="bi bi-wrench me-2"></i>سجل الصيانة <span class="badge bg-secondary">{{ maint_rows|length }}</span></h6>
+    <span class="fw-bold small">الإجمالي: {{ '%.2f'|format(maint_total) }} ل.د</span>
+  </div>
+  <div class="card-body">
+    {% if maint_rows %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>العداد</th><th>طلب مرتبط</th><th>المنفذ</th><th>الحالة</th><th>التكلفة</th></tr></thead>
+        <tbody>
+          {% for r in maint_rows %}
+          <tr>
+            <td>{{ r.date.strftime('%Y-%m-%d') if r.date else '-' }}</td>
+            <td>{{ r.kind or '-' }}</td>
+            <td>{{ r.desc or '-' }}</td>
+            <td>{{ '%g'|format(r.km) if r.km else '-' }}</td>
+            <td>{{ r.ref or '-' }}</td>
+            <td>{{ r.by }}</td>
+            <td>{{ r.status or '-' }}</td>
+            <td class="fw-bold">{{ '%.2f'|format(r.cost) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4 text-muted"><i class="bi bi-wrench fs-3 d-block mb-2"></i>لا توجد سجلات صيانة لهذه المركبة بعد</div>
+    {% endif %}
+
+    {% if maint_reqs %}
+    <hr>
+    <h6 class="mb-2"><i class="bi bi-clipboard-check me-1"></i>طلبات الصيانة (مسار العمل) <span class="badge bg-secondary">{{ maint_reqs|length }}</span></h6>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>النوع</th><th>الحالة</th><th>التكلفة التقديرية</th></tr></thead>
+        <tbody>
+          {% for rq in maint_reqs %}
+          <tr>
+            <td class="fw-bold">{{ rq.request_number or '-' }}</td>
+            <td>{{ rq.request_date.strftime('%Y-%m-%d') if rq.request_date else '-' }}</td>
+            <td>{{ maint_types.get(rq.maintenance_type, rq.maintenance_type) or '-' }}</td>
+            <td><span class="badge bg-info text-dark">{{ req_status.get(rq.status, rq.status) }}</span></td>
+            <td>{{ '%.2f'|format(rq.total_cost) if rq.total_cost else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- الأعطال -->
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0"><i class="bi bi-exclamation-octagon me-2"></i>سجل الأعطال <span class="badge bg-secondary">{{ breakdowns|length }}</span>
+      {% if open_breakdowns %}<span class="badge bg-danger">{{ open_breakdowns }} مفتوح</span>{% endif %}
+    </h6>
+    <span class="fw-bold small">الإجمالي: {{ '%.2f'|format(breakdown_total) }} ل.د</span>
+  </div>
+  <div class="card-body">
+    {% if breakdowns %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>التاريخ</th><th>الشدة</th><th>الوصف</th><th>الحالة</th><th>تاريخ الحل</th><th>تكلفة الإصلاح</th></tr></thead>
+        <tbody>
+          {% for b in breakdowns %}
+          <tr>
+            <td>{{ b.breakdown_date.strftime('%Y-%m-%d') if b.breakdown_date else '-' }}</td>
+            <td><span class="badge bg-{{ 'danger' if b.severity == 'major' else ('warning text-dark' if b.severity == 'moderate' else 'secondary') }}">{{ severity.get(b.severity, b.severity) }}</span></td>
+            <td>{{ b.description or '-' }}</td>
+            <td>{% if b.resolved %}<span class="badge bg-success">مُصلح</span>{% else %}<span class="badge bg-danger">مفتوح</span>{% endif %}</td>
+            <td>{{ b.resolution_date.strftime('%Y-%m-%d') if b.resolution_date else '-' }}</td>
+            <td class="fw-bold">{{ '%.2f'|format(b.cost or 0) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4 text-muted"><i class="bi bi-exclamation-octagon fs-3 d-block mb-2"></i>لا توجد أعطال مسجلة لهذه المركبة</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- الوقود والاستهلاك -->
+<div class="card mb-3">
+  <div class="card-header">
+    <h6 class="mb-0"><i class="bi bi-fuel-pump me-2"></i>الوقود والاستهلاك <span class="badge bg-secondary">{{ fuel.fills }}</span></h6>
+  </div>
+  <div class="card-body">
+    <div class="row g-2 mb-3">
+      <div class="col-md-2 col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">إجمالي اللترات</div><div class="fw-bold">{{ '%.1f'|format(fuel.total_liters) }}</div></div></div>
+      <div class="col-md-2 col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">إجمالي التكلفة</div><div class="fw-bold">{{ '%.2f'|format(fuel.total_cost) }}</div></div></div>
+      <div class="col-md-2 col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">متوسط سعر اللتر</div><div class="fw-bold">{{ '%.2f'|format(fuel.avg_price) if fuel.avg_price else '-' }}</div></div></div>
+      <div class="col-md-2 col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">المسافة المقطوعة</div><div class="fw-bold">{{ '%g'|format(fuel.km_covered) }} كم</div></div></div>
+      <div class="col-md-2 col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">متوسط كم/لتر</div><div class="fw-bold">{{ '%.2f'|format(fuel.km_per_l) if fuel.km_per_l else '-' }}</div></div></div>
+      <div class="col-md-2 col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">لتر/100كم</div><div class="fw-bold">{{ '%.1f'|format(fuel.l_per_100) if fuel.l_per_100 else '-' }}</div></div></div>
+    </div>
+    {% if fuels %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>التاريخ</th><th>المحطة</th><th>اللترات</th><th>سعر اللتر</th><th>التكلفة</th><th>العداد</th><th>كم/لتر</th></tr></thead>
+        <tbody>
+          {% for r in fuels %}
+          <tr>
+            <td>{{ r.fuel_date.strftime('%Y-%m-%d') if r.fuel_date else '-' }}</td>
+            <td>{{ r.fuel_station or '-' }}</td>
+            <td>{{ '%.1f'|format(r.liters or 0) }}</td>
+            <td>{{ '%.2f'|format(r.cost_per_liter or 0) }}</td>
+            <td class="fw-bold">{{ '%.2f'|format(r.total_cost or 0) }}</td>
+            <td>{{ '%g'|format(r.odometer_km) if r.odometer_km else '-' }}</td>
+            <td>{% set c = fuel.per_row.get(r.id) %}{{ '%.2f'|format(c) if c else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="small text-muted mt-2"><i class="bi bi-calculator me-1"></i>الاستهلاك يُحسب بطريقة ملء-إلى-ملء: المسافة بين تعزيزين ÷ لترات التعزيز الثاني.</div>
+    {% else %}
+    <div class="text-center py-4 text-muted"><i class="bi bi-fuel-pump fs-3 d-block mb-2"></i>لا توجد تعبئات مسجلة لهذه المركبة</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- المصاريف -->
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0"><i class="bi bi-wallet2 me-2"></i>المصاريف <span class="badge bg-secondary">{{ expenses|length }}</span></h6>
+    <span class="fw-bold small">الإجمالي: {{ '%.2f'|format(expense_total) }} ل.د</span>
+  </div>
+  <div class="card-body">
+    {% if expense_by_type %}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      {% for label, amount in expense_by_type %}
+      <span class="badge bg-light text-dark border px-3 py-2">{{ label }}: <b>{{ '%.2f'|format(amount) }}</b></span>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if expenses %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>#</th><th>التاريخ</th><th>النوع</th><th>البيان</th><th>رقم الإيصال</th><th>المبلغ</th></tr></thead>
+        <tbody>
+          {% for e in expenses %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ e.expense_date.strftime('%Y-%m-%d') if e.expense_date else '-' }}</td>
+            <td><span class="badge bg-secondary">{{ expense_types.get(e.expense_type, e.expense_type) }}</span></td>
+            <td>{{ e.description or e.notes or '-' }}</td>
+            <td>{{ e.receipt_number or '-' }}</td>
+            <td class="fw-bold">{{ '%.2f'|format(e.amount or 0) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4 text-muted"><i class="bi bi-wallet2 fs-3 d-block mb-2"></i>لا توجد مصاريف مسجلة لهذه المركبة</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- قطع الغيار -->
+  <div class="col-lg-6">
+    <div class="card h-100 mb-3 mb-lg-0">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-gear me-2"></i>قطع الغيار <span class="badge bg-secondary">{{ parts|length }}</span></h6>
+        <span class="fw-bold small">{{ '%.2f'|format(parts_total) }} ل.د</span>
+      </div>
+      <div class="card-body">
+        {% if parts %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle">
+            <thead><tr><th>التاريخ</th><th>القطعة</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+            <tbody>
+              {% for p in parts %}
+              <tr>
+                <td>{{ p.usage_date.strftime('%Y-%m-%d') if p.usage_date else '-' }}</td>
+                <td>{{ p.item.name_ar if p.item else '-' }}</td>
+                <td>{{ '%g'|format(p.quantity or 0) }}</td>
+                <td>{{ '%.2f'|format(p.unit_price or 0) }}</td>
+                <td class="fw-bold">{{ '%.2f'|format(p.total_price or 0) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted"><i class="bi bi-gear fs-3 d-block mb-2"></i>لا توجد قطع غيار مسجلة</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- الرحلات والمسافات -->
+  <div class="col-lg-6">
+    <div class="card h-100 mb-3 mb-lg-0">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-signpost-split me-2"></i>الرحلات والمسافات <span class="badge bg-secondary">{{ trips|length }}</span></h6>
+        <span class="fw-bold small">{{ '%g'|format(trips_km) }} كم</span>
+      </div>
+      <div class="card-body">
+        {% if trips %}
+        <div class="table-responsive" style="max-height:320px;overflow-y:auto;">
+          <table class="table table-sm table-hover align-middle">
+            <thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>المسافة (كم)</th><th>الباص</th></tr></thead>
+            <tbody>
+              {% for t in trips %}
+              <tr>
+                <td>{{ t.date.strftime('%Y-%m-%d') if t.date else '-' }}</td>
+                <td>{{ t.frm }}</td>
+                <td>{{ t.to }}</td>
+                <td class="fw-bold">{{ '%g'|format(t.km) }}</td>
+                <td>{{ t.bus }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted"><i class="bi bi-signpost-split fs-3 d-block mb-2"></i>لا توجد رحلات مسجلة لهذه المركبة</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- الإيقافات -->
+<div class="card mb-3 mt-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0"><i class="bi bi-pause-circle me-2"></i>الإيقافات <span class="badge bg-secondary">{{ stoppages|length }}</span></h6>
+    {% if open_stop %}<span class="badge bg-danger">إيقاف مفتوح</span>{% endif %}
+  </div>
+  <div class="card-body">
+    {% if open_stop %}
+    <div class="alert alert-warning py-2 mb-3">
+      <i class="bi bi-exclamation-triangle me-1"></i>
+      المركبة متوقفة حالياً: {{ causes.get(open_stop.cause, open_stop.cause) }} —
+      {{ open_stop.details or '' }}
+      {% if open_stop.expected_return %}— العودة المتوقعة: {{ open_stop.expected_return.strftime('%Y-%m-%d') }}{% endif %}
+    </div>
+    {% endif %}
+    {% if stoppages %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>#</th><th>التاريخ</th><th>النوع</th><th>السبب</th><th>التفاصيل</th><th>العودة المتوقعة</th><th>الحالة</th></tr></thead>
+        <tbody>
+          {% for s in stoppages %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ s.stop_date.strftime('%Y-%m-%d') if s.stop_date else '-' }}</td>
+            <td>{{ 'دائم' if s.kind == 'permanent' else 'مؤقت' }}</td>
+            <td>{{ causes.get(s.cause, s.cause) }}</td>
+            <td>{{ s.details or '-' }}</td>
+            <td>{{ s.expected_return.strftime('%Y-%m-%d') if s.expected_return else '-' }}</td>
+            <td>{% if s.closed %}<span class="badge bg-success">مُغلق</span>{% else %}<span class="badge bg-danger">مفتوح</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4 text-muted"><i class="bi bi-pause-circle fs-3 d-block mb-2"></i>لا توجد إيقافات مسجلة لهذه المركبة</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- السائقون -->
+  <div class="col-lg-6">
+    <div class="card h-100 mb-3 mb-lg-0">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-person-badge me-2"></i>سجل السائقين <span class="badge bg-secondary">{{ driver_logs|length }}</span></h6>
+      </div>
+      <div class="card-body">
+        {% if driver_logs %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle">
+            <thead><tr><th>من</th><th>إلى</th><th>السائق</th><th>ملاحظات</th></tr></thead>
+            <tbody>
+              {% for dl in driver_logs %}
+              <tr>
+                <td>{{ dl.start_date.strftime('%Y-%m-%d') if dl.start_date else '-' }}</td>
+                <td>{{ dl.end_date.strftime('%Y-%m-%d') if dl.end_date else 'مستمر' }}</td>
+                <td class="fw-bold">{{ dl.driver.full_name_ar if dl.driver else '-' }}</td>
+                <td>{{ dl.notes or '-' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted"><i class="bi bi-person-badge fs-3 d-block mb-2"></i>لا يوجد سجل للسائقين</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- المستندات -->
+  <div class="col-lg-6">
+    <div class="card h-100 mb-3 mb-lg-0">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-folder2-open me-2"></i>المستندات <span class="badge bg-secondary">{{ documents|length }}</span></h6>
+      </div>
+      <div class="card-body">
+        {% if documents %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle">
+            <thead><tr><th>النوع</th><th>العنوان</th><th>الإصدار</th><th>الانتهاء</th></tr></thead>
+            <tbody>
+              {% for d in documents %}
+              <tr>
+                <td><span class="badge bg-secondary">{{ d.doc_type or '-' }}</span></td>
+                <td>{{ d.title or '-' }}</td>
+                <td>{{ d.issue_date.strftime('%Y-%m-%d') if d.issue_date else '-' }}</td>
+                <td>{{ d.expiry_date.strftime('%Y-%m-%d') if d.expiry_date else '-' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted"><i class="bi bi-folder2-open fs-3 d-block mb-2"></i>لا توجد مستندات مسجلة</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="text-muted small mt-3 mb-4">
+  <i class="bi bi-clock-history me-1"></i>
+  تاريخ إنشاء الكشف: {{ generated_at.strftime('%Y-%m-%d %H:%M') }} UTC
+</div>
+{% endblock %}

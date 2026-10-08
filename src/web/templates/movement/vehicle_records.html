@@ -1,0 +1,158 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ page_title }} | قسم الحركة{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+  <h4 class="page-title"><i class="bi bi-journal-earmark-text me-2"></i>سجلات المركبات</h4>
+  <a href="{{ url_for('movement.movement_dashboard') }}" class="back-btn-header">
+    <i class="bi bi-arrow-right"></i> لوحة التحكم
+  </a>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="stat-card stat-blue">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-value">{{ totals.count }}</div>
+          <div class="stat-label">إجمالي المركبات</div>
+        </div>
+        <div class="stat-icon"><i class="bi bi-truck"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card stat-green">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-value">{{ totals.active }}</div>
+          <div class="stat-label">في الخدمة</div>
+        </div>
+        <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card stat-yellow">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-value">{{ "%.2f"|format(totals.expense + totals.maint) }}</div>
+          <div class="stat-label">مصاريف وصيانة (ل.د)</div>
+        </div>
+        <div class="stat-icon"><i class="bi bi-wallet2"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card stat-red">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-value">{{ "%.2f"|format(totals.fuel) }}</div>
+          <div class="stat-label">إجمالي الوقود (ل.د)</div>
+        </div>
+        <div class="stat-icon"><i class="bi bi-fuel-pump"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <input type="text" id="vq" class="form-control" placeholder="بحث برقم اللوحة أو الماركة أو السائق...">
+      </div>
+      <div class="col-md-6 text-md-end text-muted small align-self-center">
+        <i class="bi bi-info-circle me-1"></i>
+        كل مركبة لها سجل واحد جامع: فنية، صيانة، أعطال، وقود واستهلاك، مصروفات، رحلات.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Vehicles list -->
+<div class="card">
+  <div class="card-header">
+    <h6 class="mb-0"><i class="bi bi-list-ul me-2"></i>سجلات المركبات</h6>
+  </div>
+  <div class="card-body">
+    {% if fleet %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle" id="vtable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>رقم اللوحة</th>
+            <th>النوع</th>
+            <th>الماركة / الموديل</th>
+            <th>السائق</th>
+            <th>العداد (كم)</th>
+            <th>الحالة</th>
+            <th>وقود (ل.د)</th>
+            <th>مصاريف (ل.د)</th>
+            <th>صيانة (ل.د)</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in fleet %}
+          {% set v = f.v %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>
+              <a href="{{ url_for('movement.vehicle_record', vehicle_id=v.id) }}" class="fw-bold text-decoration-none">
+                {{ v.plate_number }}
+              </a>
+              {% if v.emaar_number %}<div class="small text-muted">إعمار: {{ v.emaar_number }}</div>{% endif %}
+            </td>
+            <td>{{ v.vehicle_type.name_ar if v.vehicle_type else '-' }}</td>
+            <td>{{ v.brand or '-' }} {{ v.model or '' }}</td>
+            <td>{{ v.driver.full_name_ar if v.driver else '-' }}</td>
+            <td>{{ '%g'|format(v.current_km or 0) }}</td>
+            <td>
+              {% set st = status_map.get(v.status, (v.status, 'secondary')) %}
+              <span class="badge bg-{{ st[1] }}">{{ st[0] }}</span>
+            </td>
+            <td>{{ '%.2f'|format(f.fuel_total) }}</td>
+            <td>{{ '%.2f'|format(f.expense_total) }}</td>
+            <td>{{ '%.2f'|format(f.maint_total) }}</td>
+            <td class="text-nowrap">
+              <a href="{{ url_for('movement.vehicle_record', vehicle_id=v.id) }}" class="btn btn-sm btn-primary" title="الكشف الشامل">
+                <i class="bi bi-file-earmark-text"></i> الكشف
+              </a>
+              <a href="{{ url_for('vehicles.vehicle_detail', id=v.id) }}" class="btn btn-sm btn-outline-secondary" title="تفاصيل المركبة">
+                <i class="bi bi-eye"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+      <i class="bi bi-truck fs-1 d-block mb-3" style="color:var(--text-muted)"></i>
+      <h6 class="text-muted">لا توجد مركبات مسجلة</h6>
+      <a href="{{ url_for('vehicles.vehicle_dashboard') }}" class="btn btn-primary btn-sm mt-2">
+        <i class="bi bi-plus-circle me-1"></i>إضافة مركبة
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+(function () {
+  var q = document.getElementById('vq');
+  if (!q) return;
+  q.addEventListener('input', function () {
+    var val = this.value.trim();
+    var rows = document.querySelectorAll('#vtable tbody tr');
+    rows.forEach(function (tr) {
+      tr.style.display = (!val || tr.textContent.indexOf(val) !== -1) ? '' : 'none';
+    });
+  });
+})();
+</script>
+{% endblock %}

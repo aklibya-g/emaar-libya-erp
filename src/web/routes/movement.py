@@ -3,7 +3,10 @@ from flask_login import login_required, current_user
 from src.core.database.connection import get_web_session
 from src.core.models.vehicle_models import (
     Vehicle, VehicleDriverLog, VehicleStoppage, VehicleStoppagePhoto, STOPPAGE_CAUSES,
+    VehicleMaintenance, VehicleBreakdown, VehicleExpense, VehicleFuel, VehicleSparePart,
+    VehicleDocument,
 )
+from src.core.models.maintenance_models import MaintenanceRequest, MaintenanceLog
 from src.core.models.base_models import Driver
 from src.web.routes.marketing import WorkOrder, Trip, WorkOrderBus
 from src.core.utils.uploads import save_image_upload, resolve_upload, delete_upload
@@ -823,3 +826,276 @@ def stoppage_photo_delete(sp_id, photo_id):
             session.delete(photo)
             session.commit()
         return jsonify({"ok": True})
+
+
+# ============================================================
+# v2.101: سجلات المركبات — كشف بيانات شامل لكل مركبة (قسم الحركة)
+# ============================================================
+
+FUEL_TYPES_AR = {
+    "gasoline": "بنزين", "petrol": "بنزين", "diesel": "ديزل", "lpg": "غاز",
+    "electric": "كهربائي", "hybrid": "هجين",
+}
+EXPENSE_TYPES_AR = {
+    "maintenance": "صيانة", "insurance": "تأمين", "registration": "فحص وتسجيل",
+    "fine": "غرامة", "toll": "رسوم طريق", "parking": "مواقف", "other": "أخرى",
+}
+MAINT_TYPES_AR = {
+    "duster": "داستر", "oil_change": "تغيير زيت", "tires": "إطارات",
+    "brakes": "فرامل", "battery": "بطارية", "general": "صيانة عامة", "other": "أخرى",
+}
+SEVERITY_AR = {"minor": "طفيف", "moderate": "متوسط", "major": "كبير"}
+VEH_STATUS_AR = {
+    "active": ("في الخدمة", "success"),
+    "maintenance": ("في الصيانة", "warning"),
+    "inactive": ("خارج الخدمة", "secondary"),
+}
+REQ_STATUS_AR = {
+    "draft": "مسودة", "pending_maintenance": "بانتظار الصيانة",
+    "pending_warehouse": "بانتظار المخزن", "in_progress": "قيد التنفيذ",
+    "completed": "مكتمل", "cancelled": "ملغى",
+}
+STOPPAGE_CAUSES_AR = dict(STOPPAGE_CAUSES)
+
+
+def _fuel_stats(fuels):
+    """إحصاء الاستهلاك بطريقة ملء-إلى-ملء (بين تعزيزين متتاليين بعداد أكبر)."""
+    rows = sorted(fuels, key=lambda r: (r.fuel_date, r.odometer_km or 0))
+    total_l = sum(r.liters or 0 for r in rows)
+    total_c = sum(r.total_cost or 0 for r in rows)
+    km = used = 0.0
+    per_row = {}
+    prev = None
+    for r in rows:
+        if prev is not None and prev.odometer_km and r.odometer_km:
+            d = r.odometer_km - prev.odometer_km
+            if d > 0 and r.liters:
+                km += d
+                used += r.liters
+                per_row[r.id] = d / r.liters
+        if r.odometer_km:
+            prev = r
+    odo = [r.odometer_km for r in rows if r.odometer_km]
+    return {
+        "total_liters": total_l,
+        "total_cost": total_c,
+        "avg_price": (total_c / total_l) if total_l else None,
+        "km_covered": km or ((max(odo) - min(odo)) if odo else 0.0),
+        "km_per_l": (km / used) if km and used else None,
+        "l_per_100": (used / km * 100.0) if km and used else None,
+        "fills": len(rows),
+        "per_row": per_row,
+    }
+
+
+def _dossier(session, v):
+    """بيانات الكشف الشامل عن مركبة — مصدر واحد للصفحة والطباعة."""
+    today = date.today()
+    maint_simple = session.query(VehicleMaintenance).filter(
+        VehicleMaintenance.vehicle_id == v.id
+    ).order_by(VehicleMaintenance.maintenance_date.desc()).all()
+    maint_logs = session.query(MaintenanceLog).filter(
+        MaintenanceLog.vehicle_id == v.id
+    ).order_by(MaintenanceLog.log_date.desc()).all()
+    maint_reqs = session.query(MaintenanceRequest).filter(
+        MaintenanceRequest.vehicle_id == v.id
+    ).order_by(MaintenanceRequest.request_date.desc()).all()
+
+    maint_rows = []
+    for m in maint_simple:
+        maint_rows.append({
+            "date": m.maintenance_date,
+            "kind": MAINT_TYPES_AR.get(m.maintenance_type, m.maintenance_type),
+            "desc": m.description,
+            "km": None,
+            "cost": m.cost or 0,
+            "by": m.performed_by or "-",
+            "status": {"completed": "مكتملة", "pending": "قيد التنفيذ"}.get(m.status, m.status),
+            "ref": "",
+        })
+    for lg in maint_logs:
+        maint_rows.append({
+            "date": lg.log_date,
+            "kind": MAINT_TYPES_AR.get(lg.maintenance_type, lg.maintenance_type),
+            "desc": lg.description or "",
+            "km": lg.km_reading,
+            "cost": lg.cost or 0,
+            "by": lg.performed_by or "-",
+            "status": "",
+            "ref": (lg.request.request_number if lg.request else ""),
+        })
+    maint_rows.sort(key=lambda r: r["date"] or today, reverse=True)
+    maint_total = sum(r["cost"] for r in maint_rows)
+
+    breakdowns = session.query(VehicleBreakdown).filter(
+        VehicleBreakdown.vehicle_id == v.id
+    ).order_by(VehicleBreakdown.breakdown_date.desc()).all()
+    breakdown_total = sum(b.cost or 0 for b in breakdowns)
+    open_breakdowns = sum(1 for b in breakdowns if not b.resolved)
+
+    expenses = session.query(VehicleExpense).filter(
+        VehicleExpense.vehicle_id == v.id
+    ).order_by(VehicleExpense.expense_date.desc()).all()
+    expense_total = sum(e.amount or 0 for e in expenses)
+    by_type = {}
+    for e in expenses:
+        by_type[e.expense_type] = by_type.get(e.expense_type, 0.0) + (e.amount or 0)
+    expense_by_type = [
+        (EXPENSE_TYPES_AR.get(k, k), val)
+        for k, val in sorted(by_type.items(), key=lambda kv: -kv[1])
+    ]
+
+    fuels = session.query(VehicleFuel).filter(
+        VehicleFuel.vehicle_id == v.id
+    ).order_by(VehicleFuel.fuel_date.desc()).all()
+    fuel = _fuel_stats(fuels)
+
+    parts = session.query(VehicleSparePart).filter(
+        VehicleSparePart.vehicle_id == v.id
+    ).order_by(VehicleSparePart.usage_date.desc()).all()
+    parts_total = sum(p.total_price or 0 for p in parts)
+
+    documents = session.query(VehicleDocument).filter(
+        VehicleDocument.vehicle_id == v.id
+    ).order_by(VehicleDocument.expiry_date.desc()).all()
+
+    driver_logs = session.query(VehicleDriverLog).filter(
+        VehicleDriverLog.vehicle_id == v.id
+    ).order_by(VehicleDriverLog.start_date.desc()).all()
+
+    stoppages = session.query(VehicleStoppage).filter(
+        VehicleStoppage.vehicle_id == v.id
+    ).order_by(VehicleStoppage.stop_date.desc()).all()
+    open_stop = next((s for s in stoppages if not s.closed), None)
+
+    trip_rows = session.query(WorkOrderBus, WorkOrder).join(
+        WorkOrder, WorkOrderBus.work_order_id == WorkOrder.id
+    ).filter(
+        WorkOrderBus.vehicle_id == v.id, WorkOrder.is_deleted == False
+    ).order_by(WorkOrder.departure_date.desc()).all()
+    trips = [{
+        "date": wo.departure_date,
+        "frm": wo.trip_from or "-",
+        "to": wo.trip_to or "-",
+        "km": wo.estimated_distance or 0,
+        "bus": wob.bus_number or "-",
+    } for wob, wo in trip_rows]
+    trips_km = sum(t["km"] for t in trips)
+
+    totals = {
+        "expense": expense_total,
+        "fuel": fuel["total_cost"],
+        "maint": maint_total,
+        "breakdown": breakdown_total,
+        "parts": parts_total,
+    }
+    totals["grand"] = sum(totals.values())
+
+    dates = [r["date"] for r in maint_rows if r["date"]]
+    status_label, status_cls = VEH_STATUS_AR.get(v.status, (v.status, "secondary"))
+    return {
+        "v": v,
+        "vtype": v.vehicle_type.name_ar if v.vehicle_type else "-",
+        "driver": v.driver,
+        "status_label": status_label,
+        "status_cls": status_cls,
+        "fuel_type_ar": FUEL_TYPES_AR.get(v.fuel_type or "gasoline", v.fuel_type or "-"),
+        "age": (today.year - v.year) if v.year else None,
+        "ins_days": (v.insurance_expiry - today).days if v.insurance_expiry else None,
+        "reg_days": (v.registration_expiry - today).days if v.registration_expiry else None,
+        "maint_rows": maint_rows,
+        "maint_total": maint_total,
+        "maint_reqs": maint_reqs,
+        "maint_types": MAINT_TYPES_AR,
+        "req_status": REQ_STATUS_AR,
+        "breakdowns": breakdowns,
+        "severity": SEVERITY_AR,
+        "breakdown_total": breakdown_total,
+        "open_breakdowns": open_breakdowns,
+        "expenses": expenses,
+        "expense_types": EXPENSE_TYPES_AR,
+        "expense_by_type": expense_by_type,
+        "expense_total": expense_total,
+        "fuels": fuels,
+        "fuel": fuel,
+        "parts": parts,
+        "parts_total": parts_total,
+        "documents": documents,
+        "driver_logs": driver_logs,
+        "stoppages": stoppages,
+        "causes": STOPPAGE_CAUSES_AR,
+        "open_stop": open_stop,
+        "trips": trips,
+        "trips_km": trips_km,
+        "totals": totals,
+        "last_maint": max(dates) if dates else None,
+        "generated_at": datetime.utcnow(),
+    }
+
+
+@movement_bp.route("/vehicles-records")
+@login_required
+def vehicles_records():
+    """فهرس سجلات المركبات — لكل مركبة سجل واحد يجمع كل بياناتها."""
+    with get_web_session() as session:
+        vehicles = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False
+        ).order_by(Vehicle.plate_number.asc()).all()
+        fleet = []
+        for v in vehicles:
+            fuel_t = session.query(func.coalesce(func.sum(VehicleFuel.total_cost), 0.0)).filter(
+                VehicleFuel.vehicle_id == v.id).scalar() or 0.0
+            exp_t = session.query(func.coalesce(func.sum(VehicleExpense.amount), 0.0)).filter(
+                VehicleExpense.vehicle_id == v.id).scalar() or 0.0
+            maint_t = session.query(func.coalesce(func.sum(VehicleMaintenance.cost), 0.0)).filter(
+                VehicleMaintenance.vehicle_id == v.id).scalar() or 0.0
+            fleet.append({"v": v, "fuel_total": fuel_t, "expense_total": exp_t,
+                          "maint_total": maint_t})
+        totals = {
+            "count": len(fleet),
+            "active": sum(1 for f in fleet if f["v"].status == "active"),
+            "fuel": sum(f["fuel_total"] for f in fleet),
+            "expense": sum(f["expense_total"] for f in fleet),
+            "maint": sum(f["maint_total"] for f in fleet),
+        }
+        return render_template(
+            "movement/vehicle_records.html",
+            page_title="سجلات المركبات",
+            fleet=fleet, totals=totals, status_map=VEH_STATUS_AR,
+        )
+
+
+@movement_bp.route("/vehicle/<vehicle_id>/record")
+@login_required
+def vehicle_record(vehicle_id):
+    """الكشف الشامل: فنية + صيانة + أعطال + وقود/استهلاك + مصروفات + رحلات ..."""
+    with get_web_session() as session:
+        v = session.query(Vehicle).filter(
+            Vehicle.id == vehicle_id, Vehicle.is_deleted == False
+        ).first()
+        if not v:
+            abort(404)
+        data = _dossier(session, v)
+        return render_template(
+            "movement/vehicle_record.html",
+            page_title=f"كشف بيانات المركبة {v.plate_number}",
+            **data,
+        )
+
+
+@movement_bp.route("/vehicle/<vehicle_id>/record/print")
+@login_required
+def vehicle_record_print(vehicle_id):
+    """طباعة الكشف الشامل عن مركبة (A4)."""
+    with get_web_session() as session:
+        v = session.query(Vehicle).filter(
+            Vehicle.id == vehicle_id, Vehicle.is_deleted == False
+        ).first()
+        if not v:
+            abort(404)
+        data = _dossier(session, v)
+        return render_template(
+            "movement/vehicle_record_print.html",
+            page_title=f"كشف بيانات المركبة {v.plate_number}",
+            **data,
+        )

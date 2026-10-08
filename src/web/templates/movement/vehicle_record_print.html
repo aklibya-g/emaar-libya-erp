@@ -1,0 +1,442 @@
+{% from "_macros.html" import marks_inline %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>كشف بيانات المركبة — {{ v.plate_number }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+    @page { size: A4 portrait; margin: 8mm; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Cairo','Tahoma',sans-serif; color:#1e293b; background:#fff; padding:6mm; font-size:13px; line-height:1.45; }
+
+    .header {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:8px 16px; margin-bottom:3mm;
+      background:linear-gradient(135deg, #0c1222 0%, #1a2744 50%, #0f1d36 100%);
+      border-radius:10px; color:#fff; position:relative; overflow:hidden;
+    }
+    .h-company { font-size:15px; font-weight:900; }
+    .h-sub { font-size:12px; color:rgba(255,255,255,0.45); }
+    .h-title {
+      font-size:15px; font-weight:800; padding:7px 22px; border-radius:6px;
+      background:linear-gradient(135deg, #2563eb, #3b82f6);
+      box-shadow:0 2px 8px rgba(37,99,235,0.4);
+    }
+    .h-date { font-size:12px; color:rgba(255,255,255,0.55); }
+
+    .emp-box {
+      display:flex; gap:0; border:1px solid #e2e8f0; border-radius:8px;
+      overflow:hidden; margin-bottom:3mm;
+    }
+    .emp-item { flex:1; padding:6px 12px; border-left:1px solid #e2e8f0; }
+    .emp-item:last-child { border-left:none; }
+    .emp-item .el { font-size:11px; color:#94a3b8; font-weight:700; }
+    .emp-item .ev { font-size:13px; color:#0f172a; font-weight:800; }
+
+    .stats-bar {
+      display:flex; gap:0; margin-bottom:3mm; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;
+    }
+    .stat-item { flex:1; padding:6px 6px; text-align:center; border-left:1px solid #e2e8f0; }
+    .stat-item:last-child { border-left:none; }
+    .stat-item .sv { font-size:15px; font-weight:900; color:#0f172a; }
+    .stat-item .sl { font-size:10px; color:#94a3b8; font-weight:700; }
+    .stat-item.green .sv { color:#16a34a; }
+    .stat-item.blue .sv { color:#2563eb; }
+    .stat-item.red .sv { color:#dc2626; }
+
+    .sec-title {
+      font-size:13px; font-weight:800; color:#1d4ed8; margin:4mm 0 1.5mm;
+      padding-bottom:3px; border-bottom:2px solid #dbeafe; display:flex; justify-content:space-between; align-items:center;
+    }
+    .sec-title .sec-total { font-size:11px; color:#64748b; font-weight:700; }
+
+    .dw-table { width:100%; border-collapse:collapse; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; }
+    .dw-table thead th {
+      background:#f1f5f9; color:#475569; padding:5px 6px; font-size:11px; font-weight:800;
+      white-space:nowrap; text-align:center; border-bottom:2px solid #e2e8f0;
+    }
+    .dw-table tbody td {
+      padding:4px 6px; border-bottom:1px solid #f8fafc; text-align:center;
+      font-size:11px; vertical-align:middle;
+    }
+    .dw-table tbody tr:nth-child(even) { background:#fafbfd; }
+    .dw-table tbody tr:last-child td { border-bottom:none; }
+    .cell-right { text-align:right !important; }
+    .kv-label { background:#f8fafc; font-weight:800; color:#64748b; width:14%; white-space:nowrap; }
+    .kv-value { font-weight:700; color:#0f172a; width:36%; }
+    .fw { font-weight:800; }
+
+    .fuel-chips { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:2mm; }
+    .chip { background:#f1f5f9; border:1px solid #e2e8f0; border-radius:6px; padding:3px 8px; font-size:11px; color:#475569; }
+    .chip b { color:#0f172a; }
+
+    .empty-box { text-align:center; padding:14px; color:#94a3b8; font-weight:700; border:1px dashed #e2e8f0; border-radius:8px; font-size:12px; }
+
+    .purpose-note {
+      margin-top:3mm; padding:8px 12px; border-right:4px solid #2563eb;
+      background:#f8fafc; border-radius:6px; font-size:12px; color:#475569;
+    }
+
+    .approval-section { display:flex; gap:6mm; margin-top:4mm; }
+    .approval-box { flex:1; text-align:center; }
+    .approval-stamp-box {
+      padding:8px; border:2px dashed #e2e8f0; border-radius:8px;
+      min-height:80px; display:flex; flex-direction:column; justify-content:center; align-items:center;
+    }
+    .approval-title {
+      font-size:13px; font-weight:800; margin-bottom:5px; padding:3px 14px;
+      border-radius:4px; display:inline-block;
+    }
+    .at-blue { background:#dbeafe; color:#1d4ed8; }
+    .at-green { background:#d1fae5; color:#065f46; }
+    .approval-line { display:flex; align-items:baseline; font-size:13px; color:#64748b; margin:4px 0; width:100%; }
+    .approval-line .dots { flex:1; border-bottom:1px dotted #cbd5e1; margin:0 3px; min-width:20px; }
+
+    .footer-note { text-align:center; font-size:10px; color:#cbd5e1; margin-top:3mm; }
+
+    .btns { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:8px; z-index:1000; }
+    .btn-print {
+      background:linear-gradient(135deg,#2563eb,#3b82f6); color:white; border:none; padding:9px 26px;
+      border-radius:10px; font-size:13px; font-weight:700; cursor:pointer;
+      box-shadow:0 4px 16px rgba(37,99,235,0.35); display:flex; align-items:center; gap:6px;
+    }
+    .btn-close {
+      background:#64748b; color:white; border:none; padding:9px 16px;
+      border-radius:10px; font-size:13px; font-weight:700; cursor:pointer;
+      display:flex; align-items:center; gap:6px;
+    }
+
+    @media print {
+      .btns { display:none !important; }
+      body { padding:0; }
+      .header, .stats-bar, .dw-table, .chip, .kv-label { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <div class="h-company">شركة اعمار ليبيا لنقل الركاب</div>
+      <div class="h-sub">شركة اعمار ليبيا القابضة — قسم الحركة</div>
+    </div>
+    <div>
+      <div class="h-title"><i class="bi bi-file-earmark-text me-1"></i>كشف بيانات مركبة — {{ v.plate_number }}</div>
+    </div>
+    <div style="text-align:left;">
+      <div class="h-date"><i class="bi bi-calendar3 me-1"></i>{{ generated_at.strftime('%Y-%m-%d') }}</div>
+      <div class="h-date" style="font-size:11px;">{{ generated_at.strftime('%H:%M') }} UTC</div>
+    </div>
+  </div>
+
+  <div class="emp-box">
+    <div class="emp-item">
+      <div class="el">رقم اللوحة</div>
+      <div class="ev">{{ v.plate_number }}</div>
+    </div>
+    <div class="emp-item">
+      <div class="el">النوع / الماركة</div>
+      <div class="ev">{{ vtype }} — {{ v.brand or '-' }} {{ v.model or '' }}</div>
+    </div>
+    <div class="emp-item">
+      <div class="el">السائق المسؤول</div>
+      <div class="ev">{{ driver.full_name_ar if driver else 'غير محدد' }}</div>
+    </div>
+    <div class="emp-item">
+      <div class="el">الحالة</div>
+      <div class="ev">{{ status_label }}</div>
+    </div>
+    <div class="emp-item">
+      <div class="el">العداد الحالي</div>
+      <div class="ev">{{ '%g'|format(v.current_km or 0) }} كم</div>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-item blue">
+      <div class="sv">{{ '%.2f'|format(totals.grand) }}</div>
+      <div class="sl">إجمالي التكاليف (ل.د)</div>
+    </div>
+    <div class="stat-item red">
+      <div class="sv">{{ '%.2f'|format(totals.fuel) }}</div>
+      <div class="sl">الوقود (ل.د)</div>
+    </div>
+    <div class="stat-item green">
+      <div class="sv">{{ '%.2f'|format(totals.maint + totals.breakdown) }}</div>
+      <div class="sl">صيانة وأعطال (ل.د)</div>
+    </div>
+    <div class="stat-item">
+      <div class="sv">{{ '%.2f'|format(totals.expense) }}</div>
+      <div class="sl">مصاريف أخرى (ل.د)</div>
+    </div>
+    <div class="stat-item blue">
+      <div class="sv">{% if fuel.km_per_l %}{{ '%.2f'|format(fuel.km_per_l) }}{% else %}—{% endif %}</div>
+      <div class="sl">متوسط كم/لتر</div>
+    </div>
+    <div class="stat-item">
+      <div class="sv">{% if fuel.l_per_100 %}{{ '%.1f'|format(fuel.l_per_100) }}{% else %}—{% endif %}</div>
+      <div class="sl">لتر/100كم</div>
+    </div>
+  </div>
+
+  <!-- البيانات الفنية -->
+  <div class="sec-title">البيانات الفنية</div>
+  <table class="dw-table">
+    <tbody>
+      <tr>
+        <td class="kv-label">رقم إعمار</td><td class="kv-value">{{ v.emaar_number or '-' }}</td>
+        <td class="kv-label">سنة الصنع</td><td class="kv-value">{{ v.year or '-' }}{% if age %} ({{ age }} سنة){% endif %}</td>
+        <td class="kv-label">اللون</td><td class="kv-value">{{ v.color or '-' }}</td>
+      </tr>
+      <tr>
+        <td class="kv-label">رقم المحرك</td><td class="kv-value">{{ v.engine_number or '-' }}</td>
+        <td class="kv-label">رقم الهيكل</td><td class="kv-value">{{ v.chassis_number or '-' }}</td>
+        <td class="kv-label">نوع الوقود</td><td class="kv-value">{{ fuel_type_ar }}</td>
+      </tr>
+      <tr>
+        <td class="kv-label">سعة الخزان</td><td class="kv-value">{{ '%g'|format(v.tank_capacity) if v.tank_capacity else '-' }} لتر</td>
+        <td class="kv-label">عدد المقاعد</td><td class="kv-value">{{ v.seats_count or '-' }}</td>
+        <td class="kv-label">التأمين حتى</td><td class="kv-value">{{ v.insurance_expiry.strftime('%Y-%m-%d') if v.insurance_expiry else '-' }}{% if ins_days is not none and ins_days < 0 %} (منتهٍ){% endif %}</td>
+      </tr>
+      <tr>
+        <td class="kv-label">الفحص الفني حتى</td><td class="kv-value">{{ v.registration_expiry.strftime('%Y-%m-%d') if v.registration_expiry else '-' }}{% if reg_days is not none and reg_days < 0 %} (منتهٍ){% endif %}</td>
+        <td class="kv-label">آخر صيانة</td><td class="kv-value">{{ last_maint.strftime('%Y-%m-%d') if last_maint else '-' }}</td>
+        <td class="kv-label">ملاحظات</td><td class="kv-value">{{ v.notes or '-' }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- الصيانة -->
+  {% if maint_rows %}
+  <div class="sec-title">سجل الصيانة <span class="sec-total">{{ maint_rows|length }} سجل — الإجمالي {{ '%.2f'|format(maint_total) }} ل.د</span></div>
+  <table class="dw-table">
+    <thead><tr><th style="width:70px;">التاريخ</th><th style="width:80px;">النوع</th><th>البيان</th><th style="width:70px;">العداد</th><th style="width:70px;">التكلفة</th></tr></thead>
+    <tbody>
+      {% for r in maint_rows %}
+      <tr>
+        <td>{{ r.date.strftime('%Y-%m-%d') if r.date else '-' }}</td>
+        <td class="fw">{{ r.kind or '-' }}</td>
+        <td class="cell-right">{{ r.desc or '-' }}{% if r.ref %} ({{ r.ref }}){% endif %}</td>
+        <td>{{ '%g'|format(r.km) if r.km else '-' }}</td>
+        <td class="fw">{{ '%.2f'|format(r.cost) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <!-- الأعطال -->
+  {% if breakdowns %}
+  <div class="sec-title">سجل الأعطال <span class="sec-total">{{ breakdowns|length }} سجل — الإجمالي {{ '%.2f'|format(breakdown_total) }} ل.د{% if open_breakdowns %} — {{ open_breakdowns }} مفتوح{% endif %}</span></div>
+  <table class="dw-table">
+    <thead><tr><th style="width:70px;">التاريخ</th><th style="width:60px;">الشدة</th><th>الوصف</th><th style="width:60px;">الحالة</th><th style="width:70px;">تاريخ الحل</th><th style="width:70px;">التكلفة</th></tr></thead>
+    <tbody>
+      {% for b in breakdowns %}
+      <tr>
+        <td>{{ b.breakdown_date.strftime('%Y-%m-%d') if b.breakdown_date else '-' }}</td>
+        <td class="fw">{{ severity.get(b.severity, b.severity) }}</td>
+        <td class="cell-right">{{ b.description or '-' }}</td>
+        <td>{{ 'مُصلح' if b.resolved else 'مفتوح' }}</td>
+        <td>{{ b.resolution_date.strftime('%Y-%m-%d') if b.resolution_date else '-' }}</td>
+        <td class="fw">{{ '%.2f'|format(b.cost or 0) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <!-- الوقود -->
+  <div class="sec-title">الوقود والاستهلاك <span class="sec-total">{{ fuel.fills }} تعبئة — الإجمالي {{ '%.2f'|format(fuel.total_cost) }} ل.د</span></div>
+  {% if fuels %}
+  <div class="fuel-chips">
+    <span class="chip">اللترات: <b>{{ '%.1f'|format(fuel.total_liters) }}</b></span>
+    <span class="chip">متوسط سعر اللتر: <b>{{ '%.2f'|format(fuel.avg_price) if fuel.avg_price else '-' }}</b></span>
+    <span class="chip">المسافة المقطوعة: <b>{{ '%g'|format(fuel.km_covered) }} كم</b></span>
+    <span class="chip">متوسط كم/لتر: <b>{{ '%.2f'|format(fuel.km_per_l) if fuel.km_per_l else '-' }}</b></span>
+    <span class="chip">لتر/100كم: <b>{{ '%.1f'|format(fuel.l_per_100) if fuel.l_per_100 else '-' }}</b></span>
+  </div>
+  <table class="dw-table">
+    <thead><tr><th style="width:70px;">التاريخ</th><th>المحطة</th><th style="width:55px;">اللترات</th><th style="width:60px;">سعر اللتر</th><th style="width:70px;">التكلفة</th><th style="width:70px;">العداد</th><th style="width:55px;">كم/لتر</th></tr></thead>
+    <tbody>
+      {% for r in fuels %}
+      <tr>
+        <td>{{ r.fuel_date.strftime('%Y-%m-%d') if r.fuel_date else '-' }}</td>
+        <td class="cell-right">{{ r.fuel_station or '-' }}</td>
+        <td>{{ '%.1f'|format(r.liters or 0) }}</td>
+        <td>{{ '%.2f'|format(r.cost_per_liter or 0) }}</td>
+        <td class="fw">{{ '%.2f'|format(r.total_cost or 0) }}</td>
+        <td>{{ '%g'|format(r.odometer_km) if r.odometer_km else '-' }}</td>
+        <td>{% set c = fuel.per_row.get(r.id) %}{{ '%.2f'|format(c) if c else '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-box">لا توجد تعبئات مسجلة لهذه المركبة</div>
+  {% endif %}
+
+  <!-- المصاريف -->
+  <div class="sec-title">المصاريف <span class="sec-total">{{ expenses|length }} سجل — الإجمالي {{ '%.2f'|format(expense_total) }} ل.د</span></div>
+  {% if expenses %}
+  {% if expense_by_type %}
+  <div class="fuel-chips">
+    {% for label, amount in expense_by_type %}
+    <span class="chip">{{ label }}: <b>{{ '%.2f'|format(amount) }}</b></span>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <table class="dw-table">
+    <thead><tr><th style="width:34px;">م</th><th style="width:70px;">التاريخ</th><th style="width:80px;">النوع</th><th>البيان</th><th style="width:80px;">رقم الإيصال</th><th style="width:75px;">المبلغ</th></tr></thead>
+    <tbody>
+      {% for e in expenses %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ e.expense_date.strftime('%Y-%m-%d') if e.expense_date else '-' }}</td>
+        <td>{{ expense_types.get(e.expense_type, e.expense_type) }}</td>
+        <td class="cell-right">{{ e.description or e.notes or '-' }}</td>
+        <td>{{ e.receipt_number or '-' }}</td>
+        <td class="fw">{{ '%.2f'|format(e.amount or 0) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-box">لا توجد مصاريف مسجلة لهذه المركبة</div>
+  {% endif %}
+
+  <!-- قطع الغيار -->
+  {% if parts %}
+  <div class="sec-title">قطع الغيار <span class="sec-total">{{ parts|length }} سجل — الإجمالي {{ '%.2f'|format(parts_total) }} ل.د</span></div>
+  <table class="dw-table">
+    <thead><tr><th style="width:70px;">التاريخ</th><th>القطعة</th><th style="width:55px;">الكمية</th><th style="width:70px;">سعر الوحدة</th><th style="width:75px;">الإجمالي</th></tr></thead>
+    <tbody>
+      {% for p in parts %}
+      <tr>
+        <td>{{ p.usage_date.strftime('%Y-%m-%d') if p.usage_date else '-' }}</td>
+        <td class="cell-right">{{ p.item.name_ar if p.item else '-' }}</td>
+        <td>{{ '%g'|format(p.quantity or 0) }}</td>
+        <td>{{ '%.2f'|format(p.unit_price or 0) }}</td>
+        <td class="fw">{{ '%.2f'|format(p.total_price or 0) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <!-- الرحلات -->
+  {% if trips %}
+  <div class="sec-title">الرحلات والمسافات <span class="sec-total">{{ trips|length }} رحلة — إجمالي المسافة {{ '%g'|format(trips_km) }} كم</span></div>
+  <table class="dw-table">
+    <thead><tr><th style="width:70px;">التاريخ</th><th>من</th><th>إلى</th><th style="width:80px;">المسافة (كم)</th><th style="width:80px;">الباص</th></tr></thead>
+    <tbody>
+      {% for t in trips[:12] %}
+      <tr>
+        <td>{{ t.date.strftime('%Y-%m-%d') if t.date else '-' }}</td>
+        <td class="fw">{{ t.frm }}</td>
+        <td class="fw">{{ t.to }}</td>
+        <td>{{ '%g'|format(t.km) }}</td>
+        <td>{{ t.bus }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if trips|length > 12 %}<div style="font-size:10px;color:#94a3b8;text-align:left;">+ {{ trips|length - 12 }} رحلة أخرى (التفاصيل في النظام)</div>{% endif %}
+  {% endif %}
+
+  <!-- الإيقافات -->
+  {% if stoppages %}
+  <div class="sec-title">الإيقافات <span class="sec-total">{{ stoppages|length }} سجل{% if open_stop %} — إيقاف مفتوح{% endif %}</span></div>
+  <table class="dw-table">
+    <thead><tr><th style="width:70px;">التاريخ</th><th style="width:60px;">النوع</th><th style="width:90px;">السبب</th><th>التفاصيل</th><th style="width:80px;">العودة المتوقعة</th><th style="width:60px;">الحالة</th></tr></thead>
+    <tbody>
+      {% for s in stoppages %}
+      <tr>
+        <td>{{ s.stop_date.strftime('%Y-%m-%d') if s.stop_date else '-' }}</td>
+        <td>{{ 'دائم' if s.kind == 'permanent' else 'مؤقت' }}</td>
+        <td>{{ causes.get(s.cause, s.cause) }}</td>
+        <td class="cell-right">{{ s.details or '-' }}</td>
+        <td>{{ s.expected_return.strftime('%Y-%m-%d') if s.expected_return else '-' }}</td>
+        <td>{{ 'مُغلق' if s.closed else 'مفتوح' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <!-- السائقون -->
+  {% if driver_logs %}
+  <div class="sec-title">سجل السائقين <span class="sec-total">{{ driver_logs|length }} سجل</span></div>
+  <table class="dw-table">
+    <thead><tr><th style="width:70px;">من</th><th style="width:70px;">إلى</th><th>السائق</th><th>ملاحظات</th></tr></thead>
+    <tbody>
+      {% for dl in driver_logs %}
+      <tr>
+        <td>{{ dl.start_date.strftime('%Y-%m-%d') if dl.start_date else '-' }}</td>
+        <td>{{ dl.end_date.strftime('%Y-%m-%d') if dl.end_date else 'مستمر' }}</td>
+        <td class="fw">{{ dl.driver.full_name_ar if dl.driver else '-' }}</td>
+        <td class="cell-right">{{ dl.notes or '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <!-- المستندات -->
+  {% if documents %}
+  <div class="sec-title">المستندات <span class="sec-total">{{ documents|length }} مستند</span></div>
+  <table class="dw-table">
+    <thead><tr><th style="width:90px;">النوع</th><th>العنوان</th><th style="width:80px;">الإصدار</th><th style="width:80px;">الانتهاء</th></tr></thead>
+    <tbody>
+      {% for d in documents %}
+      <tr>
+        <td class="fw">{{ d.doc_type or '-' }}</td>
+        <td class="cell-right">{{ d.title or '-' }}</td>
+        <td>{{ d.issue_date.strftime('%Y-%m-%d') if d.issue_date else '-' }}</td>
+        <td>{{ d.expiry_date.strftime('%Y-%m-%d') if d.expiry_date else '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <div class="purpose-note">
+    <i class="bi bi-shield-check me-1"></i>
+    يُثبت هذا الكشف البيانات الفنية والتشغيلية الكاملة للمركبة المذكورة أعلاه — بياناتها الفنية وسجل صيانتها وأعطالها
+    وتعبئاتها وحسبة استهلاكها ومصاريفها ورحلاتها وإيقافاتها وسائقيها ومستنداتها — مسجّلة آلياً من نظام إدارة
+    شركة اعمار ليبيا لنقل الركاب بقسم الحركة.
+  </div>
+
+  <div class="approval-section">
+    <div class="approval-box">
+      <div class="approval-stamp-box">
+        <div class="approval-title at-blue">أعدّ الكشف</div>
+        {{ marks_inline(label='مسؤول قسم الحركة') }}
+        <div class="approval-line">التوقيع <span class="dots"></span></div>
+        <div class="approval-line">التاريخ <span class="dots"></span></div>
+      </div>
+    </div>
+    <div class="approval-box">
+      <div class="approval-stamp-box">
+        <div class="approval-title at-green">اعتمده المدير</div>
+        {{ marks_inline(label='المدير التنفيذي') }}
+        <div class="approval-line">التوقيع <span class="dots"></span></div>
+        <div class="approval-line">التاريخ <span class="dots"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">شركة اعمار ليبيا لنقل الركاب — كشف بيانات مركبة {{ v.plate_number }} — {{ generated_at.strftime('%Y') }} — جميع الحقوق محفوظة</div>
+
+  <div class="btns">
+    <button class="btn-print" onclick="window.print()">
+      <i class="bi bi-printer-fill"></i> طباعة
+    </button>
+    <button class="btn-close" onclick="window.close()">
+      <i class="bi bi-x-lg"></i> إغلاق
+    </button>
+  </div>
+
+{% include "layouts/print_hook.html" %}
+</body>
+</html>
