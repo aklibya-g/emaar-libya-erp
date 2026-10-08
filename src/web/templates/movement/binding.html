@@ -74,7 +74,7 @@
     <!-- تفريغ السيارة -->
     <div class="card mt-3" style="background:var(--bg-card);border-color:var(--border-color)">
       <div class="card-header" style="background:transparent;border-color:var(--border-color)">
-        <h5 class="mb-0" style="color:var(--text-primary)"><i class="bi bi-unlink me-2"></i>تفريغ مركبة</h5>
+        <h5 class="mb-0" style="color:var(--text-primary)"><i class="bi bi-x-circle me-2"></i>تفريغ مركبة</h5>
       </div>
       <div class="card-body">
         <form method="POST" action="{{ url_for('movement.unassign_driver') }}">
@@ -91,7 +91,7 @@
             </select>
           </div>
           <button type="submit" class="btn btn-outline-danger w-100" onclick="return confirm('هل انت متاكد من تفريغ هذه السيارة؟')">
-            <i class="bi bi-unlink me-1"></i> تفريغ الآن
+            <i class="bi bi-x-circle me-1"></i> تفريغ الآن
           </button>
         </form>
       </div>

@@ -5,11 +5,20 @@
 2. إضافة قيد في هذا السجل: رقم الإصدار، التاريخ، التعديل، السبب، الملفات المتأثرة، طريقة التراجع.
 3. commit في git + tag موسوم `vX.Y` (ابتداءً من v2.5).
 
-**الإصدار الحالي: v2.103** — انظر `AGENTS.md` (آلية الرفع والتراجع).
+**الإصدار الحالي: v2.104** — انظر `AGENTS.md` (آلية الرفع والتراجع).
 
 ---
 
 ## الإصدارات
+
+### v2.104 — 2026-10-08 — إصلاح أيقونات غير موجودة في Bootstrap Icons (بلاطة «سجلات المركبات» تظهر أصغر)
+- **الطلب:** «لماذا بلاطة «سجلات المركبات» في الوصول السريع أصغر من البلاطات المجاورة؟».
+- **التشخيص:** بلاطة «سجلات المركبات» تستخدم `bi-journal-earmark-text` وهي **غير موجودة** في Bootstrap Icons 1.11.3 (CDN) → عنصر `<i>` بلا محتوى فيرسم **0×0** → يختفي سطر الأيقونة فيبقى ارتفاع البلاطة 55px مقابل ~86px لبقية الأخوات (كلهن `col-md-4 col-6` متطابقات). فحص شامل لكل القوالب كشف **13 ملفاً** تحمل 11 صنفاً مفقوداً آخر (`person-plus-lg`، `clipboard-list`، `card-license`، `toggle2`، `person-bus`، `hourglass-half`، `dash-octagon`، `road-map`، `unlink`).
+- **التنفيذ:** استبدال الأصناف المفقودة بأصناف موجودة ومعمولة نفسياً: `journal-earmark-text`→`journal-text` (البلاطة + عنوان الفهرس)، `person-plus-lg`→`person-plus` (زر «سائق جديد» في لوحتي الحركة والسائقين)، `clipboard-list`→`clipboard` (الشريط الجانبي×2 + لوحة الصيانة + عنوان الطلبات)، `card-license`→`card-image` و`toggle2`→`toggle-on` (جدول السائقين)، `person-bus`→`bus-front`، `hourglass-half`→`hourglass-split`، `dash-octagon`→`dash-circle` (×2)، `road-map`→`signpost-split`، `unlink`→`x-circle` (×2 في التفريغ).
+- **الاختبار:** إعادة فحص شامل لكل `.html` تحت `templates/` مقابل CSS الرسمي لـ BI 1.11.3 = صفر أصناف ناقصة (عدا `bi-person-{{ }}` الديناميكي الزائف)، + Playwright: أيقونة البلاطة 18×26 وارتفاع الست بلاطات متساوٍ، + ارتداد v2.100–v2.103.
+- **الملفات:** `VERSION`، `VERSIONS.md`، `movement/dashboard.html`، `movement/vehicle_records.html`، `movement/binding.html`، `driver_hr/dashboard.html`، `driver_hr/list.html`، `layouts/base.html`، `maintenance/requests_list.html`، `maintenance/dashboard.html`، `finance/reports.html`، `hr/loans_list.html`، `hr/points_admin.html`، `hr/points_my.html`، `marketing/roadmap.html`.
+- **التراجع:** `git revert` لعملية v2.104 (أو استرجاع الأصناف الأصلية المفقودة يدوياً) ثم `VERSION` إلى 2.103.
+- **خارطة الطريق:** v2.105 = تكرار العنوان الثلاثي + المدير العام يساراً + نوع المورّد، v2.106 = بوابة الاعتماد، v2.107+ = البصمة ZKTeco.
 
 ### v2.103 — 2026-10-08 — القوة بالحصان وبلد الصنع (مركبات + أنواع + تعبئة تلقائية)
 - **الطلب:** «أريد إضافة مربعين اضافيين: القوة بالحصان وبلد الصنع في المواصفات الفنية، ويُضافا في أنواع السيارات لكي تنزل تلقائياً في إضافة سيارة».
