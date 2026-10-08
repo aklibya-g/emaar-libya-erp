@@ -95,6 +95,8 @@
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">نوع السيارة</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">الاسم بالإنجليزي</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">الماركة / الموديل</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">القوة (حصان)</th>
+            <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">بلد الصنع</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">عدد المقاعد</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">الحالة</th>
             <th style="padding:12px;text-align:center;font-size:11px;font-weight:700">العمليات</th>
@@ -113,6 +115,24 @@
               {% if vt.brand or vt.model_name %}
               <span style="background:#ecfeff;color:#0e7490;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px">
                 {{ vt.brand or '-' }}{% if vt.brand and vt.model_name %} · {% endif %}{{ vt.model_name or '' }}
+              </span>
+              {% else %}
+              <span style="color:#94a3b8;font-size:12px">-</span>
+              {% endif %}
+            </td>
+            <td style="padding:12px;text-align:center">
+              {% if vt.horsepower %}
+              <span style="background:#fef3c7;color:#92400e;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px">
+                <i class="bi bi-speedometer2 me-1"></i>{{ vt.horsepower }}
+              </span>
+              {% else %}
+              <span style="color:#94a3b8;font-size:12px">-</span>
+              {% endif %}
+            </td>
+            <td style="padding:12px;text-align:center">
+              {% if vt.country_of_manufacture %}
+              <span style="background:#ecfdf5;color:#047857;padding:4px 12px;border-radius:20px;font-weight:700;font-size:12px">
+                <i class="bi bi-globe2 me-1"></i>{{ vt.country_of_manufacture }}
               </span>
               {% else %}
               <span style="color:#94a3b8;font-size:12px">-</span>
@@ -140,7 +160,7 @@
             </td>
             <td style="padding:12px;text-align:center">
               <div class="d-flex gap-1 justify-content-center">
-                <button type="button" class="btn btn-sm" style="background:#dbeafe;color:#1e40af;border-radius:8px;padding:5px 10px" title="عرض التفاصيل" onclick="viewType('{{ vt.id }}','{{ vt.code }}','{{ vt.name_ar }}','{{ vt.name_en or '' }}','{{ vt.brand or '' }}','{{ vt.model_name or '' }}','{{ vt.seats_count or '' }}','{{ vt.description or '' }}','{{ 'نشط' if vt.is_active else 'غير نشط' }}')">
+                <button type="button" class="btn btn-sm" style="background:#dbeafe;color:#1e40af;border-radius:8px;padding:5px 10px" title="عرض التفاصيل" onclick="viewType('{{ vt.id }}','{{ vt.code }}','{{ vt.name_ar }}','{{ vt.name_en or '' }}','{{ vt.brand or '' }}','{{ vt.model_name or '' }}','{{ vt.horsepower or '' }}','{{ vt.country_of_manufacture or '' }}','{{ vt.seats_count or '' }}','{{ vt.description or '' }}','{{ 'نشط' if vt.is_active else 'غير نشط' }}')">
                   <i class="bi bi-eye"></i>
                 </button>
                 <button type="button" class="btn btn-sm" style="background:#fef3c7;color:#92400e;border-radius:8px;padding:5px 10px" title="تعديل" onclick="editType('{{ vt.id }}')">
@@ -176,6 +196,21 @@
 </div>
 
 <!-- Add Type Modal -->
+<datalist id="countryMfgList">
+  <option value="اليابان"></option>
+  <option value="ألمانيا"></option>
+  <option value="كوريا الجنوبية"></option>
+  <option value="الصين"></option>
+  <option value="تركيا"></option>
+  <option value="إيطاليا"></option>
+  <option value="فرنسا"></option>
+  <option value="السويد"></option>
+  <option value="الولايات المتحدة"></option>
+  <option value="الهند"></option>
+  <option value="إسبانيا"></option>
+  <option value="المملكة المتحدة"></option>
+  <option value="مصر"></option>
+</datalist>
 <div class="modal fade" id="addTypeModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content" style="border-radius:16px;border:2px solid #3182ce">
@@ -210,6 +245,14 @@
             <div class="col-md-6">
               <label class="form-label fw-bold">الموديل</label>
               <input type="text" class="form-control" name="model_name" placeholder="مثال: 2022 / Rosa" style="border-radius:10px">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">القوة بالحصان</label>
+              <input type="number" class="form-control" name="horsepower" min="0" placeholder="مثال: 380" style="border-radius:10px">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">بلد الصنع</label>
+              <input type="text" class="form-control" name="country_of_manufacture" list="countryMfgList" placeholder="مثال: اليابان" style="border-radius:10px">
             </div>
             <div class="col-md-12">
               <label class="form-label fw-bold">وصف</label>
@@ -263,6 +306,14 @@
             <div class="col-md-6">
               <label class="form-label fw-bold">الموديل</label>
               <input type="text" class="form-control" name="model_name" id="editModel" placeholder="مثال: 2022 / Rosa" style="border-radius:10px">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">القوة بالحصان</label>
+              <input type="number" class="form-control" name="horsepower" id="editHp" min="0" placeholder="مثال: 380" style="border-radius:10px">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">بلد الصنع</label>
+              <input type="text" class="form-control" name="country_of_manufacture" id="editCountry" list="countryMfgList" placeholder="مثال: اليابان" style="border-radius:10px">
             </div>
             <div class="col-md-12">
               <label class="form-label fw-bold">وصف</label>
@@ -327,6 +378,18 @@
               <div style="font-size:16px;font-weight:700;color:#be185d" id="viewModel"></div>
             </div>
           </div>
+          <div class="col-md-6">
+            <div style="background:#fffbeb;border-radius:12px;padding:16px;border:1px solid #fef3c7">
+              <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:4px">القوة بالحصان</div>
+              <div style="font-size:16px;font-weight:700;color:#92400e" id="viewHp"></div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div style="background:#ecfdf5;border-radius:12px;padding:16px;border:1px solid #d1fae5">
+              <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:4px">بلد الصنع</div>
+              <div style="font-size:16px;font-weight:700;color:#047857" id="viewCountry"></div>
+            </div>
+          </div>
           <div class="col-md-12">
             <div style="background:#f8fafc;border-radius:12px;padding:16px;border:1px solid #e2e8f0">
               <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:4px">الوصف</div>
@@ -351,12 +414,14 @@
 
 {% block extra_js %}
 <script>
-function viewType(id, code, nameAr, nameEn, brand, model, seats, desc, status) {
+function viewType(id, code, nameAr, nameEn, brand, model, hp, country, seats, desc, status) {
   document.getElementById('viewCode').textContent = code;
   document.getElementById('viewNameAr').textContent = nameAr;
   document.getElementById('viewNameEn').textContent = nameEn || '-';
   document.getElementById('viewBrand').textContent = brand || '-';
   document.getElementById('viewModel').textContent = model || '-';
+  document.getElementById('viewHp').textContent = hp ? hp + ' حصان' : '-';
+  document.getElementById('viewCountry').textContent = country || '-';
   document.getElementById('viewSeatsCount').textContent = seats ? seats + ' راكب' : '-';
   document.getElementById('viewDescription').textContent = desc || 'لا يوجد وصف';
   document.getElementById('viewStatus').innerHTML = status === 'نشط'
@@ -376,6 +441,8 @@ function editType(id) {
         document.getElementById('editNameEn').value = data.name_en || '';
         document.getElementById('editBrand').value = data.brand || '';
         document.getElementById('editModel').value = data.model_name || '';
+        document.getElementById('editHp').value = data.horsepower || '';
+        document.getElementById('editCountry').value = data.country_of_manufacture || '';
         document.getElementById('editSeatsCount').value = data.seats_count || '';
         document.getElementById('editDescription').value = data.description || '';
         new bootstrap.Modal(document.getElementById('editTypeModal')).show();

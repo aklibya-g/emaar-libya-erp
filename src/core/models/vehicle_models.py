@@ -29,6 +29,8 @@ class Vehicle(Base, TimestampMixin, SoftDeleteMixin):
     chassis_number: Mapped[Optional[str]] = mapped_column(String(50), default=None)
     fuel_type: Mapped[Optional[str]] = mapped_column(String(20), default="gasoline")
     tank_capacity: Mapped[Optional[float]] = mapped_column(Float, default=None)
+    horsepower: Mapped[Optional[int]] = mapped_column(Integer, default=None)               # القوة بالحصان
+    country_of_manufacture: Mapped[Optional[str]] = mapped_column(String(50), default=None)  # بلد الصنع
     seats_count: Mapped[Optional[int]] = mapped_column(Integer, default=None)
     current_km: Mapped[Optional[float]] = mapped_column(Float, default=0)
     insurance_expiry: Mapped[Optional[date]] = mapped_column(Date, default=None)

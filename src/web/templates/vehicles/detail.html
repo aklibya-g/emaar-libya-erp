@@ -80,6 +80,8 @@
               <tr><td class="text-muted">رقم الشاصي</td><td>{{ vehicle.chassis_number or '-' }}</td></tr>
               <tr><td class="text-muted">نوع الوقود</td><td>{{ vehicle.fuel_type or '-' }}</td></tr>
               <tr><td class="text-muted">سعة الخزان</td><td>{{ vehicle.tank_capacity or '-' }} لتر</td></tr>
+              <tr><td class="text-muted">القوة بالحصان</td><td>{{ (vehicle.horsepower ~ ' حصان') if vehicle.horsepower else '-' }}</td></tr>
+              <tr><td class="text-muted">بلد الصنع</td><td>{{ vehicle.country_of_manufacture or '-' }}</td></tr>
               <tr><td class="text-muted">عدد المقاعد</td><td>{{ vehicle.seats_count or '-' }}</td></tr>
               <tr><td class="text-muted">الكيلومتر</td><td>{{ vehicle.current_km or '0' }} كم</td></tr>
             </table>

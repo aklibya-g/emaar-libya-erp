@@ -200,6 +200,11 @@
         <td class="kv-label">التأمين حتى</td><td class="kv-value">{{ v.insurance_expiry.strftime('%Y-%m-%d') if v.insurance_expiry else '-' }}{% if ins_days is not none and ins_days < 0 %} (منتهٍ){% endif %}</td>
       </tr>
       <tr>
+        <td class="kv-label">القوة بالحصان</td><td class="kv-value">{{ (v.horsepower ~ ' حصان') if v.horsepower else '-' }}</td>
+        <td class="kv-label">بلد الصنع</td><td class="kv-value">{{ v.country_of_manufacture or '-' }}</td>
+        <td class="kv-label">نوع المركبة</td><td class="kv-value">{{ vtype or '-' }}</td>
+      </tr>
+      <tr>
         <td class="kv-label">الفحص الفني حتى</td><td class="kv-value">{{ v.registration_expiry.strftime('%Y-%m-%d') if v.registration_expiry else '-' }}{% if reg_days is not none and reg_days < 0 %} (منتهٍ){% endif %}</td>
         <td class="kv-label">آخر صيانة</td><td class="kv-value">{{ last_maint.strftime('%Y-%m-%d') if last_maint else '-' }}</td>
         <td class="kv-label">ملاحظات</td><td class="kv-value">{{ v.notes or '-' }}</td>

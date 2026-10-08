@@ -50,7 +50,7 @@
             <select name="vehicle_type_id" class="form-select form-select-sm" required id="vehicleTypeSelect" onchange="onVehicleTypeChange()">
               <option value="">اختر النوع</option>
               {% for vt in vehicle_types %}
-              <option value="{{ vt.id }}" data-seats="{{ seats_map.get(vt.id, '') }}" data-brand="{{ vt.brand or '' }}" data-model="{{ vt.model_name or '' }}" {% if vehicle and vehicle.vehicle_type_id == vt.id %}selected{% endif %}>{{ vt.name_ar }}</option>
+              <option value="{{ vt.id }}" data-seats="{{ seats_map.get(vt.id, '') }}" data-brand="{{ vt.brand or '' }}" data-model="{{ vt.model_name or '' }}" data-hp="{{ vt.horsepower or '' }}" data-country="{{ vt.country_of_manufacture or '' }}" {% if vehicle and vehicle.vehicle_type_id == vt.id %}selected{% endif %}>{{ vt.name_ar }}</option>
               {% endfor %}
             </select>
           </div>
@@ -123,6 +123,29 @@
             <input type="number" name="tank_capacity" class="form-control form-control-sm" step="0.1" value="{{ vehicle.tank_capacity if vehicle else '' }}">
           </div>
           <div class="col-md-3">
+            <label class="form-label" style="font-size:12px;">القوة بالحصان</label>
+            <input type="number" name="horsepower" class="form-control form-control-sm" min="0" placeholder="مثال: 380" value="{{ vehicle.horsepower if vehicle else '' }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" style="font-size:12px;">بلد الصنع</label>
+            <input type="text" name="country_of_manufacture" class="form-control form-control-sm" list="countryMfgList" placeholder="مثال: اليابان" value="{{ vehicle.country_of_manufacture if vehicle else '' }}">
+            <datalist id="countryMfgList">
+              <option value="اليابان"></option>
+              <option value="ألمانيا"></option>
+              <option value="كوريا الجنوبية"></option>
+              <option value="الصين"></option>
+              <option value="تركيا"></option>
+              <option value="إيطاليا"></option>
+              <option value="فرنسا"></option>
+              <option value="السويد"></option>
+              <option value="الولايات المتحدة"></option>
+              <option value="الهند"></option>
+              <option value="إسبانيا"></option>
+              <option value="المملكة المتحدة"></option>
+              <option value="مصر"></option>
+            </datalist>
+          </div>
+          <div class="col-md-3">
             <label class="form-label" style="font-size:12px;">عدد المقاعد</label>
             <input type="number" name="seats_count" class="form-control form-control-sm" value="{{ vehicle.seats_count if vehicle else '' }}">
           </div>
@@ -133,7 +156,7 @@
           <div class="col-md-3 d-flex align-items-end">
             <div class="p-2 rounded-3 d-flex align-items-center gap-2 w-100" style="background:linear-gradient(135deg,#f5576c15,#ff6b6b15);border:1px solid #f5576c30;">
               <i class="bi bi-info-circle" style="color:#f5576c;"></i>
-              <span style="font-size:11px;color:var(--text-secondary);">اختيار نوع السيارة يملأ الماركة والموديل وعدد المقاعد تلقائياً (إن كانت مسجلة)</span>
+              <span style="font-size:11px;color:var(--text-secondary);">اختيار نوع السيارة يملأ الماركة والموديل والقوة بالحصان وبلد الصنع وعدد المقاعد تلقائياً (إن كانت مسجلة)</span>
             </div>
           </div>
         </div>
@@ -234,7 +257,7 @@ function saveColor() {
   alertEl.className = 'alert d-none';
 }
 
-var _lastAuto = { seats: '', brand: '', model: '' };
+var _lastAuto = { seats: '', brand: '', model: '', hp: '', country: '' };
 
 function _autoFill(name, input, value) {
   if (!input) return;
@@ -258,6 +281,10 @@ function onVehicleTypeChange() {
   _autoFill('seats', document.querySelector('input[name="seats_count"]'), seats);
   _autoFill('brand', document.querySelector('input[name="brand"]'), opt.getAttribute('data-brand'));
   _autoFill('model', document.querySelector('input[name="model"]'), opt.getAttribute('data-model'));
+  var hp = opt.getAttribute('data-hp') || '';
+  if (!(parseInt(hp, 10) > 0)) hp = '';
+  _autoFill('hp', document.querySelector('input[name="horsepower"]'), hp);
+  _autoFill('country', document.querySelector('input[name="country_of_manufacture"]'), opt.getAttribute('data-country'));
 }
 </script>
 {% endblock %}

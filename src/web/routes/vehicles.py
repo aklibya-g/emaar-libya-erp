@@ -203,6 +203,8 @@ def vehicle_add():
                 chassis_number=request.form.get("chassis_number", "").strip() or None,
                 fuel_type=request.form.get("fuel_type", "gasoline"),
                 tank_capacity=_parse_float(request.form.get("tank_capacity")),
+                horsepower=int(request.form.get("horsepower") or 0) or None,
+                country_of_manufacture=request.form.get("country_of_manufacture", "").strip() or None,
                 seats_count=int(request.form.get("seats_count") or 0) or None,
                 current_km=_parse_float(request.form.get("current_km")),
                 insurance_expiry=_parse_date(request.form.get("insurance_expiry")),
@@ -337,6 +339,8 @@ def vehicle_edit(id):
             vehicle.chassis_number = request.form.get("chassis_number", "").strip() or None
             vehicle.fuel_type = request.form.get("fuel_type", "gasoline")
             vehicle.tank_capacity = _parse_float(request.form.get("tank_capacity"))
+            vehicle.horsepower = int(request.form.get("horsepower") or 0) or None
+            vehicle.country_of_manufacture = request.form.get("country_of_manufacture", "").strip() or None
             vehicle.seats_count = int(request.form.get("seats_count") or 0) or None
             vehicle.current_km = _parse_float(request.form.get("current_km"))
             vehicle.insurance_expiry = _parse_date(request.form.get("insurance_expiry"))
@@ -717,12 +721,15 @@ def vehicle_type_add():
             return redirect(url_for("vehicles.vehicle_types_list"))
 
         seats_str = request.form.get("seats_count", "").strip()
+        hp_str = request.form.get("horsepower", "").strip()
         vtype = VehicleType(
             name_ar=name_ar,
             name_en=request.form.get("name_en", "").strip() or None,
             code=code,
             brand=request.form.get("brand", "").strip() or None,
             model_name=request.form.get("model_name", "").strip() or None,
+            horsepower=int(hp_str) if hp_str else None,
+            country_of_manufacture=request.form.get("country_of_manufacture", "").strip() or None,
             description=request.form.get("description", "").strip() or None,
             seats_count=int(seats_str) if seats_str else None,
             is_active=True,
@@ -755,6 +762,9 @@ def vehicle_type_update(id):
         vtype.code = code
         vtype.brand = request.form.get("brand", "").strip() or None
         vtype.model_name = request.form.get("model_name", "").strip() or None
+        hp_str = request.form.get("horsepower", "").strip()
+        vtype.horsepower = int(hp_str) if hp_str else None
+        vtype.country_of_manufacture = request.form.get("country_of_manufacture", "").strip() or None
         vtype.description = request.form.get("description", "").strip() or None
         seats_str = request.form.get("seats_count", "").strip()
         vtype.seats_count = int(seats_str) if seats_str else None
@@ -804,6 +814,8 @@ def api_vehicle_type(id):
                 "code": vtype.code,
                 "brand": vtype.brand or "",
                 "model_name": vtype.model_name or "",
+                "horsepower": vtype.horsepower or 0,
+                "country_of_manufacture": vtype.country_of_manufacture or "",
                 "description": vtype.description or "",
                 "seats_count": vtype.seats_count or 0,
                 "is_active": vtype.is_active,

@@ -77,6 +77,8 @@
       <div class="col-md-4 col-6"><div class="small text-muted">رقم الهيكل</div><div class="fw-bold">{{ v.chassis_number or '-' }}</div></div>
       <div class="col-md-4 col-6"><div class="small text-muted">نوع الوقود</div><div class="fw-bold">{{ fuel_type_ar }}</div></div>
       <div class="col-md-4 col-6"><div class="small text-muted">سعة الخزان (لتر)</div><div class="fw-bold">{{ '%g'|format(v.tank_capacity) if v.tank_capacity else '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">القوة بالحصان</div><div class="fw-bold">{{ (v.horsepower ~ ' حصان') if v.horsepower else '-' }}</div></div>
+      <div class="col-md-4 col-6"><div class="small text-muted">بلد الصنع</div><div class="fw-bold">{{ v.country_of_manufacture or '-' }}</div></div>
       <div class="col-md-4 col-6"><div class="small text-muted">عدد المقاعد</div><div class="fw-bold">{{ v.seats_count or '-' }}</div></div>
       <div class="col-md-4 col-6"><div class="small text-muted">العداد الحالي (كم)</div><div class="fw-bold">{{ '%g'|format(v.current_km or 0) }}</div></div>
       <div class="col-md-4 col-6"><div class="small text-muted">التأمين حتى</div><div class="fw-bold">{{ v.insurance_expiry.strftime('%Y-%m-%d') if v.insurance_expiry else '-' }}</div></div>

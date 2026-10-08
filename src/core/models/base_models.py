@@ -1080,6 +1080,8 @@ class VehicleType(Base, ActiveMixin):
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     brand: Mapped[Optional[str]] = mapped_column(String(100), default=None)      # الماركة
     model_name: Mapped[Optional[str]] = mapped_column(String(100), default=None)  # الموديل
+    horsepower: Mapped[Optional[int]] = mapped_column(Integer, default=None)      # القوة بالحصان (افتراضي للنوع)
+    country_of_manufacture: Mapped[Optional[str]] = mapped_column(String(50), default=None)  # بلد الصنع
     description: Mapped[Optional[str]] = mapped_column(Text, default=None)
     seats_count: Mapped[Optional[int]] = mapped_column(Integer, default=None)
 
