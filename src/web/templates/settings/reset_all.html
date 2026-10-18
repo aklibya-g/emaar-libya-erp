@@ -1,0 +1,83 @@
+{% extends "layouts/base.html" %}
+{% block title %}تصفير جميع البيانات | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+
+{% block extra_css %}
+<style>
+  .reset-danger-card { border: 2px solid #dc3545; border-radius: 14px; }
+  .reset-stat { border-radius: 12px; padding: 16px 18px; text-align: center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('settings.settings_view') }}" class="back-btn-header">
+        <i class="bi bi-arrow-right"></i>
+        الإعدادات
+      </a>
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard_view') }}">لوحة التحكم</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('settings.settings_view') }}">الإعدادات</a></li>
+            <li class="breadcrumb-item active">تصفير جميع البيانات</li>
+          </ol>
+        </nav>
+        <h1><i class="bi bi-exclamation-triangle-fill me-2" style="color:#dc3545;"></i>تصفير جميع بيانات المنظومة</h1>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4 col-6">
+    <div class="reset-stat" style="background:linear-gradient(135deg,#dc3545,#f87171);color:#fff;">
+      <div style="font-size:26px;font-weight:800;">{{ stats['rows'] }}</div>
+      <div style="font-size:12px;opacity:0.95;">سجل سيُحذف نهائياً</div>
+    </div>
+  </div>
+  <div class="col-md-4 col-6">
+    <div class="reset-stat" style="background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;">
+      <div style="font-size:26px;font-weight:800;">{{ stats['tables'] }}</div>
+      <div style="font-size:12px;opacity:0.95;">جدول سيُصفّر</div>
+    </div>
+  </div>
+  <div class="col-md-4 col-6">
+    <div class="reset-stat" style="background:linear-gradient(135deg,#10b981,#34d399);color:#fff;">
+      <div style="font-size:26px;font-weight:800;">{{ stats['kept'] }}</div>
+      <div style="font-size:12px;opacity:0.95;">جدول محفوظ (النظام والمراجع)</div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm reset-danger-card mx-auto" style="max-width:620px;">
+  <div class="card-header bg-danger text-white py-3">
+    <h5 class="mb-0"><i class="bi bi-exclamation-diamond-fill me-2"></i>تحذير: عملية غير قابلة للتراجع يدوياً</h5>
+  </div>
+  <div class="card-body p-4">
+    <div class="alert alert-danger">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i>
+      <strong>سيتم حذف جميع بيانات المنظومة نهائياً:</strong> السائقون، المركبات، الرحلات، الموظفون، المراسلات، المخازن، طلبات الشراء، الصيانة، العملاء وغيرها.
+      <br>تبقى فقط حسابات المستخدمين والصلاحيات والإعدادات وقوائم المراجع.
+      <br><strong>سيتم انشاء نسخة احتياطية تلقائياً</strong> قبل الحذف في مجلد النسخ الاحتياطية.
+    </div>
+
+    <form method="POST" action="{{ url_for('settings.reset_all_data') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label fw-bold">ادخل كلمة المرور للتأكيد <span class="text-danger">*</span></label>
+        <input type="password" name="password" class="form-control form-control-lg" required
+               placeholder="كلمة المرور" autofocus autocomplete="current-password">
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger btn-lg flex-grow-1"
+                onclick="return confirm('هل أنت متأكد نهائياً من تصفير جميع بيانات المنظومة؟');">
+          <i class="bi bi-trash me-1"></i>تصفير جميع البيانات
+        </button>
+        <a href="{{ url_for('settings.settings_view') }}" class="btn btn-secondary btn-lg">الغاء</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -8,11 +8,38 @@ import sqlite3
 from src.core.database.connection import get_web_session
 from src.core.models.base_models import Setting, Company
 from src.core.repositories.base_repository import BaseRepository
+from src.app.config import BASE_DIR, settings as app_settings
 
 settings_bp = Blueprint("settings", __name__, url_prefix="/settings")
 
-BACKUP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "backups")
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "emaar_erp.db")
+
+def _resolve_db_path():
+    """مسار القاعدة النشطة فعلياً: يحترم DATABASE_URL وإلا المسار الافتراضي."""
+    url = app_settings.database.get_url()
+    if url.startswith("sqlite:///"):
+        return url[len("sqlite:///"):]
+    return str(BASE_DIR / "data" / "emaar_erp.db")
+
+
+DB_PATH = _resolve_db_path()
+BACKUP_DIR = app_settings.backup.directory
+
+# جداول النظام والمراجع تُستثنى من التصفير — أي جدول غير مذكور هنا يُحذف
+# (قائمة ديناميكية تشمل أي جدول جديد تلقائياً بدل القوائم القديمة اليدوية)
+KEEP_TABLES = {
+    # النظام والصلاحيات
+    "users", "roles", "permissions", "role_permissions",
+    "departments", "positions", "companies", "settings",
+    "alembic_version", "user_sessions",
+    "user_sidebar_permissions", "user_correspondence_permissions", "audit_logs",
+    # مراجع وقوائم إعداد
+    "cities", "document_types", "document_categories", "document_templates",
+    "leave_types", "license_types", "disciplinary_types", "hr_rules",
+    "attendance_settings", "points_templates", "signs", "stamps", "signatures",
+    "work_shifts", "holidays", "approval_steps",
+    "correspondence_types", "correspondence_statuses",
+    "vehicle_types", "marketing_bus_rental_prices", "marketing_route_trip_prices",
+}
 
 # جداول كل قسم
 SECTION_TABLES = {
@@ -340,11 +367,34 @@ def restore_upload():
 # RESET - تصفير جميع البيانات
 # ============================================================
 
-@settings_bp.route("/reset-all", methods=["POST"])
+@settings_bp.route("/reset-all", methods=["GET", "POST"])
 @login_required
 def reset_all_data():
-    """حذف جميع بيانات المنظومة و تصفيرها"""
+    """صفحة تصفير جميع البيانات (GET) + تنفيذ التصفير (POST)"""
     from flask_login import current_user
+
+    # ---------- GET: عرض صفحة التصفير مع إحصاء ما سيُحذف ----------
+    if request.method == "GET":
+        stats = {"tables": 0, "rows": 0, "kept": 0}
+        try:
+            conn = sqlite3.connect(DB_PATH)
+            tabs = [r[0] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+            for t in tabs:
+                if t in KEEP_TABLES:
+                    stats["kept"] += 1
+                    continue
+                try:
+                    stats["rows"] += conn.execute(f'SELECT COUNT(*) FROM [{t}]').fetchone()[0]
+                    stats["tables"] += 1
+                except sqlite3.Error:
+                    pass
+            conn.close()
+        except sqlite3.Error:
+            pass
+        return render_template("settings/reset_all.html", stats=stats)
+
+    # ---------- POST: التحقق ثم التصفير ----------
     from src.core.security.auth_service import AuthService
 
     # التحقق من كلمة المرور
@@ -358,60 +408,43 @@ def reset_all_data():
         flash("كلمة المرور غير صحيحة", "danger")
         return redirect(url_for("settings.settings_view"))
 
-    # انشاء نسخة احتياطية قبل التصفير
-    ensure_backup_dir()
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    pre_backup = os.path.join(BACKUP_DIR, f"pre_reset_{timestamp}.db")
-    shutil.copy2(DB_PATH, pre_backup)
+    # انشاء نسخة احتياطية قبل التصفير (فشلها يلغي العملية بدل خطأ 500)
+    try:
+        ensure_backup_dir()
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        pre_backup = os.path.join(BACKUP_DIR, f"pre_reset_{timestamp}.db")
+        shutil.copy2(DB_PATH, pre_backup)
+    except OSError as e:
+        flash(f"تعذر انشاء النسخة الاحتياطية — تم إلغاء التصفير: {e}", "danger")
+        return redirect(url_for("settings.settings_view"))
 
-    # قائمة جميع الجداول القابلة للحذف (باستثناء الجداول النظامية)
-    all_tables = [
-        # اوامر التشغيل
-        "marketing_work_order_buses", "marketing_work_order_annexes", "marketing_work_orders",
-        # العقود والجهات
-        "marketing_contracts", "marketing_clients",
-        # الرحلات والمستحقات
-        "marketing_trips", "marketing_school_driver_entitlements", "marketing_monthly_trip_sheets",
-        # السائقين
-        "driver_documents", "driver_licenses", "drivers",
-        # المركبات
-        "vehicle_maintenances", "vehicle_fuel", "vehicle_documents",
-        "vehicle_insurances", "vehicle_inspection", "vehicle_violations",
-        "vehicle_driver_logs", "vehicles",
-        # قسم الشؤون الادارية
-        "employee_fingerprints", "employee_courses", "recruitment_interviews",
-        "recruitment_applicants", "recruitment_requests", "exit_reexit_requests",
-        "employee_return_to_work", "employee_evaluations", "employee_trainings",
-        "training_courses", "employee_promotions", "employee_salary_items",
-        "employee_salaries", "salary_scale_items", "salary_scale",
-        "employee_penalties", "employee_loans", "employee_vacations",
-        "employee_attendance", "employee_documents", "employee_contracts", "employees",
-        # العملاء
-        "customers",
-        # المراسلات
-        "correspondence_attachments", "correspondences",
-        # المخازن
-        "suppliers", "item_units", "item_categories",
-        "stock_transactions", "items", "warehouses",
-        # المحذوفات
-        "deleted_items",
-    ]
-
+    # حذف كل الجداول باستثناء جداول النظام والمراجع (ديناميكي من sqlite_master)
     conn = sqlite3.connect(DB_PATH)
     deleted_count = 0
-    for table in all_tables:
-        try:
-            cursor = conn.execute(f"SELECT COUNT(*) FROM {table}")
-            count = cursor.fetchone()[0]
-            if count > 0:
-                conn.execute(f"DELETE FROM {table}")
-                deleted_count += count
-        except sqlite3.OperationalError:
-            pass
-    conn.commit()
-    conn.close()
+    reset_tables = 0
+    try:
+        tabs = [r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+        for table in tabs:
+            if table in KEEP_TABLES:
+                continue
+            try:
+                count = conn.execute(f'SELECT COUNT(*) FROM [{table}]').fetchone()[0]
+                if count > 0:
+                    conn.execute(f'DELETE FROM [{table}]')
+                    deleted_count += count
+                reset_tables += 1
+            except sqlite3.Error:
+                continue
+        conn.commit()
+    except sqlite3.Error as e:
+        conn.rollback()
+        flash(f"حدث خطأ اثناء التصفير — تمت المعالجة الذاتية: {e}", "danger")
+        return redirect(url_for("settings.settings_view"))
+    finally:
+        conn.close()
 
-    flash(f"تم تصفير جميع بيانات المنظومة ({deleted_count} سجل). تم انشاء نسخة احتياطية: pre_reset_{timestamp}.db", "success")
+    flash(f"تم تصفير جميع بيانات المنظومة ({deleted_count} سجل من {reset_tables} جدول). تم انشاء نسخة احتياطية: pre_reset_{timestamp}.db", "success")
     return redirect(url_for("settings.settings_view"))
 
 

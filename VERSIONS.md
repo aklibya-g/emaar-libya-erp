@@ -5,11 +5,27 @@
 2. إضافة قيد في هذا السجل: رقم الإصدار، التاريخ، التعديل، السبب، الملفات المتأثرة، طريقة التراجع.
 3. commit في git + tag موسوم `vX.Y` (ابتداءً من v2.5).
 
-**الإصدار الحالي: v2.104** — انظر `AGENTS.md` (آلية الرفع والتراجع).
+**الإصدار الحالي: v2.105** — انظر `AGENTS.md` (آلية الرفع والتراجع).
 
 ---
 
 ## الإصدارات
+
+### v2.105 — 2026-10-18 — إصلاح صفحة تصفير المنظومة (GET) + تجديد قائمة الجداول + صلابة ضد 500
+- **الطلب:** «هذه الصفحة الخاصة بتصفير المنظومة (أوف لاين و أون لاين) لا تعمل — أصلح الطرفين».
+- **التشخيص:** ثلاثة أعطال:
+  1. **مساران خاطئان جذرياً:** `DB_PATH` كان `src/data/emaar_erp.db` و`BACKUP_DIR` كان `src/backups` (سوء في عدّ `dirname` ×3 — الصحيح ×4 للوصول لجذر المشروع) — والملف `src/data/emaar_erp.db` **غير موجود أصلاً** → الضغط على «تصفير» كان يرمي `FileNotFoundError` من `shutil.copy2` → **500 Internal Server Error** (كما في لقطة المستخدم)، وأيضاً كل وظائف النسخ الاحتياطي/الاستعادة/تصدير القسم كانت تستهدف ملفاً خاطئاً.
+  2. **لا صفحة GET:** المسار `POST` فقط → فزيارة `/settings/reset-all` مباشرة تُرجع 405 (ورأى المستخدم 500 مؤقتاً أثناء إعادة تشغيل النشر).
+  3. **قائمة جداول متقادمة:** `all_tables` اليدوية تحوي 24 جدولاً غير موجودة فعلاً (مثل `correspondences` بدل `correspondence` و`vehicle_maintenances` بدل `vehicle_maintenance`) وينقصها **~80 جدولاً حقيقياً** (maintenance_requests، purchase_requests، attendance_records، leave_requests، vehicle_breakdowns، vehicle_expenses…) — «التصفير» كان سيبقي معظم البيانات لولاه للمسار الخاطئ.
+- **التنفيذ:**
+  1. **تصحيح المسارات:** `DB_PATH` يُشتق من `app_settings.database.get_url()` (يحترم `DATABASE_URL` وإلا `BASE_DIR/data/emaar_erp.db`) و`BACKUP_DIR = app_settings.backup.directory` (`data/backups`) — مصدر حقيقة واحد يُصلح التصفير والنسخ الاحتياطي والاستعادة معاً.
+  2. **صفحة GET حقيقية:** `methods=["GET","POST"]` مع فرع GET يعرض `settings/reset_all.html` (بطاقات إحصاء: سجلات ستُحذف/جداول ستُصفّر/جداول محفوظة + نموذج كلمة مرور مع CSRF + تنبيه + confirm).
+  3. **قائمة ديناميكية:** حذف كل جداول `sqlite_master` **باستثناء** مجموعة `KEEP_TABLES` (34 جدولاً: users/roles/permissions/settings/companies/departments/positions/audit_logs/user_sessions والمراجع مثل cities/document_types/leave_types/vehicle_types…) — أي جدول جديد يُصفّر تلقائياً مستقبلاً.
+  4. **صلابة:** فشل النسخ الاحتياطي `OSError` → flash وإلغاء (لا 500)، فشل أي حذف `sqlite3.Error` → تجاهل الجدول/rollback عند الفشل العام مع flash، والأسماء بين أقواس `[table]`.
+- **الاختبار:** `verify_v2105.py` (قاعدة معزولة + patch لـ DB_PATH/BACKUP_DIR: GET 200 بالمحتوى + POST كلمة خاطئة لا يحذف + POST صحيحة يصفّر كل البيانات ويحفظ جداول النظام والمراجع ويُنشئ نسخة احتياطية) و`ui_v2105_local.py` (Playwright: الصفحة تُعرض + كلمة خاطئة → flash وسلامة البيانات الحية) + ارتداد v2.101–v2.104.
+- **الملفات:** `VERSION`، `VERSIONS.md`، `src/web/routes/settings.py`، `src/web/templates/settings/reset_all.html` (جديد).
+- **التراجع:** `git revert` لعملية v2.105 (أو إعادة المسار POST-only والقائمة اليدوية) ثم `VERSION` إلى 2.104.
+- **خارطة الطريق:** v2.106 = تكرار العنوان الثلاثي + المدير العام يساراً + نوع المورّد، v2.107 = بوابة الاعتماد، v2.108+ = البصمة ZKTeco.
 
 ### v2.104 — 2026-10-08 — إصلاح أيقونات غير موجودة في Bootstrap Icons (بلاطة «سجلات المركبات» تظهر أصغر)
 - **الطلب:** «لماذا بلاطة «سجلات المركبات» في الوصول السريع أصغر من البلاطات المجاورة؟».
