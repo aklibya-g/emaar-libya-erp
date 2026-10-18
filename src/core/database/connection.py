@@ -96,6 +96,70 @@ def init_database() -> None:
     Base.metadata.create_all(bind=engine)
     _ensure_columns()
     _backfill_new_columns()
+    _reconcile_departments()
+
+
+def _reconcile_departments() -> None:
+    """مواءمة جدول الأقسام مع أقسام الشركة الحقيقية في القائمة الجانبية (آمن للتكرار).
+
+    يضمن وجود الأقسام السبعة فقط بأسمائها الحقيقية، ينشئ المفقود (قسم التسويق
+    التجاري)، ويلين الأقسام التجريبية/غير الحقيقية ما لم تكن مرجوقة لمستخدم.
+    """
+    canonical = [
+        ("OPS", "قسم الحركة", "Movement", 1),
+        ("ADM", "قسم الشؤون الادارية", "Administrative Affairs", 2),
+        ("MKT", "قسم التسويق التجاري", "Commercial Marketing", 3),
+        ("MNT", "قسم الصيانة", "Maintenance", 4),
+        ("FIN", "قسم المالية", "Finance", 5),
+        ("COR", "قسم المراسلات", "Correspondence", 6),
+        ("WH", "قسم المخازن", "Warehouses", 7),
+    ]
+    try:
+        import uuid as _uuid
+        from datetime import datetime as _dt
+        now = _dt.now().strftime("%Y-%m-%d %H:%M:%S.%f")
+        codes_sql = ",".join(f"'{c[0]}'" for c in canonical)
+        with engine.begin() as conn:
+            company = conn.execute(
+                text("SELECT company_id FROM departments WHERE company_id IS NOT NULL LIMIT 1")
+            ).scalar()
+            if company is None:
+                company = conn.execute(text("SELECT id FROM companies LIMIT 1")).scalar()
+            for code, name_ar, name_en, sort in canonical:
+                row = conn.execute(
+                    text("SELECT id FROM departments WHERE code = :c OR name_ar = :ar LIMIT 1"),
+                    {"c": code, "ar": name_ar},
+                ).first()
+                if row:
+                    conn.execute(
+                        text(
+                            "UPDATE departments SET code = :c, name_ar = :ar, name_en = :en, "
+                            "sort_order = :so, is_active = 1, is_deleted = 0, deleted_at = NULL "
+                            "WHERE id = :id"
+                        ),
+                        {"c": code, "ar": name_ar, "en": name_en, "so": sort, "id": row[0]},
+                    )
+                else:
+                    conn.execute(
+                        text(
+                            "INSERT INTO departments (id, name_ar, name_en, code, company_id, "
+                            "sort_order, created_at, can_view_meetings, is_active, is_deleted) "
+                            "VALUES (:id, :ar, :en, :c, :co, :so, :now, 0, 1, 0)"
+                        ),
+                        {"id": str(_uuid.uuid4()), "ar": name_ar, "en": name_en, "c": code,
+                         "co": company, "so": sort, "now": now},
+                    )
+            conn.execute(
+                text(
+                    "UPDATE departments SET is_deleted = 1, deleted_at = :now "
+                    f"WHERE is_deleted = 0 AND (code IS NULL OR code NOT IN ({codes_sql})) "
+                    "AND NOT EXISTS (SELECT 1 FROM users u WHERE u.department_id = departments.id) "
+                    "AND NOT EXISTS (SELECT 1 FROM employees e WHERE e.department_id = departments.id)"
+                ),
+                {"now": now},
+            )
+    except Exception:
+        pass
 
 
 def _backfill_new_columns() -> None:
