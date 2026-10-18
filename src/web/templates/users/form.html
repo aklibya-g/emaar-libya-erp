@@ -166,7 +166,6 @@
           </thead>
           <tbody>
             {% for mod in sidebar_modules %}
-            {% if mod.key != 'approvals' %}
             {% set sp = sidebar_perms.get(mod.key) if sidebar_perms else None %}
             <tr>
               <td>
@@ -191,7 +190,6 @@
                   {% if not user or (sp and sp.can_delete) %}checked{% endif %}>
               </td>
             </tr>
-            {% endif %}
             {% endfor %}
           </tbody>
         </table>

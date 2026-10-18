@@ -1,5 +1,6 @@
 import io
 import os
+import re
 
 from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, send_file, jsonify
 from flask_login import login_required, current_user
@@ -336,20 +337,48 @@ def draw_marks_pdf(c, cx, y_line, label, max_w, max_h, gap=1.5, stamp_max_h=None
     return user
 
 
-SIDEBAR_MODULES = [
-    {"key": "dashboard", "name": "الرئيسية", "icon": "bi-house"},
-    {"key": "movement", "name": "قسم الحركة", "icon": "bi-bus-front"},
-    {"key": "hr", "name": "قسم الشؤون الادارية", "icon": "bi-people"},
-    {"key": "approvals", "name": "جدول الأعمال", "icon": "bi-calendar-check"},
-    {"key": "marketing", "name": "التسويق", "icon": "bi-megaphone"},
-    {"key": "correspondence", "name": "المراسلات", "icon": "bi-envelope"},
-    {"key": "warehouses", "name": "المستودعات", "icon": "bi-box-seam"},
-    {"key": "reports", "name": "التقارير", "icon": "bi-bar-chart"},
-    {"key": "departments", "name": "الاقسام", "icon": "bi-diagram-3"},
+# v2.107: أكواد الأقسام المعروفة في الشريط ومقابلها مفاتيح الوحدات في base.html
+_SECTION_MODULE_KEYS = {
+    "OPS": ("movement", "bi-bus-front"),
+    "ADM": ("hr", "bi-people"),
+    "MKT": ("marketing", "bi-megaphone-fill"),
+    "MNT": ("maintenance", "bi-tools"),
+    "FIN": ("finance", "bi-wallet2"),
+    "COR": ("correspondence", "bi-envelope-paper-fill"),
+    "WH": ("warehouses", "bi-box-seam-fill"),
+}
+
+# وحدات الأدوات الثابتة (ليست أقساماً)
+_TOOL_MODULES = [
+    {"key": "reports", "name": "التقارير", "icon": "bi-bar-chart-line-fill"},
+    {"key": "departments", "name": "الأقسام", "icon": "bi-diagram-3"},
     {"key": "users", "name": "المستخدمون", "icon": "bi-person-gear"},
     {"key": "settings", "name": "الاعدادات", "icon": "bi-gear"},
     {"key": "recycle", "name": "سلة المحذوفات", "icon": "bi-trash3"},
 ]
+
+
+def sidebar_modules(session):
+    """وحدات صلاحيات الشريط تُشتق من الأقسام الفعلية في القاعدة.
+
+    كل قسم فعّال (حالي أو يُضاف لاحقاً) يظهر صفّاً في صفحة الصلاحيات:
+    الأقسام المعروفة بمقايضها المعرّفة أعلاه، وغيرها بمفتاح dept_<CODE>.
+    """
+    modules = [{"key": "dashboard", "name": "الرئيسية", "icon": "bi-house"}]
+    depts = session.query(Department).filter(
+        Department.is_deleted == False
+    ).order_by(Department.sort_order).all()
+    for dept in depts:
+        code = (dept.code or "").strip().upper()
+        mapped = _SECTION_MODULE_KEYS.get(code)
+        if mapped:
+            key, icon = mapped
+        else:
+            safe = re.sub(r"[^A-Z0-9]", "", code) or f"ID{dept.id}"
+            key, icon = f"dept_{safe}", "bi-diagram-3"
+        modules.append({"key": key, "name": dept.name_ar, "icon": icon})
+    modules.extend(_TOOL_MODULES)
+    return modules
 
 
 def _apply_marks(session, user):
@@ -430,7 +459,7 @@ def users_add():
 
         if not username or not password or not full_name_ar:
             flash("اسم المستخدم وكلمة المرور والاسم مطلوبة", "danger")
-            return render_template("users/form.html", roles=roles, departments=departments, user=None, sidebar_modules=SIDEBAR_MODULES)
+            return render_template("users/form.html", roles=roles, departments=departments, user=None, sidebar_modules=sidebar_modules(session))
 
         sig_path = None
         stamp_path = None
@@ -451,7 +480,7 @@ def users_add():
             delete_upload(sig_path)
             delete_upload(stamp_path)
             flash(str(e), "danger")
-            return render_template("users/form.html", roles=roles, departments=departments, user=None, sidebar_modules=SIDEBAR_MODULES)
+            return render_template("users/form.html", roles=roles, departments=departments, user=None, sidebar_modules=sidebar_modules(session))
 
         auth_service = AuthService(session)
         try:
@@ -480,9 +509,7 @@ def users_add():
                 store_sign(user, "stamp", stamp_data,
                            filename=os.path.basename(stamp_path), session=session)
 
-            for mod in SIDEBAR_MODULES:
-                if mod["key"] == "approvals":
-                    continue
+            for mod in sidebar_modules(session):
                 perm = UserSidebarPermission(
                     user_id=user.id,
                     module_name=mod["key"],
@@ -543,7 +570,7 @@ def users_add():
         except Exception as e:
             flash(f"خطأ في إنشاء المستخدم: {str(e)}", "danger")
 
-    return render_template("users/form.html", roles=roles, departments=departments, user=None, sidebar_modules=SIDEBAR_MODULES)
+    return render_template("users/form.html", roles=roles, departments=departments, user=None, sidebar_modules=sidebar_modules(session))
 
 
 @users_bp.route("/<id>/edit", methods=["GET", "POST"])
@@ -570,7 +597,7 @@ def users_edit(id):
         full_name_ar = request.form.get("full_name_ar", "").strip()
         if not full_name_ar:
             flash("الاسم مطلوب", "danger")
-            return render_template("users/form.html", roles=roles, departments=departments, user=user, sidebar_modules=SIDEBAR_MODULES, sidebar_perms=sidebar_perms, corr_perms=corr_perms)
+            return render_template("users/form.html", roles=roles, departments=departments, user=user, sidebar_modules=sidebar_modules(session), sidebar_perms=sidebar_perms, corr_perms=corr_perms)
 
         user.full_name_ar = full_name_ar
         user.full_name_en = request.form.get("full_name_en", "").strip() or None
@@ -586,9 +613,7 @@ def users_edit(id):
             from src.core.security.auth_service import hash_password
             user.password_hash = hash_password(new_password)
 
-        for mod in SIDEBAR_MODULES:
-            if mod["key"] == "approvals":
-                continue
+        for mod in sidebar_modules(session):
             existing = session.query(UserSidebarPermission).filter(
                 UserSidebarPermission.user_id == id,
                 UserSidebarPermission.module_name == mod["key"]
@@ -698,7 +723,7 @@ def users_edit(id):
         flash(f"تم تعديل بيانات المستخدم {user.username} بنجاح", "success")
         return redirect(url_for("users.users_list"))
 
-    return render_template("users/form.html", roles=roles, departments=departments, user=user, sidebar_modules=SIDEBAR_MODULES, sidebar_perms=sidebar_perms, corr_perms=corr_perms)
+    return render_template("users/form.html", roles=roles, departments=departments, user=user, sidebar_modules=sidebar_modules(session), sidebar_perms=sidebar_perms, corr_perms=corr_perms)
 
 
 @users_bp.route("/<id>/delete", methods=["POST"])

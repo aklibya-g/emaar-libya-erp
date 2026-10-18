@@ -84,6 +84,8 @@
         {% set sp_marketing = sidebar_perms.get('marketing') %}
         {% set sp_correspondence = sidebar_perms.get('correspondence') %}
         {% set sp_warehouses = sidebar_perms.get('warehouses') %}
+        {% set sp_maintenance = sidebar_perms.get('maintenance') %}
+        {% set sp_finance = sidebar_perms.get('finance') %}
         {% set sp_reports = sidebar_perms.get('reports') %}
         {% set sp_departments = sidebar_perms.get('departments') %}
         {% set sp_users = sidebar_perms.get('users') %}
@@ -276,6 +278,8 @@
         </div>
         {% endif %}
 
+        {# v2.107: الصيانة/المالية تظهر تلقائياً إذا لم يكن للمستخدم صف صلاحيات بعد (توافق مع المستخدمين السابقين) #}
+        {% if not sidebar_perms or sp_maintenance is none or sp_maintenance.can_view %}
         <div class="sidebar-section">
           <a href="{{ url_for('maintenance.dashboard') }}" class="nav-item {% if request.endpoint == 'maintenance.dashboard' %}active{% endif %}">
             <i class="bi bi-tools"></i>
@@ -298,13 +302,16 @@
           </div>
           {% endif %}
         </div>
+        {% endif %}
 
+        {% if not sidebar_perms or sp_finance is none or sp_finance.can_view %}
         <div class="sidebar-section">
           <a href="{{ url_for('finance.finance_dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('finance') %}active{% endif %}">
             <i class="bi bi-wallet2"></i>
             <span>قسم المالية</span>
           </a>
         </div>
+        {% endif %}
 
         {% if not sidebar_perms or (sp_correspondence and sp_correspondence.can_view) or (sp_warehouses and sp_warehouses.can_view) %}
         <div class="sidebar-section">
