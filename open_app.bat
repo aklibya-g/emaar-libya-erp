@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 title شركة اعمار ليبيا - ERP
-cd /d "E:\EmarrCoSys"
+cd /d "%~dp0"
 
 powershell -NoProfile -Command "try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('127.0.0.1',5000); $c.Close(); exit 0 } catch { exit 1 }"
 if errorlevel 1 (

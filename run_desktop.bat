@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-cd /d "E:\EmarrCoSys"
+cd /d "%~dp0"
 echo بدء تشغيل تطبيق إعمار ليبيا...
 echo.
 echo 1. تثبيت pywebview (إذا لم يكن مثبتاً)...
