@@ -194,7 +194,7 @@
       </div>
       <div class="card-body pt-2 px-4 pb-3">
         <div class="row g-2">
-          <div class="col-md-6">
+          <div class="col-md-4">
             <label class="form-label" style="font-size:12px;">شركة التأمين</label>
             <div class="input-group input-group-sm">
               <input type="text" name="insurance_company" id="insuranceCompany" class="form-control" list="insuranceCompanyList" autocomplete="off" value="{{ vehicle.insurance_company if vehicle else '' }}" placeholder="اكتب للبحث عن الشركة">
@@ -205,7 +205,7 @@
               {% for company in insurance_companies or [] %}<option value="{{ company.name }}">{% endfor %}
             </datalist>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-4">
             <label class="form-label" style="font-size:12px;">تاريخ انتهاء التأمين</label>
             <div class="date-box" data-date-name="insurance_expiry">
               <input type="number" class="date-day" placeholder="dd" min="1" max="31" inputmode="numeric" value="{{ vehicle.insurance_expiry.day if vehicle and vehicle.insurance_expiry else '' }}">
@@ -217,7 +217,7 @@
               <input type="hidden" name="insurance_expiry" value="{{ vehicle.insurance_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.insurance_expiry else '' }}">
             </div>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-4">
             <label class="form-label" style="font-size:12px;">تاريخ الفحص الفني</label>
             <div class="date-box" data-date-name="registration_expiry">
               <input type="number" class="date-day" placeholder="dd" min="1" max="31" inputmode="numeric" value="{{ vehicle.registration_expiry.day if vehicle and vehicle.registration_expiry else '' }}">
