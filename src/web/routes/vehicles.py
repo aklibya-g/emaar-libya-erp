@@ -1,5 +1,6 @@
 from datetime import date, datetime
 import re
+from sqlalchemy import Integer, cast
 from sqlalchemy.exc import IntegrityError
 
 from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, session as flask_session
@@ -109,7 +110,7 @@ def vehicle_list():
         status = request.args.get("status", "").strip()
 
         sort_fields = {
-            "plate_number": Vehicle.plate_number, "emaar_number": Vehicle.emaar_number,
+            "plate_number": Vehicle.plate_number, "emaar_number": cast(Vehicle.emaar_number, Integer),
             "vehicle_type": VehicleType.name_ar,
             "brand": Vehicle.brand, "model": Vehicle.model, "year": Vehicle.year,
             "seats_count": Vehicle.seats_count, "status": Vehicle.status,

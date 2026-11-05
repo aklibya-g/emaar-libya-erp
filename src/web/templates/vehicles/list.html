@@ -76,6 +76,7 @@
       <table class="table table-hover mb-0">
         <thead>
           <tr>
+            <th>ت</th>
             {% for key, label in [('plate_number','رقم اللوحة'),('emaar_number','رقم اعمار'),('vehicle_type','النوع'),('brand','الماركة'),('model','الموديل'),('year','السنة'),('seats_count','المقاعد'),('status','الحالة'),('created_at','تاريخ الإضافة')] %}
             {% set next_dir = 'asc' if sort_key != key or sort_dir == 'desc' else 'desc' %}
             <th><a class="sort-link" href="{{ url_for('vehicles.vehicle_list', search=search, type_id=type_id, status=status, sort=key, dir=next_dir) }}">{{ label }}{% if sort_key == key %}<span class="sort-arrow">{{ '↑' if sort_dir == 'asc' else '↓' }}</span>{% endif %}</a></th>
@@ -86,6 +87,7 @@
         <tbody>
           {% for v in vehicles %}
           <tr>
+            <td class="text-muted fw-bold">{{ loop.index }}</td>
             <td class="fw-bold">{{ v.plate_number }}
               {% if open_stop_map.get(v.id) %}
               <span class="badge bg-danger d-block mt-1" style="font-size:10px" title="إيقاف مفتوح — {{ open_stop_map[v.id].cause_label }}"><i class="bi bi-octagon-fill me-1"></i>موقف عن العمل</span>
@@ -119,7 +121,7 @@
           </tr>
           {% endfor %}
           {% if not vehicles %}
-          <tr><td colspan="9" class="text-center text-muted py-4">لا توجد سيارات</td></tr>
+          <tr><td colspan="11" class="text-center text-muted py-4">لا توجد سيارات</td></tr>
           {% endif %}
         </tbody>
       </table>
