@@ -7,7 +7,7 @@ from src.core.models.vehicle_models import (
     VehicleDocument,
 )
 from src.core.models.maintenance_models import MaintenanceRequest, MaintenanceLog
-from src.core.models.base_models import Driver
+from src.core.models.base_models import Driver, VehicleType
 from src.web.routes.marketing import WorkOrder, Trip, WorkOrderBus
 from src.core.utils.uploads import save_image_upload, resolve_upload, delete_upload
 from sqlalchemy import func, and_, or_
@@ -1062,6 +1062,63 @@ def vehicles_records():
             "movement/vehicle_records.html",
             page_title="سجلات المركبات",
             fleet=fleet, totals=totals, status_map=VEH_STATUS_AR,
+        )
+
+
+@movement_bp.route("/vehicles-report")
+@login_required
+def vehicles_report():
+    """تقرير أسطول قابل لتحديد الأعمدة — يختلف عن سجل المركبة التفصيلي."""
+    column_defs = [
+        ("plate_number", "رقم اللوحة"), ("emaar_number", "رقم إعمار"),
+        ("vehicle_type", "نوع السيارة"), ("city", "المدينة"),
+        ("brand", "الماركة"), ("model", "الموديل"), ("year", "السنة"),
+        ("color", "اللون"), ("engine_number", "رقم المحرك"),
+        ("chassis_number", "رقم الهيكل"), ("fuel_type", "نوع الوقود"),
+        ("tank_capacity", "سعة الخزان"), ("horsepower", "القوة بالحصان"),
+        ("country_of_manufacture", "بلد الصنع"), ("seats_count", "عدد المقاعد"),
+        ("current_km", "الكيلومترات الحالية"), ("insurance_company", "شركة التأمين"),
+        ("insurance_expiry", "تاريخ التأمين"), ("registration_expiry", "الفحص الفني"),
+        ("status", "الحالة"), ("notes", "ملاحظات"),
+    ]
+    valid_keys = {key for key, _ in column_defs}
+    selected = [key for key in request.args.getlist("columns") if key in valid_keys]
+    if not selected:
+        selected = [key for key, _ in column_defs]
+    search = request.args.get("search", "").strip()
+    type_id = request.args.get("type_id", "").strip()
+
+    with get_web_session() as session:
+        vehicle_types = session.query(VehicleType).filter(VehicleType.is_active == True).order_by(VehicleType.name_ar).all()
+        q = session.query(Vehicle).filter(Vehicle.is_deleted == False)
+        if search:
+            q = q.filter(
+                (Vehicle.plate_number.ilike(f"%{search}%"))
+                | (Vehicle.emaar_number.ilike(f"%{search}%"))
+            )
+        if type_id:
+            q = q.filter(Vehicle.vehicle_type_id == type_id)
+        vehicles = q.order_by(Vehicle.plate_number.asc()).all()
+        rows = []
+        fuel_names = {"gasoline": "بنزين", "diesel": "ديزل", "electric": "كهربائي", "hybrid": "هايبرد"}
+        for v in vehicles:
+            rows.append({
+                "plate_number": v.plate_number, "emaar_number": v.emaar_number,
+                "vehicle_type": v.vehicle_type.name_ar if v.vehicle_type else None,
+                "city": v.city, "brand": v.brand, "model": v.model, "year": v.year,
+                "color": v.color, "engine_number": v.engine_number, "chassis_number": v.chassis_number,
+                "fuel_type": fuel_names.get(v.fuel_type, v.fuel_type), "tank_capacity": v.tank_capacity,
+                "horsepower": v.horsepower, "country_of_manufacture": v.country_of_manufacture,
+                "seats_count": v.seats_count, "current_km": v.current_km,
+                "insurance_company": v.insurance_company,
+                "insurance_expiry": v.insurance_expiry.strftime("%d/%m/%Y") if v.insurance_expiry else None,
+                "registration_expiry": v.registration_expiry.strftime("%d/%m/%Y") if v.registration_expiry else None,
+                "status": VEH_STATUS_AR.get(v.status, v.status), "notes": v.notes,
+            })
+        return render_template(
+            "movement/vehicles_report.html", page_title="تقرير المركبات",
+            column_defs=column_defs, selected=selected, rows=rows,
+            vehicle_types=vehicle_types, search=search, type_id=type_id,
         )
 
 
