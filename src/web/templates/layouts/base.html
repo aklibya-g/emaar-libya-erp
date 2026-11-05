@@ -466,6 +466,10 @@
                 <span class="theme-dot light"></span>
                 <span>فاتح</span>
               </button>
+              <button class="theme-option" data-theme="gray">
+                <span class="theme-dot gray"></span>
+                <span>رصاصي</span>
+              </button>
               <button class="theme-option" data-theme="sky">
                 <span class="theme-dot sky"></span>
                 <span>سماوي</span>
@@ -615,7 +619,7 @@
 
     // Theme Switcher
     (function() {
-      const allowedThemes = ['light', 'sky', 'pistachio', 'dark', 'exec', 'naqi'];
+      const allowedThemes = ['light', 'gray', 'sky', 'pistachio', 'dark', 'exec', 'naqi'];
       let savedTheme = localStorage.getItem('emaar-theme') || 'sky';
       if (allowedThemes.indexOf(savedTheme) === -1) { savedTheme = 'sky'; localStorage.setItem('emaar-theme', 'sky'); }
       document.documentElement.setAttribute('data-theme', savedTheme);
