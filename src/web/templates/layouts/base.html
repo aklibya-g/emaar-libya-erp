@@ -461,7 +461,7 @@
               <i class="bi bi-palette-fill"></i>
             </button>
             <div class="theme-dropdown" id="themeDropdown">
-              <div class="theme-dropdown-title">اختر المظهر</div>
+               <div class="theme-dropdown-title"><span>اختر المظهر</span><button type="button" class="font-bold-toggle" id="fontBoldToggle" title="تفعيل الخط العريض">B</button></div>
               <button class="theme-option" data-theme="light">
                 <span class="theme-dot light"></span>
                 <span>فاتح</span>
@@ -627,6 +627,23 @@
 
       const themeToggle = document.getElementById('themeToggle');
       const themeDropdown = document.getElementById('themeDropdown');
+      const fontBoldToggle = document.getElementById('fontBoldToggle');
+
+      try {
+        const bold = localStorage.getItem('emaar-bold') === '1';
+        document.body.classList.toggle('font-bold-mode', bold);
+        if (fontBoldToggle) fontBoldToggle.classList.toggle('active', bold);
+      } catch (e) {}
+
+      if (fontBoldToggle) {
+        fontBoldToggle.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const active = !document.body.classList.contains('font-bold-mode');
+          document.body.classList.toggle('font-bold-mode', active);
+          fontBoldToggle.classList.toggle('active', active);
+          try { localStorage.setItem('emaar-bold', active ? '1' : '0'); } catch (err) {}
+        });
+      }
 
       themeToggle.addEventListener('click', function(e) {
         e.stopPropagation();
