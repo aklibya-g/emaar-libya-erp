@@ -172,6 +172,56 @@ def expiring_registration():
         )
 
 
+@vehicle_bp.route("/renewals", methods=["GET", "POST"])
+@login_required
+def vehicle_renewals():
+    """تجديد جماعي لتأمين المركبات أو فحصها الفني حسب الفلاتر."""
+    kind = request.form.get("kind", request.args.get("kind", "insurance"))
+    if kind not in ("insurance", "registration"):
+        kind = "insurance"
+    search = request.form.get("search", request.args.get("search", "")).strip()
+    type_id = request.form.get("type_id", request.args.get("type_id", "")).strip()
+    renewal_date = request.form.get("renewal_date", request.args.get("renewal_date", "")).strip()
+    field = Vehicle.insurance_expiry if kind == "insurance" else Vehicle.registration_expiry
+
+    with session_scope() as session:
+        vehicle_types = session.query(VehicleType).filter(VehicleType.is_active == True).order_by(VehicleType.name_ar).all()
+        q = session.query(Vehicle).filter(Vehicle.is_deleted == False)
+        if search:
+            q = q.filter(
+                (Vehicle.plate_number.ilike(f"%{search}%"))
+                | (Vehicle.emaar_number.ilike(f"%{search}%"))
+            )
+        if type_id:
+            q = q.filter(Vehicle.vehicle_type_id == type_id)
+
+        if request.method == "POST":
+            new_date = _parse_date(renewal_date)
+            if not new_date:
+                flash("يرجى إدخال تاريخ التجديد", "danger")
+            else:
+                vehicles_to_update = q.all()
+                for vehicle in vehicles_to_update:
+                    setattr(vehicle, field.key, new_date)
+                session.commit()
+                flash(f"تم تحديث تاريخ {('التأمين' if kind == 'insurance' else 'الفحص الفني')} لـ {len(vehicles_to_update)} مركبة", "success")
+                return redirect(url_for("vehicles.vehicle_renewals", kind=kind, search=search, type_id=type_id, renewal_date=renewal_date))
+
+        vehicles = q.order_by(Vehicle.plate_number).all()
+        today = date.today()
+        return render_template(
+            "vehicles/renewals.html",
+            vehicles=vehicles,
+            vehicle_types=vehicle_types,
+            kind=kind,
+            search=search,
+            type_id=type_id,
+            renewal_date=renewal_date,
+            field_name="insurance_expiry" if kind == "insurance" else "registration_expiry",
+            today=today,
+        )
+
+
 @vehicle_bp.route("/add", methods=["GET", "POST"])
 @login_required
 def vehicle_add():

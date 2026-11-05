@@ -1,0 +1,58 @@
+{% extends "layouts/base.html" %}
+{% block title %}تجديد تأمين وفحص المركبات | شركة اعمار ليبيا{% endblock %}
+{% block content %}
+<style>
+  .renewal-choice { display:block; padding:18px 20px; border-radius:14px; text-decoration:none; border:1px solid var(--border-color); background:var(--bg-card); transition:transform .15s, box-shadow .15s; }
+  .renewal-choice:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(0,0,0,.08); }
+  .renewal-choice.active { border:2px solid var(--accent); background:rgba(13,110,253,.06); }
+  .days-ok { color:#198754; background:#d1fae5; }
+  .days-expired { color:#dc3545; background:#fee2e2; }
+  .days-none { color:var(--text-muted); background:#f1f5f9; }
+</style>
+
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
+    <div class="d-flex align-items-center gap-4">
+      <a href="{{ url_for('vehicles.vehicle_dashboard') }}" class="back-btn-header"><i class="bi bi-arrow-right"></i>لوحة السيارات</a>
+      <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard_view') }}">لوحة التحكم</a></li><li class="breadcrumb-item"><a href="{{ url_for('vehicles.vehicle_dashboard') }}">قسم السيارات</a></li><li class="breadcrumb-item active">التجديدات</li></ol></nav>
+        <h1><i class="bi bi-arrow-repeat me-2"></i>تجديد تأمين وفحص المركبات</h1>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6"><a class="renewal-choice {% if kind == 'insurance' %}active{% endif %}" href="{{ url_for('vehicles.vehicle_renewals', kind='insurance') }}"><div class="d-flex align-items-center gap-3"><i class="bi bi-shield-check" style="font-size:2rem;color:#f59e0b;"></i><div><div class="fw-bold" style="color:var(--text-primary);">تجديد تأمين مركبات</div><small class="text-muted">تحديث تاريخ التأمين للمركبات المحددة</small></div></div></a></div>
+  <div class="col-md-6"><a class="renewal-choice {% if kind == 'registration' %}active{% endif %}" href="{{ url_for('vehicles.vehicle_renewals', kind='registration') }}"><div class="d-flex align-items-center gap-3"><i class="bi bi-clipboard2-check" style="font-size:2rem;color:#0d6efd;"></i><div><div class="fw-bold" style="color:var(--text-primary);">تجديد الفحص الفني مركبات</div><small class="text-muted">تحديث تاريخ الفحص الفني للمركبات المحددة</small></div></div></a></div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;">
+  <div class="card-header border-0" style="background:transparent;"><h6 class="mb-0 fw-bold">بحث وتطبيق تاريخ التجديد</h6></div>
+  <div class="card-body">
+    <form method="POST" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <div class="col-lg-3 col-md-6"><label class="form-label">رقم السيارة أو رقم إعمار</label><input type="text" name="search" class="form-control" value="{{ search }}" placeholder="اكتب الرقم للبحث"></div>
+      <div class="col-lg-3 col-md-6"><label class="form-label">نوع السيارة</label><select name="type_id" class="form-select"><option value="">كل الأنواع</option>{% for vt in vehicle_types %}<option value="{{ vt.id }}" {% if type_id == vt.id %}selected{% endif %}>{{ vt.name_ar }}</option>{% endfor %}</select></div>
+      <div class="col-lg-3 col-md-6"><label class="form-label">تجديد إلى تاريخ</label><input type="date" name="renewal_date" class="form-control" value="{{ renewal_date }}" required></div>
+      <div class="col-lg-3 col-md-6"><button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle me-1"></i>تطبيق على النتائج</button></div>
+    </form>
+    <div class="form-text mt-2">سيتم تحديث {{ 'تاريخ التأمين' if kind == 'insurance' else 'تاريخ الفحص الفني' }} لكل المركبات الظاهرة في الجدول بعد تطبيق الفلاتر.</div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;">
+  <div class="card-header border-0 d-flex justify-content-between align-items-center" style="background:transparent;"><h6 class="mb-0 fw-bold">المركبات المطابقة</h6><span class="badge bg-secondary">{{ vehicles|length }} مركبة</span></div>
+  <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>رقم السيارة</th><th>رقم إعمار</th><th>نوع السيارة</th><th>{{ 'تاريخ التأمين' if kind == 'insurance' else 'تاريخ الفحص الفني' }}</th><th>الحالة والأيام</th></tr></thead>
+    <tbody>
+      {% for vehicle in vehicles %}
+      {% set expiry = vehicle.insurance_expiry if kind == 'insurance' else vehicle.registration_expiry %}
+      {% set days = (expiry - today).days if expiry else none %}
+      <tr><td class="fw-bold">{{ vehicle.plate_number }}</td><td>{{ vehicle.emaar_number or '-' }}</td><td>{{ vehicle.vehicle_type.name_ar if vehicle.vehicle_type else '-' }}</td><td>{{ expiry.strftime('%d/%m/%Y') if expiry else 'غير محدد' }}</td><td>{% if days is none %}<span class="badge days-none">غير محدد</span>{% elif days < 0 %}<span class="badge days-expired">منتهي منذ {{ days|abs }} يوم</span>{% elif days == 0 %}<span class="badge days-expired">ينتهي اليوم</span>{% else %}<span class="badge days-ok">متبقي {{ days }} يوم</span>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="5" class="text-center text-muted py-4">لا توجد مركبات مطابقة للفلاتر</td></tr>{% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+{% endblock %}
