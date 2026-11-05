@@ -1209,5 +1209,29 @@
   {% endif %}
   {% include "layouts/print_hook.html" %}
   <!--EXTRA_JS_START-->{% block extra_js %}{% endblock %}<!--EXTRA_JS_END-->
+  <style>
+    .page-scroll-tools { position:fixed; left:-48px; bottom:28px; z-index:1050; display:flex; flex-direction:column; gap:7px; padding:7px; border:1px solid rgba(13,110,253,.22); border-left:0; border-radius:0 14px 14px 0; background:rgba(255,255,255,.88); box-shadow:0 8px 24px rgba(15,23,42,.16); backdrop-filter:blur(10px); transition:left .28s cubic-bezier(.2,.8,.2,1); }
+    .page-scroll-tools:hover, .page-scroll-tools:focus-within { left:8px; }
+    .page-scroll-tools::after { content:'↕'; position:absolute; right:-17px; top:50%; transform:translateY(-50%); width:17px; height:36px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(13,110,253,.22); border-left:0; border-radius:0 9px 9px 0; background:#fff; color:#0d6efd; font-size:13px; font-weight:800; }
+    .page-scroll-btn { width:34px; height:34px; border:0; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; cursor:pointer; transition:transform .18s, box-shadow .18s; }
+    .page-scroll-btn:hover { transform:scale(1.08); box-shadow:0 5px 12px rgba(13,110,253,.28); }
+    .page-scroll-up { background:linear-gradient(135deg,#2563eb,#06b6d4); }
+    .page-scroll-down { background:linear-gradient(135deg,#0f766e,#10b981); }
+    @media print { .page-scroll-tools { display:none !important; } }
+  </style>
+  <div class="page-scroll-tools" aria-label="التنقل في الصفحة">
+    <button type="button" class="page-scroll-btn page-scroll-up" title="الانتقال إلى أعلى الصفحة" aria-label="أعلى الصفحة"><i class="bi bi-chevron-up"></i></button>
+    <button type="button" class="page-scroll-btn page-scroll-down" title="الانتقال إلى أسفل الصفحة" aria-label="أسفل الصفحة"><i class="bi bi-chevron-down"></i></button>
+  </div>
+  <script>
+    (function () {
+      var tools = document.querySelector('.page-scroll-tools');
+      if (!tools) return;
+      var up = tools.querySelector('.page-scroll-up');
+      var down = tools.querySelector('.page-scroll-down');
+      up.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      down.addEventListener('click', function () { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); });
+    })();
+  </script>
 </body>
 </html>
