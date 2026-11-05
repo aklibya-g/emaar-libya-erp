@@ -2,7 +2,7 @@ from datetime import date, datetime
 import re
 from sqlalchemy.exc import IntegrityError
 
-from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify
+from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, session as flask_session
 from flask_login import login_required, current_user
 from src.core.database.connection import session_scope
 from src.core.models.base_models import Warehouse, Item, StockTransaction, generate_uuid, VehicleType, Driver
@@ -108,7 +108,29 @@ def vehicle_list():
         type_id = request.args.get("type_id", "").strip()
         status = request.args.get("status", "").strip()
 
+        sort_fields = {
+            "plate_number": Vehicle.plate_number, "emaar_number": Vehicle.emaar_number,
+            "vehicle_type": VehicleType.name_ar,
+            "brand": Vehicle.brand, "model": Vehicle.model, "year": Vehicle.year,
+            "seats_count": Vehicle.seats_count, "status": Vehicle.status,
+            "created_at": Vehicle.created_at,
+        }
+        sort_key = request.args.get("sort", "").strip()
+        sort_dir = request.args.get("dir", "").strip().lower()
+        if request.args.get("clear_sort") == "1":
+            flask_session.pop("vehicle_list_sort", None)
+            sort_key, sort_dir = "created_at", "desc"
+        elif sort_key in sort_fields and sort_dir in ("asc", "desc"):
+            flask_session["vehicle_list_sort"] = {"key": sort_key, "dir": sort_dir}
+        else:
+            saved_sort = flask_session.get("vehicle_list_sort", {})
+            sort_key, sort_dir = saved_sort.get("key", "created_at"), saved_sort.get("dir", "desc")
+            if sort_key not in sort_fields or sort_dir not in ("asc", "desc"):
+                sort_key, sort_dir = "created_at", "desc"
+
         q = session.query(Vehicle).filter(Vehicle.is_deleted == False)
+        if sort_key == "vehicle_type":
+            q = q.join(VehicleType, Vehicle.vehicle_type_id == VehicleType.id)
         if search:
             q = q.filter(
                 (Vehicle.plate_number.ilike(f"%{search}%"))
@@ -121,7 +143,8 @@ def vehicle_list():
         if status:
             q = q.filter(Vehicle.status == status)
 
-        vehicles = q.order_by(Vehicle.plate_number).all()
+        order_column = sort_fields[sort_key]
+        vehicles = q.order_by(order_column.asc() if sort_dir == "asc" else order_column.desc()).all()
         total_count = session.query(Vehicle).filter(Vehicle.is_deleted == False).count()
         vehicle_types = session.query(VehicleType).filter(VehicleType.is_active == True).all()
         open_stops = session.query(VehicleStoppage).filter(VehicleStoppage.closed == False).all()
@@ -130,7 +153,7 @@ def vehicle_list():
             vehicles=vehicles, vehicle_types=vehicle_types,
             search=search, type_id=type_id, status=status,
             open_stop_map=open_stop_map,
-            total_count=total_count,
+            total_count=total_count, sort_key=sort_key, sort_dir=sort_dir,
         )
 
 

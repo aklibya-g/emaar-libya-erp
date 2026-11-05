@@ -4,6 +4,10 @@
 <style>
 .btn-delete-all { background: linear-gradient(135deg, #f87171, #ef4444); border: none; color: #fff; padding: 10px 20px; border-radius: 12px; font-weight: 700; font-size: 13px; box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3); transition: var(--transition-normal); display: inline-flex; align-items: center; gap: 8px; }
 .btn-delete-all:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(239, 68, 68, 0.4); color: #fff; }
+.sort-link { color:inherit; text-decoration:none; display:inline-flex; align-items:center; gap:4px; }
+.sort-link:hover { color:var(--accent); }
+.sort-arrow { color:#dc3545; font-size:10px; font-weight:900; }
+.sort-clear { font-size:11px; border-radius:8px; }
 </style>
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
@@ -59,6 +63,9 @@
       <div class="col-md-2">
         <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search me-1"></i>بحث</button>
       </div>
+      <div class="col-md-2">
+        <a href="{{ url_for('vehicles.vehicle_list', search=search, type_id=type_id, status=status, clear_sort=1) }}" class="btn btn-outline-danger w-100 sort-clear"><i class="bi bi-x-circle me-1"></i>إلغاء الترتيب</a>
+      </div>
     </form>
   </div>
 </div>
@@ -69,14 +76,10 @@
       <table class="table table-hover mb-0">
         <thead>
           <tr>
-            <th>رقم اللوحة</th>
-            <th>رقم اعمار</th>
-            <th>النوع</th>
-            <th>الماركة</th>
-            <th>الموديل</th>
-            <th>السنة</th>
-            <th>المقاعد</th>
-            <th>الحالة</th>
+            {% for key, label in [('plate_number','رقم اللوحة'),('emaar_number','رقم اعمار'),('vehicle_type','النوع'),('brand','الماركة'),('model','الموديل'),('year','السنة'),('seats_count','المقاعد'),('status','الحالة')] %}
+            {% set next_dir = 'asc' if sort_key != key or sort_dir == 'desc' else 'desc' %}
+            <th><a class="sort-link" href="{{ url_for('vehicles.vehicle_list', search=search, type_id=type_id, status=status, sort=key, dir=next_dir) }}">{{ label }}{% if sort_key == key %}<span class="sort-arrow">{{ '↑' if sort_dir == 'asc' else '↓' }}</span>{% endif %}</a></th>
+            {% endfor %}
             <th>إجراءات</th>
           </tr>
         </thead>
