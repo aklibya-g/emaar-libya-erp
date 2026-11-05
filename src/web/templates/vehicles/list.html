@@ -76,7 +76,7 @@
       <table class="table table-hover mb-0">
         <thead>
           <tr>
-            {% for key, label in [('plate_number','رقم اللوحة'),('emaar_number','رقم اعمار'),('vehicle_type','النوع'),('brand','الماركة'),('model','الموديل'),('year','السنة'),('seats_count','المقاعد'),('status','الحالة')] %}
+            {% for key, label in [('plate_number','رقم اللوحة'),('emaar_number','رقم اعمار'),('vehicle_type','النوع'),('brand','الماركة'),('model','الموديل'),('year','السنة'),('seats_count','المقاعد'),('status','الحالة'),('created_at','تاريخ الإضافة')] %}
             {% set next_dir = 'asc' if sort_key != key or sort_dir == 'desc' else 'desc' %}
             <th><a class="sort-link" href="{{ url_for('vehicles.vehicle_list', search=search, type_id=type_id, status=status, sort=key, dir=next_dir) }}">{{ label }}{% if sort_key == key %}<span class="sort-arrow">{{ '↑' if sort_dir == 'asc' else '↓' }}</span>{% endif %}</a></th>
             {% endfor %}
@@ -102,6 +102,7 @@
               {% elif v.status == 'maintenance' %}<span class="badge bg-warning text-dark">صيانة</span>
               {% else %}<span class="badge bg-secondary">متوقف</span>{% endif %}
             </td>
+            <td>{{ v.created_at.strftime('%d/%m/%Y %H:%M') if v.created_at else '-' }}</td>
             <td>
               <div class="btn-group btn-group-sm">
                 <a href="{{ url_for('vehicles.vehicle_detail', id=v.id) }}" class="btn btn-outline-info" title="تفاصيل"><i class="bi bi-eye"></i></a>
