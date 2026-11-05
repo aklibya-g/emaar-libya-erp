@@ -9,6 +9,13 @@
   input[name="current_km"]::-webkit-outer-spin-button,
   input[name="current_km"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
   input[name="tank_capacity"], input[name="seats_count"], input[name="current_km"] { -moz-appearance:textfield; }
+  .date-box { display:flex; align-items:center; gap:2px; border:1px solid var(--border-color); border-radius:8px; min-height:31px; padding:0 7px; direction:ltr; background:var(--bg-card); }
+  .date-box:focus-within { border-color:#86b7fe; box-shadow:0 0 0 .2rem rgba(13,110,253,.15); }
+  .date-box input { border:0 !important; box-shadow:none !important; outline:0 !important; padding:4px 1px; text-align:center; direction:ltr; min-width:0; }
+  .date-box .date-day, .date-box .date-month { width:32px; }
+  .date-box .date-year { width:52px; }
+  .date-box .date-separator { color:var(--text-muted); }
+  .date-box .date-calendar { border:0; background:transparent; color:var(--text-muted); padding:2px 3px; cursor:pointer; }
 </style>
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
@@ -200,13 +207,27 @@
           </div>
           <div class="col-md-6">
             <label class="form-label" style="font-size:12px;">تاريخ انتهاء التأمين</label>
-            <input type="hidden" name="insurance_expiry" value="{{ vehicle.insurance_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.insurance_expiry else '' }}">
-            <input type="text" class="form-control form-control-sm date-segment-field" data-hidden="insurance_expiry" value="{{ vehicle.insurance_expiry.strftime('%d/%m/%Y') if vehicle and vehicle.insurance_expiry else '' }}" placeholder="يوم/شهر/سنة" maxlength="10" inputmode="numeric" autocomplete="off">
+            <div class="date-box" data-date-name="insurance_expiry">
+              <input type="number" class="date-day" placeholder="dd" min="1" max="31" inputmode="numeric" value="{{ vehicle.insurance_expiry.day if vehicle and vehicle.insurance_expiry else '' }}">
+              <span class="date-separator">/</span>
+              <input type="number" class="date-month" placeholder="mm" min="1" max="12" inputmode="numeric" value="{{ vehicle.insurance_expiry.month if vehicle and vehicle.insurance_expiry else '' }}">
+              <span class="date-separator">/</span>
+              <input type="number" class="date-year" placeholder="yyyy" min="2000" max="2200" inputmode="numeric" value="{{ vehicle.insurance_expiry.year if vehicle and vehicle.insurance_expiry else '' }}">
+              <button type="button" class="date-calendar" title="فتح التقويم" onclick="openDatePicker(this)"><i class="bi bi-calendar3"></i></button>
+              <input type="hidden" name="insurance_expiry" value="{{ vehicle.insurance_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.insurance_expiry else '' }}">
+            </div>
           </div>
           <div class="col-md-6">
             <label class="form-label" style="font-size:12px;">تاريخ الفحص الفني</label>
-            <input type="hidden" name="registration_expiry" value="{{ vehicle.registration_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.registration_expiry else '' }}">
-            <input type="text" class="form-control form-control-sm date-segment-field" data-hidden="registration_expiry" value="{{ vehicle.registration_expiry.strftime('%d/%m/%Y') if vehicle and vehicle.registration_expiry else '' }}" placeholder="يوم/شهر/سنة" maxlength="10" inputmode="numeric" autocomplete="off">
+            <div class="date-box" data-date-name="registration_expiry">
+              <input type="number" class="date-day" placeholder="dd" min="1" max="31" inputmode="numeric" value="{{ vehicle.registration_expiry.day if vehicle and vehicle.registration_expiry else '' }}">
+              <span class="date-separator">/</span>
+              <input type="number" class="date-month" placeholder="mm" min="1" max="12" inputmode="numeric" value="{{ vehicle.registration_expiry.month if vehicle and vehicle.registration_expiry else '' }}">
+              <span class="date-separator">/</span>
+              <input type="number" class="date-year" placeholder="yyyy" min="2000" max="2200" inputmode="numeric" value="{{ vehicle.registration_expiry.year if vehicle and vehicle.registration_expiry else '' }}">
+              <button type="button" class="date-calendar" title="فتح التقويم" onclick="openDatePicker(this)"><i class="bi bi-calendar3"></i></button>
+              <input type="hidden" name="registration_expiry" value="{{ vehicle.registration_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.registration_expiry else '' }}">
+            </div>
           </div>
           <div class="col-md-12">
             <label class="form-label" style="font-size:12px;">ملاحظات</label>
@@ -253,30 +274,42 @@
 </div>
 
 <script>
-document.querySelectorAll('.date-segment-field').forEach(function(input) {
-  const hidden = document.querySelector('input[name="' + input.dataset.hidden + '"]');
+document.querySelectorAll('.date-box').forEach(function(box) {
+  const parts = [...box.querySelectorAll('input:not([type="hidden"])')];
+  const hidden = box.querySelector('input[type="hidden"]');
   function syncDate() {
-    const digits = input.value.replace(/[^0-9]/g, '').slice(0, 8);
-    let formatted = digits;
-    if (digits.length > 2) formatted = digits.slice(0, 2) + '/' + digits.slice(2);
-    if (digits.length > 4) formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
-    input.value = formatted;
-    const match = formatted.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    hidden.value = match ? match[3] + '-' + match[2] + '-' + match[1] : '';
+    const day = parts[0].value, month = parts[1].value, year = parts[2].value;
+    hidden.value = day && month && year ? year.padStart(4, '0') + '-' + month.padStart(2, '0') + '-' + day.padStart(2, '0') : '';
   }
-  input.addEventListener('input', syncDate);
-  input.addEventListener('focus', function() {
-    if (!input.value) input.setSelectionRange(0, 0);
-  });
-  input.addEventListener('keydown', function(event) {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    const position = input.selectionStart || 0;
-    if (position <= 2) input.setSelectionRange(3, 5);
-    else if (position <= 5) input.setSelectionRange(6, 10);
-    else input.setSelectionRange(0, 2);
+  parts.forEach(function(input, index) {
+    input.addEventListener('input', syncDate);
+    input.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        parts[(index + 1) % parts.length].focus();
+        parts[(index + 1) % parts.length].select();
+      }
+    });
   });
 });
+
+function openDatePicker(button) {
+  const box = button.closest('.date-box');
+  const hidden = box.querySelector('input[type="hidden"]');
+  const picker = document.createElement('input');
+  picker.type = 'date'; picker.value = hidden.value; picker.style.position = 'fixed'; picker.style.opacity = '0';
+  document.body.appendChild(picker);
+  picker.addEventListener('change', function() {
+    hidden.value = picker.value;
+    const [year, month, day] = picker.value.split('-');
+    const parts = box.querySelectorAll('input:not([type="hidden"])');
+    if (day) parts[0].value = Number(day);
+    if (month) parts[1].value = Number(month);
+    if (year) parts[2].value = Number(year);
+    picker.remove();
+  });
+  picker.showPicker ? picker.showPicker() : picker.click();
+}
 
 function manageInsuranceCompany(action) {
   const input = document.getElementById('insuranceCompany');
