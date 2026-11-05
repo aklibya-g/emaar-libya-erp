@@ -8,6 +8,9 @@
   .days-ok { color:#198754; background:#d1fae5; }
   .days-expired { color:#dc3545; background:#fee2e2; }
   .days-none { color:var(--text-muted); background:#f1f5f9; }
+  .renewal-counter { width:112px; height:112px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:auto; box-shadow:0 6px 18px rgba(0,0,0,.08); }
+  .renewal-counter strong { font-size:29px; line-height:1; }
+  .renewal-counter small { font-size:11px; margin-top:7px; }
 </style>
 
 <div class="page-header">
@@ -25,6 +28,11 @@
 <div class="row g-3 mb-3">
   <div class="col-md-6"><a class="renewal-choice {% if kind == 'insurance' %}active{% endif %}" href="{{ url_for('vehicles.vehicle_renewals', kind='insurance') }}"><div class="d-flex align-items-center gap-3"><i class="bi bi-shield-check" style="font-size:2rem;color:#f59e0b;"></i><div><div class="fw-bold" style="color:var(--text-primary);">تجديد تأمين مركبات</div><small class="text-muted">تحديث تاريخ التأمين للمركبات المحددة</small></div></div></a></div>
   <div class="col-md-6"><a class="renewal-choice {% if kind == 'registration' %}active{% endif %}" href="{{ url_for('vehicles.vehicle_renewals', kind='registration') }}"><div class="d-flex align-items-center gap-3"><i class="bi bi-clipboard2-check" style="font-size:2rem;color:#0d6efd;"></i><div><div class="fw-bold" style="color:var(--text-primary);">تجديد الفحص الفني مركبات</div><small class="text-muted">تحديث تاريخ الفحص الفني للمركبات المحددة</small></div></div></a></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6"><div class="card border-0 shadow-sm h-100" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;"><div class="card-body d-flex align-items-center gap-3"><div class="renewal-counter" style="background:#e0f2fe;color:#0369a1;"><strong>{{ all_count }}</strong><small>سيارة</small></div><div><div class="fw-bold" style="color:var(--text-primary);">قبل الفلتر</div><small class="text-muted">إجمالي المركبات المسجلة</small></div></div></div></div>
+  <div class="col-md-6"><div class="card border-0 shadow-sm h-100" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;"><div class="card-body d-flex align-items-center gap-3"><div class="renewal-counter" style="background:#dcfce7;color:#15803d;"><strong>{{ filtered_count }}</strong><small>سيارة</small></div><div><div class="fw-bold" style="color:var(--text-primary);">بعد الفلتر</div><small class="text-muted">المركبات التي سيطبق عليها التجديد</small></div></div></div></div>
 </div>
 
 <div class="card border-0 shadow-sm mb-3" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;">

@@ -186,6 +186,7 @@ def vehicle_renewals():
 
     with session_scope() as session:
         vehicle_types = session.query(VehicleType).filter(VehicleType.is_active == True).order_by(VehicleType.name_ar).all()
+        all_count = session.query(Vehicle).filter(Vehicle.is_deleted == False).count()
         q = session.query(Vehicle).filter(Vehicle.is_deleted == False)
         if search:
             q = q.filter(
@@ -219,6 +220,8 @@ def vehicle_renewals():
             renewal_date=renewal_date,
             field_name="insurance_expiry" if kind == "insurance" else "registration_expiry",
             today=today,
+            all_count=all_count,
+            filtered_count=len(vehicles),
         )
 
 
