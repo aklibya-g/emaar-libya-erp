@@ -3,8 +3,12 @@
 {% block content %}
 <style>
   input[name="tank_capacity"]::-webkit-outer-spin-button,
-  input[name="tank_capacity"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
-  input[name="tank_capacity"] { -moz-appearance:textfield; }
+  input[name="tank_capacity"]::-webkit-inner-spin-button,
+  input[name="seats_count"]::-webkit-outer-spin-button,
+  input[name="seats_count"]::-webkit-inner-spin-button,
+  input[name="current_km"]::-webkit-outer-spin-button,
+  input[name="current_km"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  input[name="tank_capacity"], input[name="seats_count"], input[name="current_km"] { -moz-appearance:textfield; }
 </style>
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
