@@ -424,6 +424,7 @@ def vehicle_edit(id):
 
         vehicle_types = session.query(VehicleType).filter(VehicleType.is_active == True).all()
         drivers = session.query(Driver).filter(Driver.is_deleted == False, Driver.status == "active").all()
+        insurance_companies = session.query(InsuranceCompany).order_by(InsuranceCompany.name).all()
 
         if request.method == "POST":
             old_driver_id = vehicle.driver_id
