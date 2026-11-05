@@ -1,11 +1,13 @@
 from datetime import date, datetime
+import re
+from sqlalchemy.exc import IntegrityError
 
 from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify
 from flask_login import login_required, current_user
 from src.core.database.connection import session_scope
 from src.core.models.base_models import Warehouse, Item, StockTransaction, generate_uuid, VehicleType, Driver
 from src.core.models.vehicle_models import (
-    Vehicle, VehicleMaintenance, VehicleBreakdown,
+    Vehicle, InsuranceCompany, VehicleMaintenance, VehicleBreakdown,
     VehicleExpense, VehicleFuel, VehicleSparePart,
     VehicleDocument, VehicleDriverLog, VehicleStoppage,
 )
@@ -179,20 +181,34 @@ def vehicle_add():
             Driver.is_deleted == False,
             Driver.status == "active"
         ).all()
+        insurance_companies = session.query(InsuranceCompany).order_by(InsuranceCompany.name).all()
 
         if request.method == "POST":
             plate_number = request.form.get("plate_number", "").strip()
+            plate_number = _normalize_plate(plate_number)
+            city = request.form.get("city", "").strip() or None
             vehicle_type_id = request.form.get("vehicle_type_id", "").strip()
             if not plate_number or not vehicle_type_id:
                 flash("رقم اللوحة ونوع السيارة مطلوبان", "danger")
                 return render_template("vehicles/form.html",
-                    vehicle_types=vehicle_types, drivers=drivers, vehicle=None,
+                    vehicle_types=vehicle_types, drivers=drivers, insurance_companies=insurance_companies, vehicle=None,
+                    seats_map={vt.id: vt.seats_count for vt in vehicle_types if vt.seats_count})
+            if not plate_number.isdigit():
+                flash("رقم اللوحة يجب أن يتكون من أرقام فقط", "danger")
+                return render_template("vehicles/form.html",
+                    vehicle_types=vehicle_types, drivers=drivers, insurance_companies=insurance_companies, vehicle=None,
+                    seats_map={vt.id: vt.seats_count for vt in vehicle_types if vt.seats_count})
+            if session.query(Vehicle).filter(Vehicle.plate_number == plate_number).first():
+                flash("لا يمكن إضافة سيارة مكررة بنفس رقم اللوحة", "danger")
+                return render_template("vehicles/form.html",
+                    vehicle_types=vehicle_types, drivers=drivers, insurance_companies=insurance_companies, vehicle=None,
                     seats_map={vt.id: vt.seats_count for vt in vehicle_types if vt.seats_count})
 
             new_driver_id = request.form.get("driver_id", "").strip() or None
 
             vehicle = Vehicle(
                 plate_number=plate_number,
+                city=city,
                 emaar_number=request.form.get("emaar_number", "").strip() or None,
                 vehicle_type_id=vehicle_type_id,
                 brand=request.form.get("brand", "").strip() or None,
@@ -208,13 +224,21 @@ def vehicle_add():
                 seats_count=int(request.form.get("seats_count") or 0) or None,
                 current_km=_parse_float(request.form.get("current_km")),
                 insurance_expiry=_parse_date(request.form.get("insurance_expiry")),
+                insurance_company=request.form.get("insurance_company", "").strip() or None,
                 registration_expiry=_parse_date(request.form.get("registration_expiry")),
                 status=request.form.get("status", "active"),
                 driver_id=new_driver_id,
                 notes=request.form.get("notes", "").strip() or None,
             )
             session.add(vehicle)
-            session.flush()
+            try:
+                session.flush()
+            except IntegrityError:
+                session.rollback()
+                flash("لا يمكن إضافة سيارة مكررة بنفس رقم اللوحة", "danger")
+                return render_template("vehicles/form.html",
+                    vehicle_types=vehicle_types, drivers=drivers, insurance_companies=insurance_companies, vehicle=None,
+                    seats_map={vt.id: vt.seats_count for vt in vehicle_types if vt.seats_count})
 
             if new_driver_id:
                 log = VehicleDriverLog(
@@ -230,6 +254,7 @@ def vehicle_add():
 
         return render_template("vehicles/form.html",
             vehicle_types=vehicle_types, drivers=drivers, vehicle=None,
+            insurance_companies=insurance_companies,
             seats_map={vt.id: vt.seats_count for vt in vehicle_types if vt.seats_count})
 
 
@@ -285,6 +310,7 @@ def vehicle_detail(id):
         items = session.query(Item).filter(Item.is_active == True).all()
         warehouses = session.query(Warehouse).filter(Warehouse.status == "active").all()
         drivers = session.query(Driver).filter(Driver.is_deleted == False, Driver.status == "active").all()
+        insurance_companies = session.query(InsuranceCompany).order_by(InsuranceCompany.name).all()
 
         driver_photo = None
         if vehicle.driver:
@@ -328,7 +354,20 @@ def vehicle_edit(id):
             if "driver_id" in request.form:
                 new_driver_id = request.form.get("driver_id", "").strip() or None
 
-            vehicle.plate_number = request.form.get("plate_number", "").strip()
+            plate_number = _normalize_plate(request.form.get("plate_number", ""))
+            if not plate_number.isdigit():
+                flash("رقم اللوحة يجب أن يتكون من أرقام فقط", "danger")
+                return render_template("vehicles/form.html", vehicle_types=vehicle_types, drivers=drivers,
+                    insurance_companies=insurance_companies, vehicle=vehicle,
+                    seats_map={vt.id: vt.seats_count for vt in vehicle_types if vt.seats_count})
+            duplicate = session.query(Vehicle).filter(Vehicle.plate_number == plate_number, Vehicle.id != id).first()
+            if duplicate:
+                flash("لا يمكن استخدام رقم لوحة موجود مسبقاً", "danger")
+                return render_template("vehicles/form.html", vehicle_types=vehicle_types, drivers=drivers,
+                    insurance_companies=insurance_companies, vehicle=vehicle,
+                    seats_map={vt.id: vt.seats_count for vt in vehicle_types if vt.seats_count})
+            vehicle.plate_number = plate_number
+            vehicle.city = request.form.get("city", "").strip() or None
             vehicle.emaar_number = request.form.get("emaar_number", "").strip() or None
             vehicle.vehicle_type_id = request.form.get("vehicle_type_id", "").strip()
             vehicle.brand = request.form.get("brand", "").strip() or None
@@ -344,6 +383,7 @@ def vehicle_edit(id):
             vehicle.seats_count = int(request.form.get("seats_count") or 0) or None
             vehicle.current_km = _parse_float(request.form.get("current_km"))
             vehicle.insurance_expiry = _parse_date(request.form.get("insurance_expiry"))
+            vehicle.insurance_company = request.form.get("insurance_company", "").strip() or None
             vehicle.registration_expiry = _parse_date(request.form.get("registration_expiry"))
             vehicle.status = request.form.get("status", "active")
             vehicle.driver_id = new_driver_id
@@ -373,7 +413,31 @@ def vehicle_edit(id):
 
         return render_template("vehicles/form.html",
             vehicle_types=vehicle_types, drivers=drivers, vehicle=vehicle,
+            insurance_companies=insurance_companies,
             seats_map={vt.id: vt.seats_count for vt in vehicle_types if vt.seats_count})
+
+
+@vehicle_bp.route("/insurance-companies/add", methods=["POST"])
+@login_required
+def insurance_company_add():
+    name = request.form.get("name", "").strip()
+    if name:
+        with session_scope() as session:
+            if not session.query(InsuranceCompany).filter(InsuranceCompany.name == name).first():
+                session.add(InsuranceCompany(name=name))
+    return redirect(request.form.get("next") or url_for("vehicles.vehicle_add"))
+
+
+@vehicle_bp.route("/insurance-companies/delete", methods=["POST"])
+@login_required
+def insurance_company_delete():
+    name = request.form.get("name", "").strip()
+    if name:
+        with session_scope() as session:
+            company = session.query(InsuranceCompany).filter(InsuranceCompany.name == name).first()
+            if company:
+                session.delete(company)
+    return redirect(request.form.get("next") or url_for("vehicles.vehicle_add"))
 
 
 @vehicle_bp.route("/<id>/maintenance/add", methods=["POST"])
@@ -826,6 +890,12 @@ def api_vehicle_type(id):
 def _parse_date(value):
     if not value or not value.strip():
         return None
+
+
+def _normalize_plate(value):
+    """توحيد الأرقام العربية إلى لاتينية قبل تطبيق قيد رقم اللوحة."""
+    value = (value or "").strip()
+    return value.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789"))
     try:
         return date.fromisoformat(value.strip())
     except (ValueError, TypeError):

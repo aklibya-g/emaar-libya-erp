@@ -17,6 +17,7 @@ class Vehicle(Base, TimestampMixin, SoftDeleteMixin):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
     plate_number: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)
+    city: Mapped[Optional[str]] = mapped_column(String(100), default=None)
     emaar_number: Mapped[Optional[str]] = mapped_column(String(20), default=None, unique=True)
     vehicle_type_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("vehicle_types.id"), nullable=False
@@ -34,6 +35,7 @@ class Vehicle(Base, TimestampMixin, SoftDeleteMixin):
     seats_count: Mapped[Optional[int]] = mapped_column(Integer, default=None)
     current_km: Mapped[Optional[float]] = mapped_column(Float, default=0)
     insurance_expiry: Mapped[Optional[date]] = mapped_column(Date, default=None)
+    insurance_company: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     registration_expiry: Mapped[Optional[date]] = mapped_column(Date, default=None)
     status: Mapped[str] = mapped_column(String(20), default="active")
     notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
@@ -62,6 +64,15 @@ class Vehicle(Base, TimestampMixin, SoftDeleteMixin):
     driver_logs: Mapped[List["VehicleDriverLog"]] = relationship(
         back_populates="vehicle", cascade="all, delete-orphan"
     )
+
+
+class InsuranceCompany(Base, TimestampMixin):
+    """شركات التأمين المتاحة للاختيار في بيانات المركبات."""
+    __tablename__ = "insurance_companies"
+    __table_args__ = {'extend_existing': True}
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    name: Mapped[str] = mapped_column(String(200), unique=True, nullable=False, index=True)
 
 
 class VehicleMaintenance(Base, TimestampMixin):

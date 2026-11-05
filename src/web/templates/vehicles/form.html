@@ -1,6 +1,11 @@
 {% extends "layouts/base.html" %}
 {% block title %}{{ 'تعديل السيارة' if vehicle else 'إضافة سيارة جديدة' }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 {% block content %}
+<style>
+  .date-parts { display:flex; gap:4px; direction:ltr; }
+  .date-parts .date-part { text-align:center; direction:rtl; }
+  .date-parts .date-year { flex:1.4; }
+</style>
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
     <div class="d-flex align-items-center gap-4">
@@ -39,7 +44,12 @@
         <div class="row g-2">
           <div class="col-md-3">
             <label class="form-label" style="font-size:12px;">رقم اللوحة <span class="text-danger">*</span></label>
-            <input type="text" name="plate_number" class="form-control form-control-sm" value="{{ vehicle.plate_number if vehicle else '' }}" required placeholder="مثال: 12345">
+            <input type="text" name="plate_number" class="form-control form-control-sm" value="{{ vehicle.plate_number if vehicle else '' }}" required placeholder="مثال: 12345" inputmode="numeric" pattern="[0-9]+" maxlength="20" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+            <div class="form-text">أرقام فقط، ولا يمكن تكرار رقم اللوحة.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" style="font-size:12px;">المدينة</label>
+            <input type="text" name="city" class="form-control form-control-sm" value="{{ vehicle.city if vehicle else '' }}" placeholder="اكتب المدينة">
           </div>
           <div class="col-md-3">
             <label class="form-label" style="font-size:12px;">رقم اعمار</label>
@@ -173,13 +183,34 @@
       </div>
       <div class="card-body pt-2 px-4 pb-3">
         <div class="row g-2">
-          <div class="col-md-3">
-            <label class="form-label" style="font-size:12px;">تاريخ انتهاء التأمين</label>
-            <input type="date" name="insurance_expiry" class="form-control form-control-sm" value="{{ vehicle.insurance_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.insurance_expiry else '' }}">
+          <div class="col-md-6">
+            <label class="form-label" style="font-size:12px;">شركة التأمين</label>
+            <div class="input-group input-group-sm">
+              <input type="text" name="insurance_company" id="insuranceCompany" class="form-control" list="insuranceCompanyList" autocomplete="off" value="{{ vehicle.insurance_company if vehicle else '' }}" placeholder="اكتب للبحث عن الشركة">
+              <button type="button" class="btn btn-success" onclick="manageInsuranceCompany('add')" title="إضافة شركة"><i class="bi bi-plus-lg"></i></button>
+              <button type="button" class="btn btn-outline-danger" onclick="manageInsuranceCompany('delete')" title="حذف الشركة المحددة"><i class="bi bi-trash"></i></button>
+            </div>
+            <datalist id="insuranceCompanyList">
+              {% for company in insurance_companies or [] %}<option value="{{ company.name }}">{% endfor %}
+            </datalist>
           </div>
-          <div class="col-md-3">
+          <div class="col-md-6">
+            <label class="form-label" style="font-size:12px;">تاريخ انتهاء التأمين</label>
+            <div class="date-parts" data-date-prefix="insurance">
+              <input type="hidden" name="insurance_expiry" value="{{ vehicle.insurance_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.insurance_expiry else '' }}">
+              <input type="number" class="form-control form-control-sm date-part" data-part="day" placeholder="اليوم" min="1" max="31" value="{{ vehicle.insurance_expiry.day if vehicle and vehicle.insurance_expiry else '' }}">
+              <input type="number" class="form-control form-control-sm date-part" data-part="month" placeholder="الشهر" min="1" max="12" value="{{ vehicle.insurance_expiry.month if vehicle and vehicle.insurance_expiry else '' }}">
+              <input type="number" class="form-control form-control-sm date-part date-year" data-part="year" placeholder="السنة" min="2000" max="2200" value="{{ vehicle.insurance_expiry.year if vehicle and vehicle.insurance_expiry else '' }}">
+            </div>
+          </div>
+          <div class="col-md-6">
             <label class="form-label" style="font-size:12px;">تاريخ الفحص الفني</label>
-            <input type="date" name="registration_expiry" class="form-control form-control-sm" value="{{ vehicle.registration_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.registration_expiry else '' }}">
+            <div class="date-parts" data-date-prefix="registration">
+              <input type="hidden" name="registration_expiry" value="{{ vehicle.registration_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.registration_expiry else '' }}">
+              <input type="number" class="form-control form-control-sm date-part" data-part="day" placeholder="اليوم" min="1" max="31" value="{{ vehicle.registration_expiry.day if vehicle and vehicle.registration_expiry else '' }}">
+              <input type="number" class="form-control form-control-sm date-part" data-part="month" placeholder="الشهر" min="1" max="12" value="{{ vehicle.registration_expiry.month if vehicle and vehicle.registration_expiry else '' }}">
+              <input type="number" class="form-control form-control-sm date-part date-year" data-part="year" placeholder="السنة" min="2000" max="2200" value="{{ vehicle.registration_expiry.year if vehicle and vehicle.registration_expiry else '' }}">
+            </div>
           </div>
           <div class="col-md-12">
             <label class="form-label" style="font-size:12px;">ملاحظات</label>
@@ -226,6 +257,43 @@
 </div>
 
 <script>
+document.querySelectorAll('.date-parts').forEach(function(group) {
+  const parts = Array.from(group.querySelectorAll('.date-part'));
+  const hidden = group.querySelector('input[type="hidden"]');
+  function sync() {
+    const day = parts[0].value, month = parts[1].value, year = parts[2].value;
+    hidden.value = day && month && year ? year.padStart(4, '0') + '-' + month.padStart(2, '0') + '-' + day.padStart(2, '0') : '';
+  }
+  parts.forEach(function(input, index) {
+    input.addEventListener('input', sync);
+    input.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (index < parts.length - 1) parts[index + 1].focus();
+        else {
+          const next = document.querySelector('[data-date-prefix="registration"] .date-part');
+          if (next && group.dataset.datePrefix === 'insurance') next.focus();
+        }
+      }
+    });
+  });
+});
+
+function manageInsuranceCompany(action) {
+  const input = document.getElementById('insuranceCompany');
+  const name = input.value.trim();
+  if (!name) { alert('اكتب اسم شركة التأمين أولاً'); input.focus(); return; }
+  if (action === 'delete' && !confirm('حذف شركة التأمين المحددة؟')) return;
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = action === 'add' ? '/vehicles/insurance-companies/add' : '/vehicles/insurance-companies/delete';
+  form.innerHTML = '<input type="hidden" name="name"><input type="hidden" name="next">';
+  form.elements.name.value = name;
+  form.elements.next.value = window.location.pathname;
+  const csrf = document.createElement('input'); csrf.type = 'hidden'; csrf.name = 'csrf_token'; csrf.value = '{{ csrf_token() }}';
+  form.appendChild(csrf); document.body.appendChild(form); form.submit();
+}
+
 function deleteSelectOption(selectId) {
   const select = document.getElementById(selectId);
   if (select.selectedIndex <= 0) {

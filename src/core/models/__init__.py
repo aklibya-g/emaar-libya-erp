@@ -41,6 +41,7 @@
     PrintLog,
     UserSidebarPermission,
 )
+from src.core.models.vehicle_models import Vehicle, InsuranceCompany
 
 __all__ = [
     "Base",
@@ -84,4 +85,6 @@ __all__ = [
     "LicenseType",
     "PrintLog",
     "UserSidebarPermission",
+    "Vehicle",
+    "InsuranceCompany",
 ]
