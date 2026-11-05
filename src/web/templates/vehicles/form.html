@@ -2,9 +2,9 @@
 {% block title %}{{ 'تعديل السيارة' if vehicle else 'إضافة سيارة جديدة' }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 {% block content %}
 <style>
-  .date-parts { display:flex; gap:4px; direction:ltr; }
-  .date-parts .date-part { text-align:center; direction:rtl; }
-  .date-parts .date-year { flex:1.4; }
+  input[name="tank_capacity"]::-webkit-outer-spin-button,
+  input[name="tank_capacity"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  input[name="tank_capacity"] { -moz-appearance:textfield; }
 </style>
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
@@ -49,7 +49,7 @@
           </div>
           <div class="col-md-3">
             <label class="form-label" style="font-size:12px;">المدينة</label>
-            <input type="text" name="city" class="form-control form-control-sm" value="{{ vehicle.city if vehicle else '' }}" placeholder="اكتب المدينة">
+            <input type="number" name="city" class="form-control form-control-sm" value="{{ vehicle.city if vehicle else '' }}" placeholder="رقم المدينة" min="0" step="1" inputmode="numeric">
           </div>
           <div class="col-md-3">
             <label class="form-label" style="font-size:12px;">رقم اعمار</label>
@@ -196,21 +196,13 @@
           </div>
           <div class="col-md-6">
             <label class="form-label" style="font-size:12px;">تاريخ انتهاء التأمين</label>
-            <div class="date-parts" data-date-prefix="insurance">
-              <input type="hidden" name="insurance_expiry" value="{{ vehicle.insurance_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.insurance_expiry else '' }}">
-              <input type="number" class="form-control form-control-sm date-part" data-part="day" placeholder="اليوم" min="1" max="31" value="{{ vehicle.insurance_expiry.day if vehicle and vehicle.insurance_expiry else '' }}">
-              <input type="number" class="form-control form-control-sm date-part" data-part="month" placeholder="الشهر" min="1" max="12" value="{{ vehicle.insurance_expiry.month if vehicle and vehicle.insurance_expiry else '' }}">
-              <input type="number" class="form-control form-control-sm date-part date-year" data-part="year" placeholder="السنة" min="2000" max="2200" value="{{ vehicle.insurance_expiry.year if vehicle and vehicle.insurance_expiry else '' }}">
-            </div>
+            <input type="hidden" name="insurance_expiry" value="{{ vehicle.insurance_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.insurance_expiry else '' }}">
+            <input type="text" class="form-control form-control-sm date-segment-field" data-hidden="insurance_expiry" value="{{ vehicle.insurance_expiry.strftime('%d/%m/%Y') if vehicle and vehicle.insurance_expiry else '' }}" placeholder="يوم/شهر/سنة" maxlength="10" inputmode="numeric" autocomplete="off">
           </div>
           <div class="col-md-6">
             <label class="form-label" style="font-size:12px;">تاريخ الفحص الفني</label>
-            <div class="date-parts" data-date-prefix="registration">
-              <input type="hidden" name="registration_expiry" value="{{ vehicle.registration_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.registration_expiry else '' }}">
-              <input type="number" class="form-control form-control-sm date-part" data-part="day" placeholder="اليوم" min="1" max="31" value="{{ vehicle.registration_expiry.day if vehicle and vehicle.registration_expiry else '' }}">
-              <input type="number" class="form-control form-control-sm date-part" data-part="month" placeholder="الشهر" min="1" max="12" value="{{ vehicle.registration_expiry.month if vehicle and vehicle.registration_expiry else '' }}">
-              <input type="number" class="form-control form-control-sm date-part date-year" data-part="year" placeholder="السنة" min="2000" max="2200" value="{{ vehicle.registration_expiry.year if vehicle and vehicle.registration_expiry else '' }}">
-            </div>
+            <input type="hidden" name="registration_expiry" value="{{ vehicle.registration_expiry.strftime('%Y-%m-%d') if vehicle and vehicle.registration_expiry else '' }}">
+            <input type="text" class="form-control form-control-sm date-segment-field" data-hidden="registration_expiry" value="{{ vehicle.registration_expiry.strftime('%d/%m/%Y') if vehicle and vehicle.registration_expiry else '' }}" placeholder="يوم/شهر/سنة" maxlength="10" inputmode="numeric" autocomplete="off">
           </div>
           <div class="col-md-12">
             <label class="form-label" style="font-size:12px;">ملاحظات</label>
@@ -257,25 +249,28 @@
 </div>
 
 <script>
-document.querySelectorAll('.date-parts').forEach(function(group) {
-  const parts = Array.from(group.querySelectorAll('.date-part'));
-  const hidden = group.querySelector('input[type="hidden"]');
-  function sync() {
-    const day = parts[0].value, month = parts[1].value, year = parts[2].value;
-    hidden.value = day && month && year ? year.padStart(4, '0') + '-' + month.padStart(2, '0') + '-' + day.padStart(2, '0') : '';
+document.querySelectorAll('.date-segment-field').forEach(function(input) {
+  const hidden = document.querySelector('input[name="' + input.dataset.hidden + '"]');
+  function syncDate() {
+    const digits = input.value.replace(/[^0-9]/g, '').slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 2) formatted = digits.slice(0, 2) + '/' + digits.slice(2);
+    if (digits.length > 4) formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+    input.value = formatted;
+    const match = formatted.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    hidden.value = match ? match[3] + '-' + match[2] + '-' + match[1] : '';
   }
-  parts.forEach(function(input, index) {
-    input.addEventListener('input', sync);
-    input.addEventListener('keydown', function(event) {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        if (index < parts.length - 1) parts[index + 1].focus();
-        else {
-          const next = document.querySelector('[data-date-prefix="registration"] .date-part');
-          if (next && group.dataset.datePrefix === 'insurance') next.focus();
-        }
-      }
-    });
+  input.addEventListener('input', syncDate);
+  input.addEventListener('focus', function() {
+    if (!input.value) input.setSelectionRange(0, 0);
+  });
+  input.addEventListener('keydown', function(event) {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const position = input.selectionStart || 0;
+    if (position <= 2) input.setSelectionRange(3, 5);
+    else if (position <= 5) input.setSelectionRange(6, 10);
+    else input.setSelectionRange(0, 2);
   });
 });
 
