@@ -1,5 +1,5 @@
 {% extends "layouts/base.html" %}
-{% block title %}تجديد تأمين وفحص المركبات | شركة اعمار ليبيا{% endblock %}
+{% block title %}{{ 'تجديد تأمين مركبات' if kind == 'insurance' else 'تجديد الفحص الفني مركبات' }} | شركة اعمار ليبيا{% endblock %}
 {% block content %}
 <style>
   .renewal-choice { display:block; padding:18px 20px; border-radius:14px; text-decoration:none; border:1px solid var(--border-color); background:var(--bg-card); transition:transform .15s, box-shadow .15s; }
@@ -19,15 +19,10 @@
       <a href="{{ url_for('vehicles.vehicle_dashboard') }}" class="back-btn-header"><i class="bi bi-arrow-right"></i>لوحة السيارات</a>
       <div>
         <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard_view') }}">لوحة التحكم</a></li><li class="breadcrumb-item"><a href="{{ url_for('vehicles.vehicle_dashboard') }}">قسم السيارات</a></li><li class="breadcrumb-item active">التجديدات</li></ol></nav>
-        <h1><i class="bi bi-arrow-repeat me-2"></i>تجديد تأمين وفحص المركبات</h1>
+        <h1><i class="bi bi-arrow-repeat me-2"></i>{{ 'تجديد تأمين مركبات' if kind == 'insurance' else 'تجديد الفحص الفني مركبات' }}</h1>
       </div>
     </div>
   </div>
-</div>
-
-<div class="row g-3 mb-3">
-  <div class="col-md-6"><a class="renewal-choice {% if kind == 'insurance' %}active{% endif %}" href="{{ url_for('vehicles.vehicle_renewals', kind='insurance') }}"><div class="d-flex align-items-center gap-3"><i class="bi bi-shield-check" style="font-size:2rem;color:#f59e0b;"></i><div><div class="fw-bold" style="color:var(--text-primary);">تجديد تأمين مركبات</div><small class="text-muted">تحديث تاريخ التأمين للمركبات المحددة</small></div></div></a></div>
-  <div class="col-md-6"><a class="renewal-choice {% if kind == 'registration' %}active{% endif %}" href="{{ url_for('vehicles.vehicle_renewals', kind='registration') }}"><div class="d-flex align-items-center gap-3"><i class="bi bi-clipboard2-check" style="font-size:2rem;color:#0d6efd;"></i><div><div class="fw-bold" style="color:var(--text-primary);">تجديد الفحص الفني مركبات</div><small class="text-muted">تحديث تاريخ الفحص الفني للمركبات المحددة</small></div></div></a></div>
 </div>
 
 <div class="row g-3 mb-3">
