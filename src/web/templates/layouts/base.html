@@ -551,6 +551,37 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
+    // v2.119: تنقل موحد بين حقول نماذج الإدخال بزر Enter.
+    // يطبق على نماذج POST فقط، ويستثني البحث والملاحظات والأزرار وحقول التاريخ المركبة.
+    (function () {
+      function installEnterNavigation(form) {
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+        if (form.getAttribute('data-enter-nav') === 'off') return;
+        const selector = 'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select';
+        const fields = Array.from(form.querySelectorAll(selector)).filter(function (field) {
+          if (field.disabled || field.readOnly) return false;
+          if (field.closest('.date-box')) return true;
+          return field.offsetParent !== null;
+        });
+        fields.forEach(function (field, index) {
+          field.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' || event.isComposing) return;
+            if (field.tagName === 'TEXTAREA' || field.closest('.date-box')) return;
+            event.preventDefault();
+            const next = fields[index + 1];
+            if (next) {
+              next.focus();
+              if (typeof next.select === 'function' && next.type !== 'date') next.select();
+            } else {
+              const submit = form.querySelector('button[type="submit"], input[type="submit"]');
+              if (submit) submit.focus();
+            }
+          });
+        });
+      }
+      document.querySelectorAll('form').forEach(installEnterNavigation);
+    })();
+
     // Mobile Sidebar Toggle
     function openSidebar() {
       document.getElementById('sidebar').classList.add('show');
