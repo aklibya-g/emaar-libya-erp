@@ -5,7 +5,7 @@ from flask_login import login_required, current_user
 from src.core.database.connection import session_scope
 from src.core.models.base_models import Driver, DriverDocument, Department
 from src.core.models.hr_models import (
-    DriverLicense, DriverTrip, AttendanceRecord, LeaveRequest, Contract,
+    DriverLicense, AttendanceRecord, LeaveRequest, Contract,
 )
 
 driver_hr_bp = Blueprint("driver_hr", __name__, url_prefix="/driver-hr")
@@ -30,9 +30,6 @@ def driver_hr_dashboard():
                 elif d.license_expiry_date <= today + __import__("datetime").timedelta(days=30):
                     expiring_soon += 1
 
-        # Today's trips
-        today_trips = session.query(DriverTrip).filter(DriverTrip.trip_date == today).count()
-
         # Pending leaves (if linked to employees)
         pending_leaves = session.query(LeaveRequest).filter(LeaveRequest.status == "pending").count()
 
@@ -46,7 +43,6 @@ def driver_hr_dashboard():
             total_drivers=total_drivers,
             expired_licenses=expired_licenses,
             expiring_soon=expiring_soon,
-            today_trips=today_trips,
             pending_leaves=pending_leaves,
             active_contracts=active_contracts,
             recent_docs=recent_docs,
@@ -114,17 +110,12 @@ def driver_file(id):
             DriverLicense.employee_id == driver.employee_id
         ).order_by(DriverLicense.created_at.desc()).all() if driver.employee_id else []
 
-        trips = session.query(DriverTrip).filter(
-            DriverTrip.driver_id == driver.employee_id
-        ).order_by(DriverTrip.trip_date.desc()).limit(20).all() if driver.employee_id else []
-
         active_tab = request.args.get("tab", "personal")
 
         return render_template("driver_hr/file.html",
             driver=driver,
             documents=documents,
             licenses=licenses,
-            trips=trips,
             active_tab=active_tab,
             today=date.today(),
         )
@@ -174,8 +165,5 @@ def licenses_list():
 @driver_hr_bp.route("/trips")
 @login_required
 def trips_list():
-    with session_scope() as session:
-        trips = session.query(DriverTrip).join(
-            Driver, DriverTrip.driver_id == Driver.employee_id
-        ).order_by(DriverTrip.trip_date.desc()).limit(50).all()
-        return render_template("driver_hr/trips.html", trips=trips)
+    # الرحلات أصبحت ضمن قسم الحركة فقط، مع إبقاء الرابط القديم يعملًا.
+    return redirect(url_for("movement.driver_trips_overview"))

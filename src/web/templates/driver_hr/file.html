@@ -21,9 +21,6 @@
   <li class="nav-item">
     <a class="nav-link {% if active_tab == 'documents' %}active{% endif %}" href="{{ url_for('driver_hr.driver_file', id=driver.id, tab='documents') }}">المستندات</a>
   </li>
-  <li class="nav-item">
-    <a class="nav-link {% if active_tab == 'trips' %}active{% endif %}" href="{{ url_for('driver_hr.driver_file', id=driver.id, tab='trips') }}">الرحلات</a>
-  </li>
 </ul>
 
 {% if active_tab == 'personal' %}

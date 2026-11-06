@@ -90,26 +90,6 @@
     </div>
     </a>
   </div>
-  <div class="col-md-3">
-    <a href="{{ url_for('driver_hr.trips_list') }}" class="text-decoration-none">
-    <div class="card border-0 shadow-sm h-100" style="background:linear-gradient(135deg,#11998e 0%,#38ef7d 100%);color:white;border-radius:14px;cursor:pointer;transition:transform 0.2s" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
-      <div class="card-body py-3 px-4">
-        <div class="d-flex justify-content-between align-items-center">
-          <div>
-            <div style="font-size:12px;opacity:0.85;">رحلات اليوم</div>
-            <h3 class="mb-0 fw-bold">{{ today_trips }}</h3>
-            <div class="mt-1" style="font-size:10px;">
-              <span style="background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:20px;">{{ today.strftime('%d/%m/%Y') }}</span>
-            </div>
-          </div>
-          <div style="width:50px;height:50px;border-radius:12px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;">
-            <i class="bi bi-map-fill" style="font-size:1.6rem;"></i>
-          </div>
-        </div>
-      </div>
-    </div>
-    </a>
-  </div>
 </div>
 
 <!-- Secondary Stats + Alerts -->
@@ -156,20 +136,6 @@
     </div>
     </a>
   </div>
-  <div class="col-md-3">
-    <a href="{{ url_for('driver_hr.trips_list') }}" class="text-decoration-none">
-    <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background:var(--bg-card);border:2px solid #dbeafe;border-radius:14px;cursor:pointer;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
-      <div style="width:42px;height:42px;border-radius:10px;background:#dbeafe;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-        <i class="bi bi-truck" style="font-size:1.3rem;color:#2563eb;"></i>
-      </div>
-      <div class="flex-grow-1">
-        <div style="font-size:14px;font-weight:700;color:var(--text-primary);">رحلات اليوم</div>
-        <div style="font-size:11px;color:var(--text-secondary);">كشف يومي</div>
-      </div>
-      <span class="badge rounded-pill" style="font-size:15px;font-weight:800;padding:5px 10px;background:#dbeafe;color:#2563eb;">{{ today_trips }}</span>
-    </div>
-    </a>
-  </div>
 </div>
 
 <!-- Quick Access + Recent Documents -->
@@ -200,12 +166,6 @@
             <a href="{{ url_for('driver_hr.licenses_list') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#f5576c15,#ff6b6b15);border:1px solid #f5576c30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
               <i class="bi bi-card-list mb-1" style="font-size:1.6rem;color:#f5576c;"></i>
               <div style="color:var(--text-primary);font-size:13px;font-weight:600;">الرخص</div>
-            </a>
-          </div>
-          <div class="col-md-4 col-6">
-            <a href="{{ url_for('driver_hr.trips_list') }}" class="d-block text-decoration-none p-3 rounded-3 text-center" style="background:linear-gradient(135deg,#4facfe15,#00f2fe15);border:1px solid #4facfe30;transition:transform 0.15s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
-              <i class="bi bi-map mb-1" style="font-size:1.6rem;color:#4facfe;"></i>
-              <div style="color:var(--text-primary);font-size:13px;font-weight:600;">الرحلات</div>
             </a>
           </div>
           <div class="col-md-4 col-6">
