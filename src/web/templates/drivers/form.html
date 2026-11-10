@@ -156,11 +156,11 @@
     </div>
     <div class="card-body pt-2 px-4 pb-3">
       <div class="row g-2">
-        <div class="col-md-3">
+        <div class="col-md">
           <label class="form-label" style="font-size:12px;">تاريخ المباشرة <span class="text-danger">*</span></label>
           <input type="date" name="join_date" class="form-control form-control-sm" required value="{{ driver.join_date.strftime('%Y-%m-%d') if driver and driver.join_date else '' }}">
         </div>
-        <div class="col-md-3">
+        <div class="col-md">
           <label class="form-label" style="font-size:12px;">نوع العقد</label>
           <div class="input-group input-group-sm">
             <select name="contract_type" class="form-select form-select-sm" id="contractType">
@@ -180,7 +180,7 @@
             </button>
           </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md">
           <label class="form-label" style="font-size:12px;">نوع الخدمة</label>
           <div class="input-group input-group-sm">
             <select name="activity_type" class="form-select form-select-sm" id="activityType">
@@ -200,7 +200,7 @@
             </button>
           </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md">
           <label class="form-label" style="font-size:12px;">مقر العمل</label>
           <div class="input-group input-group-sm">
             <select name="work_location" class="form-select form-select-sm" id="workPlaceType">
@@ -217,7 +217,7 @@
             </button>
           </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md">
           <label class="form-label" style="font-size:12px;">الحالة</label>
           <div class="input-group input-group-sm">
             <select name="status" class="form-select form-select-sm" id="driverStatus">
