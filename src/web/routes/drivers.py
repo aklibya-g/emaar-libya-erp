@@ -1,9 +1,11 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify
+from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, send_file, abort
 from flask_login import login_required, current_user
 from src.core.database.connection import get_web_session
-from src.core.models.base_models import Driver, DriverApprovalMessage, Notification, User, UserSidebarPermission
+from src.core.models.base_models import Driver, DriverApprovalMessage, DriverDocument, Notification, User, UserSidebarPermission
 from src.core.repositories.base_repository import BaseRepository
+from src.core.utils.uploads import save_image_upload, validate_image_data, write_upload_bytes, resolve_upload, delete_upload
 from datetime import date, datetime
+import os
 from sqlalchemy import func
 
 drivers_bp = Blueprint("drivers", __name__, url_prefix="/drivers")
@@ -20,6 +22,70 @@ def _back(default_endpoint, **kwargs):
 def _parse_date(val):
     if not val or not val.strip():
         return None
+
+
+def _store_driver_files(session, driver):
+    """يحفظ صورة السائق وملفات مستنداته المرفوعة من نموذج السائق."""
+    for field, attr, subdir in (
+        ("photo", "photo_path", "drivers/photos"),
+        ("license_photo", "license_photo_path", "drivers/licenses"),
+    ):
+        upload = request.files.get(field)
+        if upload and upload.filename:
+            path = save_image_upload(upload, subdir, max_mb=5)
+            if getattr(driver, attr, None):
+                delete_upload(getattr(driver, attr))
+            setattr(driver, attr, path)
+
+    documents = [
+        ("national_id_document", "national_id", "صورة الرقم الوطني"),
+        ("family_status_document", "family_status", "صورة الوضع العائلي"),
+    ]
+    for field, doc_type, title in documents:
+        upload = request.files.get(field)
+        if upload and upload.filename:
+            _replace_driver_document(session, driver, upload, doc_type, title)
+
+    for upload in request.files.getlist("experience_certificates"):
+        if upload and upload.filename:
+            _add_driver_document(session, driver, upload, "experience", "شهادة خبرة")
+
+
+def _document_bytes(upload):
+    filename = upload.filename or ""
+    ext = os.path.splitext(filename)[1].lower()
+    if ext == ".pdf":
+        upload.stream.seek(0)
+        data = upload.stream.read(10 * 1024 * 1024 + 1)
+        if not data:
+            raise ValueError("الملف فارغ")
+        if len(data) > 10 * 1024 * 1024:
+            raise ValueError("حجم المستند يتجاوز 10 ميجابايت")
+        return data, ext
+    data, ext = validate_image_data(upload, max_mb=10)
+    return data, ext
+
+
+def _add_driver_document(session, driver, upload, doc_type, title):
+    data, ext = _document_bytes(upload)
+    path = write_upload_bytes("drivers/documents", data, ext=ext)
+    session.add(DriverDocument(
+        driver_id=driver.id,
+        doc_type=doc_type,
+        title=title,
+        file_path=path,
+    ))
+
+
+def _replace_driver_document(session, driver, upload, doc_type, title):
+    old_docs = session.query(DriverDocument).filter(
+        DriverDocument.driver_id == driver.id,
+        DriverDocument.doc_type == doc_type,
+    ).all()
+    for old in old_docs:
+        delete_upload(old.file_path)
+        session.delete(old)
+    _add_driver_document(session, driver, upload, doc_type, title)
     try:
         from datetime import datetime
         return datetime.strptime(val.strip(), "%Y-%m-%d").date()
@@ -286,6 +352,7 @@ def drivers_add():
                 created_by=current_user.id,
             )
             session.flush()
+            _store_driver_files(session, driver)
 
             # رسالة الإرسال الأولى في المحادثة
             initial_msg = approval_note or f"تمت إضافة السائق {full_name_ar} من قسم الحركة — بانتظار اعتماد المدير التنفيذي"
@@ -326,6 +393,9 @@ def drivers_detail(id):
     if not driver:
         flash("السائق غير موجود", "danger")
         return redirect(url_for("drivers.drivers_list"))
+    documents = session.query(DriverDocument).filter(
+        DriverDocument.driver_id == id,
+    ).order_by(DriverDocument.created_at.desc()).all()
     messages = session.query(DriverApprovalMessage).filter(
         DriverApprovalMessage.driver_id == id
     ).order_by(DriverApprovalMessage.created_at.asc()).all()
@@ -343,11 +413,44 @@ def drivers_detail(id):
     return render_template(
         "drivers/detail.html",
         driver=driver,
+        documents=documents,
         approval_messages=messages,
         senders=senders,
         admin_senders=admin_senders,
         chat_focus=True,
     )
+
+
+@drivers_bp.route("/<id>/photo/<kind>")
+@login_required
+def driver_photo(id, kind):
+    if kind not in ("photo", "license"):
+        abort(404)
+    session = get_web_session()
+    driver = session.query(Driver).filter(Driver.id == id, Driver.is_deleted == False).first()
+    if not driver:
+        abort(404)
+    rel_path = driver.photo_path if kind == "photo" else driver.license_photo_path
+    full_path = resolve_upload(rel_path)
+    if not full_path:
+        abort(404)
+    return send_file(full_path, conditional=True)
+
+
+@drivers_bp.route("/<id>/document/<doc_id>")
+@login_required
+def driver_document(id, doc_id):
+    session = get_web_session()
+    document = session.query(DriverDocument).filter(
+        DriverDocument.id == doc_id,
+        DriverDocument.driver_id == id,
+    ).first()
+    if not document:
+        abort(404)
+    full_path = resolve_upload(document.file_path)
+    if not full_path:
+        abort(404)
+    return send_file(full_path, conditional=True)
 
 
 @drivers_bp.route("/<id>/edit", methods=["GET", "POST"])
@@ -400,6 +503,7 @@ def drivers_edit(id):
             notes=request.form.get("notes", "").strip() or None,
             updated_by=current_user.id,
         )
+        _store_driver_files(session, driver)
         session.commit()
         flash(f"تم تعديل بيانات السائق {full_name_ar} بنجاح", "success")
         return redirect(url_for("drivers.drivers_detail", id=id))
