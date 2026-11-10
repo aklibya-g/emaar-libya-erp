@@ -738,6 +738,19 @@ a:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
+.topbar-back.can-go-back {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.12), 0 0 18px rgba(var(--accent-rgb), 0.38);
+  animation: back-button-glow 1.8s ease-in-out infinite;
+}
+.topbar-back.can-go-back:hover {
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.16), 0 0 24px rgba(var(--accent-rgb), 0.52);
+}
+@keyframes back-button-glow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.10), 0 0 10px rgba(var(--accent-rgb), 0.24); }
+  50% { box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.18), 0 0 22px rgba(var(--accent-rgb), 0.48); }
+}
 .topbar-back i {
   font-size: 14px;
 }

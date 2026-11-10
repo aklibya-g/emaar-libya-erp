@@ -1240,6 +1240,20 @@
   {% endif %}
   {% include "layouts/print_hook.html" %}
   <!--EXTRA_JS_START-->{% block extra_js %}{% endblock %}<!--EXTRA_JS_END-->
+  <script>
+    (function () {
+      var back = document.getElementById('topbarBack');
+      if (!back) return;
+      function updateBackState() {
+        var canGoBack = window.history.length > 1;
+        back.classList.toggle('can-go-back', canGoBack);
+        back.setAttribute('aria-label', canGoBack ? 'الرجوع للصفحة السابقة — متاح' : 'الرجوع للصفحة الرئيسية');
+      }
+      updateBackState();
+      window.addEventListener('pageshow', updateBackState);
+      window.addEventListener('popstate', updateBackState);
+    })();
+  </script>
   <style>
     .page-scroll-tools { position:fixed; left:-48px; bottom:28px; z-index:1050; display:flex; flex-direction:column; gap:7px; padding:7px; border:1px solid rgba(13,110,253,.22); border-left:0; border-radius:0 14px 14px 0; background:rgba(255,255,255,.88); box-shadow:0 8px 24px rgba(15,23,42,.16); backdrop-filter:blur(10px); transition:left .28s cubic-bezier(.2,.8,.2,1); }
     .page-scroll-tools:hover, .page-scroll-tools:focus-within { left:8px; }
