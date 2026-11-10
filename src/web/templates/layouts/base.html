@@ -114,11 +114,6 @@
             <i class="bi bi-speedometer2"></i>
             <span>قسم الشؤون الادارية</span>
           </a>
-          <div class="sidebar-submenu">
-            <a href="{{ url_for('driver_hr.driver_list') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('driver_hr.') %}active{% endif %}">
-              <i class="bi bi-people-fill"></i><span>قائمة السائقين</span>
-            </a>
-          </div>
           <a href="{{ url_for('marketing.dashboard') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('marketing') %}active{% endif %}">
             <i class="bi bi-megaphone-fill"></i>
             <span>قسم التسويق التجاري</span>
@@ -243,11 +238,6 @@
             <i class="bi bi-speedometer2"></i>
             <span>قسم الشؤون الادارية</span>
           </a>
-          <div class="sidebar-submenu">
-            <a href="{{ url_for('driver_hr.driver_list') }}" class="nav-item {% if request.endpoint and request.endpoint.startswith('driver_hr.') %}active{% endif %}">
-              <i class="bi bi-people-fill"></i><span>قائمة السائقين</span>
-            </a>
-          </div>
         </div>
         {% endif %}
 
