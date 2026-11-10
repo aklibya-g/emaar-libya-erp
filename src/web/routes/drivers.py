@@ -22,6 +22,11 @@ def _back(default_endpoint, **kwargs):
 def _parse_date(val):
     if not val or not val.strip():
         return None
+    try:
+        from datetime import datetime
+        return datetime.strptime(val.strip(), "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        return None
 
 
 def _store_driver_files(session, driver):
@@ -86,11 +91,6 @@ def _replace_driver_document(session, driver, upload, doc_type, title):
         delete_upload(old.file_path)
         session.delete(old)
     _add_driver_document(session, driver, upload, doc_type, title)
-    try:
-        from datetime import datetime
-        return datetime.strptime(val.strip(), "%Y-%m-%d").date()
-    except (ValueError, TypeError):
-        return None
 
 
 def _movement_user_ids(session):
