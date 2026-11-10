@@ -31,7 +31,11 @@ DEFAULT_LICENSE_AUTHORITIES = [
         "يفرن", "الزنتان", "غات", "أوباري", "مرزق", "الكفرة", "القبة",
         "تازربو", "بني وليد", "هون", "ودان", "سوسة", "رقدالين", "العجيلات",
         "القره بوللي", "تاجوراء", "مسلاتة", "نسمة", "براك الشاطئ", "تراغن",
-        "غات القديمة", "واحة الجغبوب",
+        "غات القديمة", "واحة الجغبوب", "الأبيار", "العزيزية", "الرجبان",
+        "الرحيبات", "ككلة", "القلعة", "مزدة", "الشويرف", "القريات",
+        "بنت بية", "وادي عتبة", "أم الأرانب", "القطرون", "جالو", "أوجلة",
+        "مرادة", "البريقة", "رأس لانوف", "بن جواد", "سلطان", "هراوة",
+        "أبو قرين", "قمينس", "سلوق", "توكرة", "شحات", "الجغبوب",
     ]
 ]
 
@@ -101,6 +105,11 @@ def get_type_list(kind, session=None):
     try:
         row = session.query(Setting).filter(Setting.key == key).first()
         pairs = _pairs_from_raw(row.value if row else None, defaults)
+        existing = {v for v, _ in pairs}
+        missing_defaults = [(v, l) for v, l in defaults if v not in existing]
+        if missing_defaults:
+            pairs.extend(missing_defaults)
+            _save_pairs(session, key, pairs)
         if not row:
             _save_pairs(session, key, pairs)
         return pairs
