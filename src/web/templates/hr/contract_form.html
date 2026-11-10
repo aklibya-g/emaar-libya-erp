@@ -18,7 +18,7 @@
           <select name="employee_id" class="form-select" required>
             <option value="">اختر الموظف</option>
             {% for emp in employees %}
-            <option value="{{ emp.id }}">{{ emp.full_name_ar }} - {{ emp.employee_number }}</option>
+            <option value="{{ emp.id }}" {% if selected_employee_id == emp.id|string %}selected{% endif %}>{{ emp.full_name_ar }} - {{ emp.employee_number }}</option>
             {% endfor %}
           </select>
         </div>

@@ -2534,6 +2534,8 @@ def contracts_add():
         Employee.is_deleted == False, Employee.status == "active"
     ).order_by(Employee.full_name_ar).all()
 
+    selected_employee_id = request.args.get("employee_id", "").strip()
+
     if request.method == "POST":
         employee_id = request.form.get("employee_id", "").strip()
         contract_number = request.form.get("contract_number", "").strip()
@@ -2566,7 +2568,12 @@ def contracts_add():
         flash("تم إضافة العقد بنجاح", "success")
         return redirect(url_for("hr.contracts_list"))
 
-    return render_template("hr/contract_form.html", employees=employees, contract=None)
+    return render_template(
+        "hr/contract_form.html",
+        employees=employees,
+        contract=None,
+        selected_employee_id=selected_employee_id,
+    )
 
 
 # ============================================================
