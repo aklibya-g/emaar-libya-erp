@@ -22,7 +22,7 @@
   </div>
 </div>
 
-<form method="POST" id="driverForm" enctype="multipart/form-data">
+<form method="POST" id="driverForm">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
 <div class="d-flex flex-column gap-3" style="max-width:1100px;">
@@ -243,40 +243,6 @@
           <div class="form-text">سيتم إرسال السائق للمدير التنفيذي للاعتماد — حالته مؤقتاً: نشط بانتظار الاعتماد</div>
         </div>
         {% endif %}
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. الصور والمستندات -->
-  <div class="card border-0 shadow-sm" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
-    <div class="card-header py-2 px-4 border-0 d-flex align-items-center gap-2" style="background:transparent;">
-      <span class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold" style="width:26px;height:26px;background:linear-gradient(135deg,#4facfe,#00c6fb);color:white;font-size:12px;flex-shrink:0;">4</span>
-      <h6 class="mb-0 fw-bold" style="color:var(--text-primary);font-size:13px;"><i class="bi bi-folder2-open me-1" style="color:#0ea5e9;"></i>صور ومستندات السائق</h6>
-    </div>
-    <div class="card-body pt-2 px-4 pb-3">
-      <div class="row g-2">
-        <div class="col-md-3">
-          <label class="form-label" style="font-size:12px;">الصورة الشخصية</label>
-          <input type="file" name="photo" class="form-control form-control-sm" accept="image/*">
-          {% if driver and driver.photo_path %}<a class="small text-primary" target="_blank" href="{{ url_for('drivers.driver_photo', id=driver.id, kind='photo') }}">عرض الصورة الحالية</a>{% endif %}
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" style="font-size:12px;">صورة الرخصة</label>
-          <input type="file" name="license_photo" class="form-control form-control-sm" accept="image/*">
-          {% if driver and driver.license_photo_path %}<a class="small text-primary" target="_blank" href="{{ url_for('drivers.driver_photo', id=driver.id, kind='license') }}">عرض الصورة الحالية</a>{% endif %}
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" style="font-size:12px;">صورة الرقم الوطني</label>
-          <input type="file" name="national_id_document" class="form-control form-control-sm" accept="image/*,.pdf">
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" style="font-size:12px;">صورة الوضع العائلي</label>
-          <input type="file" name="family_status_document" class="form-control form-control-sm" accept="image/*,.pdf">
-        </div>
-        <div class="col-md-6">
-          <label class="form-label" style="font-size:12px;">شهادات الخبرة <span class="text-muted">(يمكن اختيار أكثر من ملف)</span></label>
-          <input type="file" name="experience_certificates" class="form-control form-control-sm" accept="image/*,.pdf" multiple>
-        </div>
       </div>
     </div>
   </div>

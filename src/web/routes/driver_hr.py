@@ -7,6 +7,7 @@ from src.core.models.base_models import Driver, DriverDocument, Department
 from src.core.models.hr_models import (
     DriverLicense, AttendanceRecord, LeaveRequest, Contract,
 )
+from src.web.routes.drivers import _store_driver_files
 
 driver_hr_bp = Blueprint("driver_hr", __name__, url_prefix="/driver-hr")
 
@@ -119,6 +120,24 @@ def driver_file(id):
             active_tab=active_tab,
             today=date.today(),
         )
+
+
+@driver_hr_bp.route("/<id>/documents/upload", methods=["POST"])
+@login_required
+def driver_documents_upload(id):
+    with session_scope() as session:
+        driver = session.query(Driver).filter(Driver.id == id, Driver.is_deleted == False).first()
+        if not driver:
+            flash("السائق غير موجود", "danger")
+            return redirect(url_for("driver_hr.driver_list"))
+        try:
+            _store_driver_files(session, driver)
+            flash("تم حفظ صور ومستندات السائق بنجاح", "success")
+        except ValueError as exc:
+            flash(str(exc), "danger")
+        except Exception:
+            flash("تعذر حفظ الملفات — تأكد من نوع الملف وحجمه", "danger")
+        return redirect(url_for("driver_hr.driver_file", id=id, tab="documents"))
 
 
 @driver_hr_bp.route("/<id>/documents/add", methods=["POST"])

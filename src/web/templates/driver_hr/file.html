@@ -107,6 +107,23 @@
   </button>
 </div>
 
+<div class="card mb-3 border-primary-subtle">
+  <div class="card-header"><h6 class="mb-0"><i class="bi bi-cloud-arrow-up me-1"></i>رفع صور ومستندات السائق</h6></div>
+  <div class="card-body">
+    <form method="POST" enctype="multipart/form-data" action="{{ url_for('driver_hr.driver_documents_upload', id=driver.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-2">
+        <div class="col-md-3"><label class="form-label small">الصورة الشخصية</label><input type="file" name="photo" class="form-control form-control-sm" accept="image/*"></div>
+        <div class="col-md-3"><label class="form-label small">صورة الرخصة</label><input type="file" name="license_photo" class="form-control form-control-sm" accept="image/*"></div>
+        <div class="col-md-3"><label class="form-label small">صورة الرقم الوطني</label><input type="file" name="national_id_document" class="form-control form-control-sm" accept="image/*,.pdf"></div>
+        <div class="col-md-3"><label class="form-label small">صورة الوضع العائلي</label><input type="file" name="family_status_document" class="form-control form-control-sm" accept="image/*,.pdf"></div>
+        <div class="col-md-6"><label class="form-label small">شهادات الخبرة <span class="text-muted">(يمكن اختيار أكثر من ملف)</span></label><input type="file" name="experience_certificates" class="form-control form-control-sm" accept="image/*,.pdf" multiple></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm mt-3"><i class="bi bi-upload me-1"></i>حفظ الملفات</button>
+    </form>
+  </div>
+</div>
+
 <div class="card">
   <div class="card-body p-0">
     <table class="table table-hover mb-0">
@@ -121,7 +138,7 @@
       <tbody>
         {% for doc in documents %}
         <tr>
-          <td>{{ doc.title }}</td>
+          <td>{% if doc.file_path %}<a href="{{ url_for('drivers.driver_document', id=driver.id, doc_id=doc.id) }}" target="_blank" class="text-primary">{{ doc.title }} <i class="bi bi-box-arrow-up-left"></i></a>{% else %}{{ doc.title }}{% endif %}</td>
           <td>{{ doc.doc_type }}</td>
           <td>{{ doc.description or '-' }}</td>
           <td>{{ doc.created_at.strftime('%Y-%m-%d') if doc.created_at else '-' }}</td>
