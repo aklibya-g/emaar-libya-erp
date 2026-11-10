@@ -9,6 +9,12 @@
   .backup-item:last-child { border-bottom: none; }
   .backup-name { font-weight: 500; }
   .backup-meta { font-size: 0.8rem; color: #888; }
+  .settings-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; padding:6px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px; }
+  .settings-tab { border:0; border-radius:10px; padding:10px 16px; background:transparent; color:var(--text-secondary); font-weight:600; transition:all .2s ease; }
+  .settings-tab:hover { background:var(--bg-hover); color:var(--accent); }
+  .settings-tab.active { background:var(--accent); color:#fff; box-shadow:0 4px 12px rgba(var(--accent-rgb),.25); }
+  [data-settings-panel] { transition:opacity .2s ease; }
+  [data-settings-panel].settings-hidden { display:none !important; }
 </style>
 {% endblock %}
 
@@ -35,10 +41,18 @@
   </div>
 </div>
 
+<div class="settings-tabs" role="tablist" aria-label="أقسام الإعدادات">
+  <button type="button" class="settings-tab active" data-settings-tab="company"><i class="bi bi-building me-1"></i>معلومات الشركة</button>
+  <button type="button" class="settings-tab" data-settings-tab="backup"><i class="bi bi-cloud-arrow-up me-1"></i>النسخ الاحتياطي</button>
+  <button type="button" class="settings-tab" data-settings-tab="general"><i class="bi bi-sliders me-1"></i>الإعدادات العامة</button>
+  <button type="button" class="settings-tab" data-settings-tab="vehicle-alerts"><i class="bi bi-bell me-1"></i>تنبيهات المركبات</button>
+  <button type="button" class="settings-tab" data-settings-tab="danger"><i class="bi bi-shield-exclamation me-1"></i>منطقة الخطر</button>
+</div>
+
 <form method="POST" action="{{ url_for('settings.settings_update') }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="row g-4">
-    <div class="col-lg-6">
+    <div class="col-lg-6" data-settings-panel="company">
       <div class="card h-100">
         <div class="card-header"><h6 class="mb-0">بيانات الشركة</h6></div>
         <div class="card-body">
@@ -70,7 +84,7 @@
       </div>
     </div>
 
-    <div class="col-lg-6">
+    <div class="col-lg-6" data-settings-panel="general">
       <div class="card h-100">
         <div class="card-header"><h6 class="mb-0">إعدادات النظام</h6></div>
         <div class="card-body">
@@ -106,9 +120,37 @@
   </div>
 </form>
 
+<section data-settings-panel="vehicle-alerts" class="settings-hidden">
+  <div class="card">
+    <div class="card-header"><h6 class="mb-0"><i class="bi bi-bell me-2"></i>مدد تنبيهات المركبات والسائقين</h6></div>
+    <div class="card-body">
+      <p class="text-muted small">حدد عدد الأيام التي تسبق انتهاء كل مستند لظهور التنبيه في قسم الحركة. القيمة صفر تعني التنبيه عند الانتهاء فقط.</p>
+      <form method="POST" action="{{ url_for('settings.vehicle_alerts_update') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">رخص السائقين (يوم)</label>
+            <input type="number" name="vehicle_license_alert_days" class="form-control" min="0" max="3650" required value="{{ vehicle_alerts.get('vehicle_license_alert_days', '7') }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">الفحص الفني (يوم)</label>
+            <input type="number" name="vehicle_inspection_alert_days" class="form-control" min="0" max="3650" required value="{{ vehicle_alerts.get('vehicle_inspection_alert_days', '7') }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">تأمين المركبات (يوم)</label>
+            <input type="number" name="vehicle_insurance_alert_days" class="form-control" min="0" max="3650" required value="{{ vehicle_alerts.get('vehicle_insurance_alert_days', '7') }}">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check-lg me-1"></i>حفظ مدد التنبيهات</button>
+      </form>
+    </div>
+  </div>
+</section>
+
 <hr class="my-5">
 
 <!-- النسخ الاحتياطي والاستيراد -->
+<section data-settings-panel="backup" class="settings-hidden">
 <div class="row g-4">
   <!-- نسخ احتياطي -->
   <div class="col-lg-6">
@@ -232,9 +274,12 @@
 </div>
 {% endif %}
 
+</section>
+
 <hr class="my-5">
 
 <!-- تصفير جميع البيانات -->
+<section data-settings-panel="danger" class="settings-hidden">
 <div class="card border-danger">
   <div class="card-header bg-danger text-white">
     <h6 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>منطقة الخطر</h6>
@@ -253,6 +298,7 @@
     </div>
   </div>
 </div>
+</section>
 
 <!-- مودال تصفير البيانات -->
 <div class="modal fade" id="resetAllModal" tabindex="-1">
@@ -284,4 +330,22 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const tabs = [...document.querySelectorAll('[data-settings-tab]')];
+    const panels = [...document.querySelectorAll('[data-settings-panel]')];
+    if (!tabs.length) return;
+    function activate(key) {
+      tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.settingsTab === key));
+      panels.forEach(panel => panel.classList.toggle('settings-hidden', panel.dataset.settingsPanel !== key));
+      history.replaceState(null, '', '?tab=' + encodeURIComponent(key));
+    }
+    const initial = new URLSearchParams(location.search).get('tab') || 'company';
+    activate(tabs.some(tab => tab.dataset.settingsTab === initial) ? initial : 'company');
+    tabs.forEach(tab => tab.addEventListener('click', () => activate(tab.dataset.settingsTab)));
+  })();
+</script>
 {% endblock %}

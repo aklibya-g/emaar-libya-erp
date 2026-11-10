@@ -96,11 +96,18 @@ def settings_view():
             mtime = datetime.fromtimestamp(os.path.getmtime(filepath))
             backups.append({"name": f, "size": size, "date": mtime})
 
+    vehicle_alerts = {
+        "vehicle_license_alert_days": settings_dict.get("vehicle_license_alert_days", "7"),
+        "vehicle_inspection_alert_days": settings_dict.get("vehicle_inspection_alert_days", "7"),
+        "vehicle_insurance_alert_days": settings_dict.get("vehicle_insurance_alert_days", "7"),
+    }
+
     return render_template("settings/index.html",
                          settings_list=settings_list,
                          settings_dict=settings_dict,
                          company=company,
                          backups=backups,
+                         vehicle_alerts=vehicle_alerts,
                          sections=SECTION_TABLES.keys())
 
 
@@ -153,6 +160,33 @@ def settings_update():
     session.commit()
     flash("تم حفظ الإعدادات بنجاح", "success")
     return redirect(url_for("settings.settings_view"))
+
+
+@settings_bp.route("/vehicle-alerts/update", methods=["POST"])
+@login_required
+def vehicle_alerts_update():
+    """حفظ مدد التنبيه الخاصة بالرخص والفحص الفني والتأمين."""
+    session = get_web_session()
+    values = {
+        "vehicle_license_alert_days": request.form.get("vehicle_license_alert_days", "7"),
+        "vehicle_inspection_alert_days": request.form.get("vehicle_inspection_alert_days", "7"),
+        "vehicle_insurance_alert_days": request.form.get("vehicle_insurance_alert_days", "7"),
+    }
+    try:
+        for key, raw_value in values.items():
+            days = max(0, min(int(raw_value), 3650))
+            existing = session.query(Setting).filter(Setting.key == key).first()
+            if existing:
+                existing.value = str(days)
+                existing.category = "vehicle_alerts"
+            else:
+                session.add(Setting(key=key, value=str(days), value_type="integer", category="vehicle_alerts"))
+        session.commit()
+        flash("تم حفظ مدد تنبيهات المركبات بنجاح", "success")
+    except (TypeError, ValueError):
+        session.rollback()
+        flash("يرجى إدخال مدد صحيحة بالأيام", "danger")
+    return redirect(url_for("settings.settings_view", tab="vehicle-alerts"))
 
 
 # ============================================================

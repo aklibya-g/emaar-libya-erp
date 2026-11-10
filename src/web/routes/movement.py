@@ -7,7 +7,7 @@ from src.core.models.vehicle_models import (
     VehicleDocument,
 )
 from src.core.models.maintenance_models import MaintenanceRequest, MaintenanceLog
-from src.core.models.base_models import Driver, VehicleType
+from src.core.models.base_models import Driver, VehicleType, Setting
 from src.web.routes.marketing import WorkOrder, Trip, WorkOrderBus
 from src.core.utils.uploads import save_image_upload, resolve_upload, delete_upload
 from sqlalchemy import func, and_, or_
@@ -55,30 +55,47 @@ def movement_dashboard():
         from datetime import timedelta
         from src.core.models.hr_models import DriverContract
 
-        # المرحلة الثالثة: التنبيه قبل الانتهاء بـ 7 أيام (يشمل المنتهية سابقًا)
-        ALERT_DAYS = 7
-        alert_limit = today + timedelta(days=ALERT_DAYS)
+        alert_settings = {
+            s.key: s.value for s in session.query(Setting).filter(
+                Setting.key.in_([
+                    "vehicle_license_alert_days",
+                    "vehicle_inspection_alert_days",
+                    "vehicle_insurance_alert_days",
+                ])
+            ).all()
+        }
+
+        def alert_days(key):
+            try:
+                return max(0, min(int(alert_settings.get(key, 7)), 3650))
+            except (TypeError, ValueError):
+                return 7
+
+        license_alert_limit = today + timedelta(days=alert_days("vehicle_license_alert_days"))
+        inspection_alert_limit = today + timedelta(days=alert_days("vehicle_inspection_alert_days"))
+        insurance_alert_limit = today + timedelta(days=alert_days("vehicle_insurance_alert_days"))
+        contract_alert_limit = today + timedelta(days=7)
 
         expired_licenses_count = 0
         for d in session.query(Driver).filter(Driver.is_deleted == False, Driver.status == "active").all():
-            if d.license_expiry_date and d.license_expiry_date <= alert_limit:
+            if d.license_expiry_date and d.license_expiry_date <= license_alert_limit:
                 expired_licenses_count += 1
 
         expired_contracts_count = session.query(func.count(DriverContract.id)).filter(
             DriverContract.status == "active",
             DriverContract.end_date.isnot(None),
-            DriverContract.end_date <= alert_limit,
+            DriverContract.end_date <= contract_alert_limit,
         ).scalar() or 0
 
         expired_insurance_count = session.query(func.count(Vehicle.id)).filter(
             Vehicle.status == "active",
             Vehicle.insurance_expiry.isnot(None),
-            Vehicle.insurance_expiry <= alert_limit,
+            Vehicle.insurance_expiry <= insurance_alert_limit,
         ).scalar() or 0
 
         expiring_registration_count = session.query(func.count(Vehicle.id)).filter(
             Vehicle.registration_expiry.isnot(None),
-            Vehicle.registration_expiry <= alert_limit,
+            Vehicle.registration_expiry <= inspection_alert_limit,
         ).scalar() or 0
 
         approval_pending_count = session.query(func.count(Driver.id)).filter(
@@ -111,6 +128,9 @@ def movement_dashboard():
                              approval_pending_count=approval_pending_count,
                              approval_rejected_count=approval_rejected_count,
                              expiring_registration_count=expiring_registration_count,
+                             license_alert_days=alert_days("vehicle_license_alert_days"),
+                             inspection_alert_days=alert_days("vehicle_inspection_alert_days"),
+                             insurance_alert_days=alert_days("vehicle_insurance_alert_days"),
                              today=today)
 
 
