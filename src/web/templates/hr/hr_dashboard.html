@@ -204,6 +204,29 @@
     </div>
   </div>
 
+  <!-- السائقون -->
+  <div class="col-lg-4 col-md-6">
+    <div class="card h-100">
+      <div class="card-header bg-transparent d-flex align-items-center gap-2">
+        <div class="stat-icon" style="background:rgba(16,185,129,0.12);color:#059669;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center">
+          <i class="bi bi-person-badge-fill"></i>
+        </div>
+        <h6 class="mb-0">السائقون</h6>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">إدارة ملفات السائقين وعقودهم</p>
+        <div class="d-grid gap-2">
+          <a href="{{ url_for('driver_hr.driver_list') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-list-ul me-1"></i>قائمة السائقين
+          </a>
+          <a href="{{ url_for('hr.driver_contracts_add') }}" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-plus me-1"></i>عقد جديد سائقين
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- الحضور والانصراف -->
   <div class="col-lg-4 col-md-6">
     <div class="card h-100">
