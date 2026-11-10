@@ -164,7 +164,6 @@
           <div class="col-md-4"><strong>رقم الرخصة:</strong><p>{{ driver.license_number or '-' }}</p></div>
           <div class="col-md-4"><strong>نوع الرخصة:</strong><p>{{ driver.license_type or '-' }}</p></div>
           <div class="col-md-4"><strong>جهة الإصدار:</strong><p>{{ driver.license_issuing_authority or '-' }}</p></div>
-          <div class="col-md-4"><strong>تاريخ الإصدار:</strong><p>{{ driver.license_issue_date.strftime('%Y-%m-%d') if driver.license_issue_date else '-' }}</p></div>
           <div class="col-md-4"><strong>تاريخ الانتهاء:</strong><p>{{ driver.license_expiry_date.strftime('%Y-%m-%d') if driver.license_expiry_date else '-' }}</p></div>
           <div class="col-md-4"><strong>الحالة:</strong>
             <p>{% if driver.status == 'active' %}<span class="badge bg-success">نشط</span>{% else %}<span class="badge bg-secondary">{{ 'متوقف' if driver.status == 'inactive' else driver.status }}</span>{% endif %}</p>
