@@ -193,6 +193,9 @@
           <a href="{{ url_for('employees.employees_add') }}" class="btn btn-outline-success btn-sm">
             <i class="bi bi-person-plus me-1"></i>إضافة موظف جديد
           </a>
+          <a href="{{ url_for('hr.contracts_add') }}" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-plus me-1"></i>الموظفين
+          </a>
           <a href="{{ url_for('hr.document_categories') }}" class="btn btn-outline-info btn-sm">
             <i class="bi bi-folder me-1"></i>إدارة المستندات
           </a>
@@ -313,9 +316,6 @@
         <div class="d-grid gap-2">
           <a href="{{ url_for('hr.contracts_list') }}" class="btn btn-outline-primary btn-sm">
             <i class="bi bi-list-ul me-1"></i>قائمة العقود
-          </a>
-          <a href="{{ url_for('hr.contracts_add') }}" class="btn btn-outline-success btn-sm">
-            <i class="bi bi-plus-circle me-1"></i>عقد جديد موظفين
           </a>
           <a href="{{ url_for('hr.driver_contracts_add') }}" class="btn btn-outline-success btn-sm">
             <i class="bi bi-plus-circle me-1"></i>عقد جديد سائقين
@@ -467,8 +467,8 @@
         <a href="{{ url_for('hr.disciplinary_add') }}" class="btn btn-danger btn-sm">
           <i class="bi bi-exclamation-triangle me-1"></i>إضافة جزاء
         </a>
-        <a href="{{ url_for('hr.contracts_add') }}" class="btn btn-info btn-sm">
-          <i class="bi bi-file-earmark-plus me-1"></i>عقد جديد موظفين
+        <a href="{{ url_for('hr.hr_employee_list') }}" class="btn btn-info btn-sm">
+          <i class="bi bi-people me-1"></i>الموظفين
         </a>
         <a href="{{ url_for('hr.driver_contracts_add') }}" class="btn btn-success btn-sm">
           <i class="bi bi-file-earmark-plus me-1"></i>عقد جديد سائقين
