@@ -23,6 +23,18 @@ DEFAULT_WORK_LOCATIONS = [
     ("misrata", "مصراتة"),
 ]
 
+DEFAULT_LICENSE_AUTHORITIES = [
+    (name, name) for name in [
+        "طرابلس", "بنغازي", "مصراتة", "البيضاء", "سبها", "زليتن", "الخمس",
+        "الزاوية", "غريان", "درنة", "طبرق", "سرت", "أجدابيا", "المرج",
+        "ترهونة", "صبراتة", "صرمان", "الجميل", "زوارة", "غدامس", "نالوت",
+        "يفرن", "الزنتان", "غات", "أوباري", "مرزق", "الكفرة", "القبة",
+        "تازربو", "بني وليد", "هون", "ودان", "سوسة", "رقدالين", "العجيلات",
+        "القره بوللي", "تاجوراء", "مسلاتة", "نسمة", "براك الشاطئ", "تراغن",
+        "غات القديمة", "واحة الجغبوب",
+    ]
+]
+
 CONTRACT_TYPE_LABELS = {v: l for v, l in DEFAULT_CONTRACT_TYPES}
 DRIVER_CONTRACT_TYPE_LABELS = CONTRACT_TYPE_LABELS
 DRIVER_CONTRACT_TYPES = DEFAULT_CONTRACT_TYPES
@@ -31,12 +43,14 @@ _SETTINGS_KEYS = {
     "contract": "driver_contract_types",
     "activity": "driver_activity_types",
     "workplace": "driver_work_locations",
+    "license_authority": "driver_license_authorities",
 }
 
 _DEFAULTS = {
     "contract": DEFAULT_CONTRACT_TYPES,
     "activity": DEFAULT_ACTIVITY_TYPES,
     "workplace": DEFAULT_WORK_LOCATIONS,
+    "license_authority": DEFAULT_LICENSE_AUTHORITIES,
 }
 
 

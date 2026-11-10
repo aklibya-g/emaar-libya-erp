@@ -127,39 +127,12 @@
         <div class="col-md-9">
           <label class="form-label" style="font-size:12px;">جهة إصدار الرخصة</label>
           <div class="input-group input-group-sm">
-            <select name="license_issuing_authority" class="form-select form-select-sm" id="licenseAuthority">
-              <option value="">اختر</option>
-              <option value="طرابلس" {% if driver and driver.license_issuing_authority == 'طرابلس' %}selected{% endif %}>طرابلس</option>
-              <option value="بنغازي" {% if driver and driver.license_issuing_authority == 'بنغازي' %}selected{% endif %}>بنغازي</option>
-              <option value="مصراتة" {% if driver and driver.license_issuing_authority == 'مصراتة' %}selected{% endif %}>مصراتة</option>
-              <option value="خمس" {% if driver and driver.license_issuing_authority == 'خمس' %}selected{% endif %}>خمس</option>
-              <option value="زليتن" {% if driver and driver.license_issuing_authority == 'زليتن' %}selected{% endif %}>زليتن</option>
-              <option value="ترهونة" {% if driver and driver.license_issuing_authority == 'ترهونة' %}selected{% endif %}>ترهونة</option>
-              <option value="الزنتان" {% if driver and driver.license_issuing_authority == 'الزنتان' %}selected{% endif %}>الزنتان</option>
-              <option value="صبراتة" {% if driver and driver.license_issuing_authority == 'صبراتة' %}selected{% endif %}>صبراتة</option>
-              <option value="ال_NUMERIC" {% if driver and driver.license_issuing_authority == 'ال_NUMERIC' %}selected{% endif %}>ال Numeric</option>
-              <option value="الNumeric" {% if driver and driver.license_issuing_authority == 'الNumeric' %}selected{% endif %}>الNumeric</option>
-              <option value="Tokharali" {% if driver and driver.license_issuing_authority == 'Tokharali' %}selected{% endif %}>Tokharali</option>
-              <option value="Benghazi" {% if driver and driver.license_issuing_authority == 'Benghazi' %}selected{% endif %}>Benghazi (إنجليزي)</option>
-              <option value="Tobruk" {% if driver and driver.license_issuing_authority == 'Tobruk' %}selected{% endif %}>Tobruk (إنجليزي)</option>
-              <option value="Beda" {% if driver and driver.license_issuing_authority == 'Beda' %}selected{% endif %}>Beda (إنجليزي)</option>
-              <option value="Ajdabiya" {% if driver and driver.license_issuing_authority == 'Ajdabiya' %}selected{% endif %}>Ajdabiya (إنجليزي)</option>
-              <option value="Derna" {% if driver and driver.license_issuing_authority == 'Derna' %}selected{% endif %}>Derna (إنجليزي)</option>
-              <option value="Sirte" {% if driver and driver.license_issuing_authority == 'Sirte' %}selected{% endif %}>Sirte (إنجليزي)</option>
-              <option value=" Sabha" {% if driver and driver.license_issuing_authority == ' Sabha' %}selected{% endif %}> Sabha (إنجليزي)</option>
-              <option value="Murzuq" {% if driver and driver.license_issuing_authority == 'Murzuq' %}selected{% endif %}>Murzuq (إنجليزي)</option>
-              <option value="Ghat" {% if driver and driver.license_issuing_authority == 'Ghat' %}selected{% endif %}>Ghat (إنجليزي)</option>
-              <option value="Ubari" {% if driver and driver.license_issuing_authority == 'Ubari' %}selected{% endif %}>Ubari (إنجليزي)</option>
-              <option value="Zintan" {% if driver and driver.license_issuing_authority == 'Zintan' %}selected{% endif %}>Zintan (إنجليزي)</option>
-              <option value="Yefren" {% if driver and driver.license_issuing_authority == 'Yefren' %}selected{% endif %}>Yefren (إنجليزي)</option>
-              <option value="Nalut" {% if driver and driver.license_issuing_authority == 'Nalut' %}selected{% endif %}>Nalut (إنجليزي)</option>
-              <option value="Wazin" {% if driver and driver.license_issuing_authority == 'Wazin' %}selected{% endif %}>Wazin (إنجليزي)</option>
-            </select>
+            <input name="license_issuing_authority" class="form-control form-control-sm" id="licenseAuthority" list="licenseAuthorityOptions" autocomplete="off" placeholder="اكتب للبحث أو اختر مدينة" value="{{ driver.license_issuing_authority if driver else '' }}">
+            <datalist id="licenseAuthorityOptions">
+              {% for value, label in driver_license_authorities %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </datalist>
             <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addAuthorityModal" title="إضافة جهة جديدة">
               <i class="bi bi-plus-lg"></i>
-            </button>
-            <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteSelectOption('licenseAuthority')" title="حذف الإدخال المحدد">
-              <i class="bi bi-trash"></i>
             </button>
           </div>
         </div>
@@ -598,14 +571,7 @@ function saveAuthority() {
     alertEl.classList.remove('d-none');
     return;
   }
-  const select = document.getElementById('licenseAuthority');
-  const value = name;
-  const opt = new Option(name, value, true, true);
-  select.appendChild(opt);
-  const modal = bootstrap.Modal.getInstance(document.getElementById('addAuthorityModal'));
-  modal.hide();
-  document.getElementById('newAuthorityName').value = '';
-  alertEl.className = 'alert d-none';
+   persistType('license_authority', name, name, 'licenseAuthority', 'addAuthorityModal', 'newAuthorityName', 'authorityAlert');
 }
 </script>
 {% endblock %}
