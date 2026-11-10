@@ -124,7 +124,7 @@
           <label class="form-label" style="font-size:12px;">تاريخ انتهاء الرخصة</label>
           <input type="date" name="license_expiry_date" class="form-control form-control-sm" value="{{ driver.license_expiry_date.strftime('%Y-%m-%d') if driver and driver.license_expiry_date else '' }}">
         </div>
-        <div class="col-md-9">
+        <div class="col-md-3">
           <label class="form-label" style="font-size:12px;">جهة إصدار الرخصة</label>
           <div class="input-group input-group-sm">
             <input name="license_issuing_authority" class="form-control form-control-sm" id="licenseAuthority" list="licenseAuthorityOptions" autocomplete="off" placeholder="اكتب للبحث أو اختر مدينة" value="{{ driver.license_issuing_authority if driver else '' }}">
@@ -136,7 +136,7 @@
             </button>
           </div>
         </div>
-        <div class="col-md-3 d-flex align-items-end">
+        <div class="col-12 d-flex align-items-end mt-1">
           <div class="p-2 rounded-3 d-flex align-items-center gap-2 w-100" style="background:linear-gradient(135deg,#667eea15,#764ba215);border:1px solid #667eea30;">
             <i class="bi bi-info-circle" style="color:#667eea;"></i>
             <span style="font-size:11px;color:var(--text-secondary);">المستندات الأخرى من ملف السائق</span>
