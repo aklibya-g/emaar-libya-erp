@@ -4,7 +4,7 @@ from src.core.database.connection import get_web_session
 from src.core.models.vehicle_models import (
     Vehicle, VehicleDriverLog, VehicleStoppage, VehicleStoppagePhoto, STOPPAGE_CAUSES,
     VehicleMaintenance, VehicleBreakdown, VehicleExpense, VehicleFuel, VehicleSparePart,
-    VehicleDocument,
+    VehicleDocument, DrivingPermit,
 )
 from src.core.models.maintenance_models import MaintenanceRequest, MaintenanceLog
 from src.core.models.base_models import Driver, VehicleType, Setting
@@ -23,6 +23,151 @@ def _pending_movement_orders(session):
         WorkOrder.status == "marketing_approved",
         WorkOrder.is_deleted == False,
     ).order_by(WorkOrder.created_at.desc()).all()
+
+
+# ============================================================
+# v2.201 — تصاريح القيادة (تُصدر تلقائيًا عند الربط وتُلغى عند الفصل)
+# ============================================================
+
+PERMIT_DURATIONS = (30, 60, 90)
+
+
+def _next_permit_number(session):
+    """رقم تصريح تسلسلي: PRM-2026-0001"""
+    year = date.today().year
+    prefix = f"PRM-{year}-"
+    max_num = session.query(func.max(DrivingPermit.permit_number)).filter(
+        DrivingPermit.permit_number.like(f"{prefix}%")
+    ).scalar()
+    n = 1
+    if max_num:
+        try:
+            n = int(str(max_num).rsplit("-", 1)[-1]) + 1
+        except (ValueError, IndexError):
+            n = 1
+    return f"{prefix}{n:04d}"
+
+
+def _cancel_active_permits(session, driver_id=None, vehicle_id=None,
+                           reason=None, valid_to=None):
+    """إلغاء التصاريح الفعالة (صدر/طُبع) — عند الفصل أو الاستبدال.
+    «الى تاريخ» تتحول إلى تاريخ الفصل كما طلب المستخدم (v2.201)."""
+    q = session.query(DrivingPermit).filter(
+        DrivingPermit.status.in_(("issued", "printed"))
+    )
+    if driver_id:
+        q = q.filter(DrivingPermit.driver_id == driver_id)
+    if vehicle_id:
+        q = q.filter(DrivingPermit.vehicle_id == vehicle_id)
+    end = valid_to or date.today()
+    count = 0
+    for p in q.all():
+        p.status = "cancelled"
+        p.cancelled_at = datetime.now()
+        p.cancel_reason = reason or "فصل السائق عن المركبة"
+        p.valid_to = end
+        count += 1
+    return count
+
+
+def _issue_permit(session, driver, vehicle, log=None, duration_days=30, reason=None):
+    """إصدار تصريح قيادة جديد للزوج (سائق × مركبة).
+    حارس إداري: لا تصريح لسائق غير معتمد أو غير نشط (v2.201)."""
+    if not driver or not vehicle:
+        return None
+    if driver.approval_status != "approved" or driver.status != "active":
+        return None
+    today0 = date.today()
+    # تصريح الزوج السابق (إعادة ربط) يُلغى ويبقى ملغى في السجل
+    _cancel_active_permits(
+        session, driver_id=driver.id, vehicle_id=vehicle.id,
+        reason=reason or "إعادة ربط السائق بالمركبة", valid_to=today0,
+    )
+    try:
+        duration = int(duration_days)
+    except (TypeError, ValueError):
+        duration = 30
+    if duration not in PERMIT_DURATIONS:
+        duration = 30
+    permit = DrivingPermit(
+        permit_number=_next_permit_number(session),
+        driver_id=driver.id,
+        vehicle_id=vehicle.id,
+        log_id=(log.id if log else None),
+        status="issued",
+        issue_date=today0,
+        valid_from=today0,
+        duration_days=duration,
+        valid_to=today0 + timedelta(days=duration),
+        driver_name=driver.full_name_ar,
+        vehicle_plate=vehicle.plate_number,
+    )
+    session.add(permit)
+    return permit
+
+
+def _ensure_driver_permits(session, driver_id):
+    """يضمن وجود تصريح فعال لكل ربط مفتوح متبقٍ للسائق (بعد الفصل/الاستبدال).
+    يعيد قائمة التصاريح الصادرة الجديدة."""
+    driver = session.query(Driver).get(driver_id)
+    if not driver:
+        return []
+    # مدة التصريح: آخر تصريح للسائق ثم 30 يومًا
+    last = session.query(DrivingPermit).filter(
+        DrivingPermit.driver_id == driver_id
+    ).order_by(DrivingPermit.created_at.desc()).first()
+    duration = last.duration_days if last else 30
+    created = []
+    open_logs = session.query(VehicleDriverLog).filter(
+        VehicleDriverLog.driver_id == driver_id,
+        VehicleDriverLog.end_date == None,
+    ).all()
+    for lg in open_logs:
+        has = session.query(DrivingPermit.id).filter(
+            DrivingPermit.driver_id == driver_id,
+            DrivingPermit.vehicle_id == lg.vehicle_id,
+            DrivingPermit.status.in_(("issued", "printed")),
+        ).first()
+        if not has:
+            vehicle = session.query(Vehicle).get(lg.vehicle_id)
+            if vehicle:
+                p = _issue_permit(
+                    session, driver, vehicle, log=lg,
+                    duration_days=duration, reason="إصدار تصريح لربط قائم",
+                )
+                if p:
+                    created.append(p)
+    return created
+
+
+def _movement_marks_user(session):
+    """صاحب التوقيع والختم في التصريح: مستخدم من قسم الحركة (v2.201).
+    يُفضَّل من لديه الصورتين، ثم من لديه توقيع، ثم أي مستخدم للقسم،
+    ثم المستخدم الحالي (بديل أخير)."""
+    from src.core.models.base_models import Department, User
+    try:
+        depts = session.query(Department).filter(
+            (Department.code == "OPS") |
+            (Department.name_ar.like("%حركة%")) |
+            (Department.name_ar.like("%عمليات%"))
+        ).all()
+        ids = [d.id for d in depts]
+        if not ids:
+            return current_user if current_user.is_authenticated else None
+        users = session.query(User).filter(
+            User.is_deleted == False,
+            User.is_active == True,
+            User.department_id.in_(ids),
+        ).all()
+        users.sort(key=lambda u: (not bool(u.signature_path), not bool(u.stamp_path)))
+        for u in users:
+            if u.signature_path and u.stamp_path:
+                return u
+        if users:
+            return users[0]
+    except Exception:
+        pass
+    return current_user if current_user.is_authenticated else None
 
 
 @movement_bp.route("/")
@@ -107,6 +252,38 @@ def movement_dashboard():
             Driver.approval_status == "rejected",
         ).scalar() or 0
 
+        # v2.201: صندوق «تصاريح القيادة» — بانتظار التسليم + سجل حديث + روابط بلا تصريح
+        permits_pending_count = session.query(func.count(DrivingPermit.id)).filter(
+            DrivingPermit.status == "issued"
+        ).scalar() or 0
+        permits_pending = (
+            session.query(DrivingPermit)
+            .filter(DrivingPermit.status == "issued")
+            .order_by(DrivingPermit.created_at.desc())
+            .limit(20)
+            .all()
+        )
+        permits_recent = (
+            session.query(DrivingPermit)
+            .filter(DrivingPermit.status != "issued")
+            .order_by(DrivingPermit.created_at.desc())
+            .limit(15)
+            .all()
+        )
+        # روابط مفتوحة بلا تصريح (سائق غير معتمد) — تنبيه إداري داخل الصندوق
+        permits_missing = []
+        for lg in session.query(VehicleDriverLog).filter(VehicleDriverLog.end_date == None).all():
+            has = session.query(DrivingPermit.id).filter(
+                DrivingPermit.driver_id == lg.driver_id,
+                DrivingPermit.vehicle_id == lg.vehicle_id,
+                DrivingPermit.status.in_(("issued", "printed")),
+            ).first()
+            if not has:
+                d = session.query(Driver).get(lg.driver_id)
+                v = session.query(Vehicle).get(lg.vehicle_id)
+                if d and v:
+                    permits_missing.append({"driver": d, "vehicle": v})
+
         return render_template("movement/dashboard.html",
                              page_title="قسم الحركة",
                              pending_movement_count=pending_movement_count,
@@ -130,6 +307,10 @@ def movement_dashboard():
                              expiring_registration_count=expiring_registration_count,
                              license_alert_days=alert_days("vehicle_license_alert_days"),
                              inspection_alert_days=alert_days("vehicle_inspection_alert_days"),
+                             permits_pending_count=permits_pending_count,
+                             permits_pending=permits_pending,
+                             permits_recent=permits_recent,
+                             permits_missing=permits_missing,
                              insurance_alert_days=alert_days("vehicle_insurance_alert_days"),
                              today=today)
 
@@ -143,11 +324,16 @@ def driver_vehicle_binding():
         logs = session.query(VehicleDriverLog).order_by(VehicleDriverLog.created_at.desc()).limit(50).all()
         open_stops = session.query(VehicleStoppage).filter(VehicleStoppage.closed == False).all()
         open_stop_map = {s.vehicle_id: s for s in open_stops}
+        # v2.201: شارة تصاريح بانتظار التسليم
+        permits_pending_count = session.query(func.count(DrivingPermit.id)).filter(
+            DrivingPermit.status == "issued"
+        ).scalar() or 0
         return render_template("movement/binding.html",
                              page_title="ربط السائق بالمركبة",
                              vehicles=vehicles,
                              drivers=drivers,
                              logs=logs,
+                             permits_pending_count=permits_pending_count,
                              open_stop_map=open_stop_map)
 
 
@@ -181,6 +367,12 @@ def assign_driver():
         ).first()
         if old_log:
             old_log.end_date = date.today()
+            # v2.201: تصريح المركبة القديم يُلغى عند الاستبدال، والسائق القديم
+            # يأخذ تصريحًا لربوطة المتبقي له (إن وُجدت)
+            _cancel_active_permits(session, vehicle_id=vehicle_id,
+                                   reason="استبدال السائق على المركبة")
+            if old_log.driver_id != driver_id:
+                _ensure_driver_permits(session, old_log.driver_id)
 
         log = VehicleDriverLog(
             vehicle_id=vehicle_id,
@@ -189,8 +381,28 @@ def assign_driver():
         )
         session.add(log)
         vehicle.driver_id = driver_id
+
+        # v2.201: إصدار تصريح قيادة تلقائيًا بمدة مختارة في نموذج الربط
+        permit = _issue_permit(
+            session, driver, vehicle, log=log,
+            duration_days=request.form.get("permit_duration", 30),
+        )
         session.commit()
-        flash(f"تم ربط السائق {driver.full_name_ar} بالسيارة {vehicle.plate_number} بنجاح", "success")
+        if permit:
+            flash(
+                f"تم ربط السائق {driver.full_name_ar} بالسيارة {vehicle.plate_number} — "
+                f"وصدر تصريح القيادة {permit.permit_number} حتى "
+                f"{permit.valid_to.strftime('%Y-%m-%d')} (بانتظار الطباعة والتسليم)",
+                "success",
+            )
+        elif driver.approval_status != "approved" or driver.status != "active":
+            flash(
+                f"تم ربط السائق {driver.full_name_ar} بالسيارة {vehicle.plate_number} — "
+                f"لم يُصدر تصريح: بانتظار اعتماد المدير التنفيذي",
+                "warning",
+            )
+        else:
+            flash(f"تم ربط السائق {driver.full_name_ar} بالسيارة {vehicle.plate_number} بنجاح", "success")
         return redirect(url_for("movement.driver_vehicle_binding"))
 
 
@@ -216,9 +428,25 @@ def unassign_driver():
         if old_log:
             old_log.end_date = date.today()
 
+        # v2.201: إلغاء تصريح القيادة — «الى تاريخ» تصبح تاريخ الفصل (v2.201)
+        _cancel_active_permits(session, vehicle_id=vehicle_id,
+                               reason="فصل السائق عن المركبة")
         vehicle.driver_id = None
+        # تصريح جديد للسائق حسب ربطه الحالي مع أي مركبة أخرى (إن وُجد)
+        reissued = _ensure_driver_permits(session, old_log.driver_id) if old_log else []
         session.commit()
-        flash(f"تم تفريغ السيارة {vehicle.plate_number} بنجاح", "success")
+        if reissued:
+            nums = "، ".join(p.permit_number for p in reissued)
+            flash(
+                f"تم تفريغ السيارة {vehicle.plate_number} — أُلغي تصريحها "
+                f"وأُصدر تصريح جديد للسائق: {nums}",
+                "success",
+            )
+        else:
+            flash(
+                f"تم تفريغ السيارة {vehicle.plate_number} — أُلغي تصريح القيادة الخاص بها",
+                "success",
+            )
         return redirect(url_for("movement.driver_vehicle_binding"))
 
 
@@ -391,6 +619,11 @@ def movement_alerts():
                 elif sp.expected_return <= tomorrow:
                     stoppages_soon.append({"id": sp.id, "plate": plate, "expected_return": sp.expected_return.strftime('%Y-%m-%d')})
 
+        # v2.201: تصاريح بانتظار التسليم — تنبيه ضمني للواجهات
+        permits_pending_api = session.query(func.count(DrivingPermit.id)).filter(
+            DrivingPermit.status == "issued"
+        ).scalar() or 0
+
         return jsonify({
             "pending_movement": pending_movement,
             "ending_today": ending_today,
@@ -398,8 +631,55 @@ def movement_alerts():
             "starting_today": starting_today,
             "starting_soon": starting_soon,
             "stoppages_overdue": stoppages_overdue,
-            "stoppages_soon": stoppages_soon
+            "stoppages_soon": stoppages_soon,
+            "permits_pending_count": permits_pending_api
         })
+
+
+@movement_bp.route("/permits/<permit_id>/print")
+@login_required
+def permit_print(permit_id):
+    """صفحة طباعة تصريح قيادة مركبة — v2.201
+    التصريح الملغى لا يُفتح: يُعاد للوحة الحركة بتنبيه."""
+    with get_web_session() as session:
+        permit = session.query(DrivingPermit).get(permit_id)
+        if not permit:
+            flash("التصريح غير موجود", "danger")
+            return redirect(url_for("movement.movement_dashboard"))
+        if permit.status == "cancelled":
+            flash(
+                f"التصريح {permit.permit_number} ملغى "
+                f"({permit.cancel_reason or 'أُلغي'}) — لا يُفتح للطباعة",
+                "warning",
+            )
+            return redirect(url_for("movement.movement_dashboard"))
+        driver = session.query(Driver).get(permit.driver_id)
+        vehicle = session.query(Vehicle).get(permit.vehicle_id)
+        vtype = vehicle.vehicle_type if vehicle else None
+        sign_user = _movement_marks_user(session)
+        return render_template(
+            "movement/permit_print.html",
+            permit=permit,
+            driver=driver,
+            vehicle=vehicle,
+            vtype=vtype,
+            sign_user=sign_user,
+        )
+
+
+@movement_bp.route("/permits/<permit_id>/mark-printed", methods=["POST"])
+@login_required
+def permit_mark_printed(permit_id):
+    """طباعة التصريح = تسليمه للسائق — يتوقف التنبيه عنه (v2.201)."""
+    with get_web_session() as session:
+        permit = session.query(DrivingPermit).get(permit_id)
+        if not permit:
+            return jsonify({"ok": False, "error": "not_found"}), 404
+        if permit.status == "issued":
+            permit.status = "printed"
+            permit.printed_at = datetime.now()
+            session.commit()
+        return jsonify({"ok": True, "status": permit.status})
 
 
 @movement_bp.route("/api/driver-trip-info/<driver_id>")

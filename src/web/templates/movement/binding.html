@@ -28,7 +28,13 @@
   <div class="col-md-5">
     <div class="card" style="background:var(--bg-card);border-color:var(--border-color)">
       <div class="card-header" style="background:transparent;border-color:var(--border-color)">
-        <h5 class="mb-0" style="color:var(--text-primary)"><i class="bi bi-plus-circle me-2"></i>ربط سائق بمركبة</h5>
+        <h5 class="mb-0" style="color:var(--text-primary)"><i class="bi bi-plus-circle me-2"></i>ربط سائق بمركبة
+          {% if permits_pending_count %}
+          <a href="{{ url_for('movement.movement_dashboard') }}#permitsBox" class="badge text-decoration-none ms-2" style="background:rgba(245,158,11,.15);color:#d97706;font-size:11px;" title="تصاريح بانتظار التسليم — من لوحة الحركة">
+            <i class="bi bi-file-earmark-ruled me-1"></i>تصاريح بانتظار التسليم: {{ permits_pending_count }}
+          </a>
+          {% endif %}
+        </h5>
       </div>
       <div class="card-body">
         <form method="POST" action="{{ url_for('movement.assign_driver') }}">
@@ -63,6 +69,15 @@
               </option>
               {% endfor %}
             </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">مدة التصريح <span class="text-danger">*</span></label>
+            <select class="form-select" name="permit_duration" id="permitDuration" required>
+              <option value="30" selected>30 يوم</option>
+              <option value="60">60 يوم</option>
+              <option value="90">90 يوم</option>
+            </select>
+            <div class="form-text" id="permitDurationHint"></div>
           </div>
           <button type="submit" class="btn btn-primary w-100">
             <i class="bi bi-link-45deg me-1"></i> ربط الآن
@@ -190,4 +205,25 @@
     </div>
   </div>
 </div>
+
+<script>
+// v2.201: معاينة «الى تاريخ» حسب مدة التصريح المختارة (30/60/90 يوم)
+(function () {
+  var sel = document.getElementById('permitDuration');
+  var hint = document.getElementById('permitDurationHint');
+  if (!sel || !hint) return;
+  function update() {
+    var days = parseInt(sel.value, 10) || 30;
+    var end = new Date();
+    end.setDate(end.getDate() + days);
+    var iso = end.getFullYear() + '-' +
+      String(end.getMonth() + 1).padStart(2, '0') + '-' +
+      String(end.getDate()).padStart(2, '0');
+    hint.innerHTML = '<i class="bi bi-calendar-check me-1"></i>الى تاريخ: <b>' + iso +
+      '</b> — يُلغى التصريح تلقائيًا عند فصل السائق عن المركبة';
+  }
+  sel.addEventListener('change', update);
+  update();
+})();
+</script>
 {% endblock %}

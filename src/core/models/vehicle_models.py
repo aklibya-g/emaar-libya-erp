@@ -221,6 +221,43 @@ class VehicleDriverLog(Base, TimestampMixin):
     driver = relationship("Driver")
 
 
+class DrivingPermit(Base, TimestampMixin):
+    """تصريح قيادة مركبة — v2.201
+
+    يُصدر تلقائيًا عند ربط سائق بمركبة (خطّاف assign)، ويُلغى تلقائيًا عند الفصل
+    (خطّاف unassign) مع تحويل «الى تاريخ» إلى تاريخ الفصل، ويُصدَّر تصريح جديد
+    للسائق حسب ربطه الحالي مع أي مركبة أخرى.
+    الطباعة = التسليم: عند تسجيل الطباعة (printed_at) يتوقف التنبيه عنه.
+    """
+    __tablename__ = "driving_permits"
+    __table_args__ = {'extend_existing': True}
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    permit_number: Mapped[str] = mapped_column(String(30), unique=True, index=True)
+    driver_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("drivers.id"), nullable=False, index=True
+    )
+    vehicle_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("vehicles.id"), nullable=False, index=True
+    )
+    log_id: Mapped[Optional[str]] = mapped_column(String(36), default=None)  # سجل الربط
+    # issued=صدر (بانتظار التسليم) | printed=طُبع (سُلِّم) | cancelled=ملغي
+    status: Mapped[str] = mapped_column(String(20), default="issued", index=True)
+    issue_date: Mapped[date] = mapped_column(Date, default=date.today)
+    valid_from: Mapped[date] = mapped_column(Date, default=date.today)
+    valid_to: Mapped[Optional[date]] = mapped_column(Date, default=None)
+    duration_days: Mapped[int] = mapped_column(Integer, default=30)
+    printed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    cancelled_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    cancel_reason: Mapped[Optional[str]] = mapped_column(String(200), default=None)
+    # لقطة بيانات ليبقى السجل مقروءًا حتى لو حُذف السائق/المركبة
+    driver_name: Mapped[Optional[str]] = mapped_column(String(200), default=None)
+    vehicle_plate: Mapped[Optional[str]] = mapped_column(String(50), default=None)
+
+    driver = relationship("Driver", foreign_keys=[driver_id])
+    vehicle = relationship("Vehicle", foreign_keys=[vehicle_id])
+
+
 class DriverSuspension(Base, TimestampMixin):
     """سجل ايقاف و تفعيل السائقين"""
     __tablename__ = "driver_suspensions"
