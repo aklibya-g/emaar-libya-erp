@@ -419,6 +419,10 @@
             <div class="dh-status-col">
               {% if driver.status == 'active' %}
               <span class="dh-chip ok"><span class="dh-dot"></span>نشط</span>
+              {% elif driver.status == 'pending' %}
+              <span class="dh-chip warn"><i class="bi bi-clock-history"></i> بانتظار الاعتماد</span>
+              {% elif driver.status == 'rejected' %}
+              <span class="dh-chip danger"><i class="bi bi-x-circle"></i> مرفوض</span>
               {% else %}
               <span class="dh-chip off"><span class="dh-dot"></span>متوقف</span>
               {% endif %}

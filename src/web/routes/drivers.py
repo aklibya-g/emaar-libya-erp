@@ -653,7 +653,7 @@ def drivers_reject(id):
         return redirect(url_for("drivers.drivers_detail", id=id))
 
     driver.approval_status = "rejected"
-    driver.status = "inactive"
+    driver.status = "rejected"
     driver.updated_by = current_user.id
     session.add(DriverApprovalMessage(
         driver_id=driver.id,
@@ -670,8 +670,8 @@ def drivers_reject(id):
         driver.id,
     )
     session.commit()
-    flash(f"تم رفض السائق {driver.full_name_ar} — أصبح متوقفاً", "warning")
-    return redirect(url_for("drivers.drivers_detail", id=id))
+    flash(f"تم رفض السائق {driver.full_name_ar} — عاد إلى قائمة الحركة بحالة مرفوض", "warning")
+    return redirect(url_for("drivers.drivers_list"))
 
 
 @drivers_bp.route("/<id>/resend", methods=["POST"])

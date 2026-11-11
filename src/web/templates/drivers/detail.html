@@ -167,7 +167,7 @@
           <div class="col-md-4"><strong>جهة الإصدار:</strong><p>{{ driver.license_issuing_authority or '-' }}</p></div>
           <div class="col-md-4"><strong>تاريخ الانتهاء:</strong><p>{{ driver.license_expiry_date.strftime('%Y-%m-%d') if driver.license_expiry_date else '-' }}</p></div>
           <div class="col-md-4"><strong>الحالة:</strong>
-            <p>{% if driver.status == 'active' %}<span class="badge bg-success">نشط</span>{% elif driver.status == 'pending' %}<span class="badge bg-warning text-dark">بانتظار الاعتماد</span>{% else %}<span class="badge bg-secondary">{{ 'متوقف' if driver.status == 'inactive' else driver.status }}</span>{% endif %}</p>
+            <p>{% if driver.status == 'active' %}<span class="badge bg-success">نشط</span>{% elif driver.status == 'pending' %}<span class="badge bg-warning text-dark">بانتظار الاعتماد</span>{% elif driver.status == 'rejected' %}<span class="badge bg-danger">مرفوض</span>{% else %}<span class="badge bg-secondary">{{ 'متوقف' if driver.status == 'inactive' else driver.status }}</span>{% endif %}</p>
           </div>
         </div>
       </div>

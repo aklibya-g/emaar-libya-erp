@@ -99,7 +99,7 @@ def driver_list():
         from datetime import timedelta
         search = request.args.get("search", "").strip()
         status_filter = request.args.get("status", "").strip()
-        q = session.query(Driver).filter(Driver.is_deleted == False)
+        q = session.query(Driver).filter(Driver.is_deleted == False, Driver.status != "rejected")
         if search:
             q = q.filter(
                 (Driver.full_name_ar.ilike(f"%{search}%"))
@@ -113,7 +113,7 @@ def driver_list():
         drivers = q.order_by(Driver.full_name_ar).all()
 
         # إحصاءات البانر (على جميع السائقين بغض النظر عن الفلاتر)
-        all_rows = session.query(Driver).filter(Driver.is_deleted == False).all()
+        all_rows = session.query(Driver).filter(Driver.is_deleted == False, Driver.status != "rejected").all()
         active_contracts = session.query(DriverContract).filter(
             DriverContract.status == "active"
         ).order_by(DriverContract.start_date.desc()).all()

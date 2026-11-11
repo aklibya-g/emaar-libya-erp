@@ -40,7 +40,7 @@
           <tr><td class="text-muted">الهاتف</td><td>{{ driver.phone or '-' }}</td></tr>
           <tr><td class="text-muted">العنوان</td><td>{{ driver.address or '-' }}</td></tr>
           <tr><td class="text-muted">تاريخ الالتحاق</td><td>{{ driver.join_date.strftime('%Y-%m-%d') if driver.join_date else '-' }}</td></tr>
-          <tr><td class="text-muted">الحالة</td><td><span class="badge {% if driver.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">{{ driver.status }}</span></td></tr>
+          <tr><td class="text-muted">الحالة</td><td><span class="badge {% if driver.status == 'active' %}bg-success{% elif driver.status == 'pending' %}bg-warning text-dark{% elif driver.status == 'rejected' %}bg-danger{% else %}bg-secondary{% endif %}">{{ 'نشط' if driver.status == 'active' else 'بانتظار الاعتماد' if driver.status == 'pending' else 'مرفوض' if driver.status == 'rejected' else 'متوقف' }}</span></td></tr>
         </table>
       </div>
     </div>
