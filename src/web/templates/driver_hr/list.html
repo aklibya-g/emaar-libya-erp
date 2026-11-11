@@ -78,6 +78,11 @@
   .dh-table thead th { background:var(--bg-hover); color:var(--text-secondary); font-size:11px; font-weight:800; letter-spacing:.5px; padding:9px 6px; text-align:right; border-bottom:1px solid var(--border-color); white-space:nowrap; text-transform:uppercase; overflow:hidden; }
   .dh-table thead th .i { color:var(--accent); margin-inline-end:5px; font-size:11px; }
   .dh-table tbody td { padding:9px 6px; font-size:12.5px; color:var(--text-secondary); border-bottom:1px solid var(--border-light); vertical-align:middle; overflow:hidden; }
+  .dh-table tbody td { overflow:visible; }
+  .dh-exp { white-space:nowrap; }
+  .dh-table thead th { position:relative; }
+  .dh-col-resizer { position:absolute; left:0; top:0; bottom:0; width:6px; cursor:col-resize; z-index:3; }
+  .dh-col-resizer:hover, .dh-col-resizer.dragging { background:rgba(220,38,38,.35); }
   .dh-table tbody tr:last-child td { border-bottom:none; }
   .dh-table tbody tr { transition:background var(--transition-fast), box-shadow var(--transition-fast); animation:dhIn .3s both; }
   .dh-table tbody tr:nth-child(2n) { background:rgba(var(--accent-rgb),.022); }
@@ -669,6 +674,53 @@
       rows.forEach(function (row) { body.appendChild(row); });
       document.querySelectorAll('.dh-sort-btn').forEach(function (b) { b.classList.remove('active'); });
       button.classList.add('active');
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  var table = document.querySelector('.dh-table');
+  if (!table || !table.tHead) return;
+  var headers = Array.from(table.tHead.rows[0].cells);
+  var key = 'emaar-driver-table-column-widths';
+  var defaults = [3, 4, 18, 10, 13, 20, 10, 13, 9];
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  var widths = Array.isArray(saved) && saved.length === headers.length ? saved : defaults;
+  var colgroup = table.querySelector('colgroup') || document.createElement('colgroup');
+  if (!colgroup.parentNode) table.insertBefore(colgroup, table.firstChild);
+  while (colgroup.children.length < headers.length) colgroup.appendChild(document.createElement('col'));
+  function applyWidths() { widths.forEach(function (w, i) { colgroup.children[i].style.width = w + '%'; }); }
+  applyWidths();
+  headers.forEach(function (header, index) {
+    var handle = document.createElement('span');
+    handle.className = 'dh-col-resizer';
+    handle.title = 'اسحب لتغيير عرض العمود — يُحفظ تلقائيًا';
+    header.appendChild(handle);
+    handle.addEventListener('mousedown', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      handle.classList.add('dragging');
+      var startX = event.clientX;
+      var startWidth = colgroup.children[index].getBoundingClientRect().width;
+      var tableWidth = table.getBoundingClientRect().width;
+      function move(e) {
+        var delta = startX - e.clientX;
+        var newWidth = Math.max(42, startWidth + delta);
+        widths[index] = (newWidth / tableWidth) * 100;
+        var total = widths.reduce(function (a, b) { return a + b; }, 0);
+        if (total > 100) widths[index] -= total - 100;
+        applyWidths();
+      }
+      function stop() {
+        handle.classList.remove('dragging');
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', stop);
+        localStorage.setItem(key, JSON.stringify(widths));
+      }
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', stop);
     });
   });
 })();
