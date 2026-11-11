@@ -4,12 +4,52 @@ from flask import Blueprint, render_template, redirect, url_for, request, flash
 from flask_login import login_required, current_user
 from src.core.database.connection import session_scope
 from src.core.models.base_models import Driver, DriverDocument, Department
+from src.core.models.base_models import Setting
 from src.core.models.hr_models import (
     DriverLicense, AttendanceRecord, LeaveRequest, Contract,
 )
 from src.web.routes.drivers import _store_driver_files
 
 driver_hr_bp = Blueprint("driver_hr", __name__, url_prefix="/driver-hr")
+
+DRIVER_REQUIREMENTS = [
+    ("driver_req_photo", "الصورة الشخصية"),
+    ("driver_req_license_photo", "صورة الرخصة"),
+    ("driver_req_national_id", "صورة الرقم الوطني"),
+    ("driver_req_family_status", "صورة الوضع العائلي"),
+    ("driver_req_experience", "شهادات الخبرة"),
+    ("driver_req_license_expiry", "بيانات انتهاء الرخصة"),
+]
+
+
+def _driver_document_statuses(session, driver):
+    settings = {s.key: s.value for s in session.query(Setting).filter(
+        Setting.key.in_([key for key, _ in DRIVER_REQUIREMENTS])
+    ).all()}
+    documents = session.query(DriverDocument).filter(
+        DriverDocument.driver_id == driver.id
+    ).order_by(DriverDocument.created_at.desc()).all()
+    by_type = {}
+    for document in documents:
+        by_type.setdefault(document.doc_type, document)
+    values = {
+        "driver_req_photo": bool(driver.photo_path),
+        "driver_req_license_photo": bool(driver.license_photo_path),
+        "driver_req_national_id": "national_id" in by_type,
+        "driver_req_family_status": "family_status" in by_type,
+        "driver_req_experience": "experience" in by_type,
+        "driver_req_license_expiry": bool(driver.license_expiry_date),
+    }
+    labels = dict(DRIVER_REQUIREMENTS)
+    statuses = []
+    for key, label in DRIVER_REQUIREMENTS:
+        if settings.get(key, "1") != "1":
+            continue
+        status = "complete" if values[key] else "missing"
+        if key == "driver_req_license_expiry" and driver.license_expiry_date and driver.license_expiry_date < date.today():
+            status = "expired"
+        statuses.append({"key": key, "label": labels[key], "status": status})
+    return statuses
 
 
 @driver_hr_bp.route("/")
@@ -94,6 +134,27 @@ def driver_list():
         )
 
 
+@driver_hr_bp.route("/deficiencies")
+@login_required
+def driver_deficiencies():
+    with session_scope() as session:
+        drivers = session.query(Driver).filter(
+            Driver.is_deleted == False,
+            Driver.status == "active",
+        ).order_by(Driver.full_name_ar).all()
+        rows = []
+        for driver in drivers:
+            for item in _driver_document_statuses(session, driver):
+                if item["status"] != "complete":
+                    rows.append({"driver": driver, **item})
+        return render_template(
+            "driver_hr/deficiencies.html",
+            drivers=drivers,
+            rows=rows,
+            total_required=sum(1 for key, _ in DRIVER_REQUIREMENTS),
+        )
+
+
 @driver_hr_bp.route("/<id>")
 @login_required
 def driver_file(id):
@@ -112,6 +173,7 @@ def driver_file(id):
         ).order_by(DriverLicense.created_at.desc()).all() if driver.employee_id else []
 
         active_tab = request.args.get("tab", "personal")
+        document_statuses = _driver_document_statuses(session, driver)
 
         return render_template("driver_hr/file.html",
             driver=driver,
@@ -119,6 +181,7 @@ def driver_file(id):
             licenses=licenses,
             active_tab=active_tab,
             today=date.today(),
+            document_statuses=document_statuses,
         )
 
 

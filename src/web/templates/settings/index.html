@@ -47,6 +47,7 @@
   <button type="button" class="settings-tab" data-settings-tab="general"><i class="bi bi-sliders me-1"></i>الإعدادات العامة</button>
   <button type="button" class="settings-tab" data-settings-tab="vehicle-alerts"><i class="bi bi-bell me-1"></i>تنبيهات المركبات</button>
   <button type="button" class="settings-tab" data-settings-tab="employee-requirements"><i class="bi bi-person-lines-fill me-1"></i>متطلبات ملفات الموظفين</button>
+  <button type="button" class="settings-tab" data-settings-tab="driver-requirements"><i class="bi bi-person-badge me-1"></i>متطلبات ملفات السائقين</button>
   <button type="button" class="settings-tab" data-settings-tab="danger"><i class="bi bi-shield-exclamation me-1"></i>منطقة الخطر</button>
 </div>
 
@@ -165,6 +166,24 @@
           </div>
           {% else %}
           <div class="col-12 text-muted">لا توجد أنواع مستندات مفعلة.</div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check-lg me-1"></i>حفظ متطلبات الملفات</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section data-settings-panel="driver-requirements" class="settings-hidden">
+  <div class="card">
+    <div class="card-header"><h6 class="mb-0"><i class="bi bi-person-badge me-2"></i>متطلبات ملفات السائقين</h6></div>
+    <div class="card-body">
+      <p class="text-muted small">حدد البيانات والمستندات الإلزامية التي تظهر ضمن سجل نواقص السائقين.</p>
+      <form method="POST" action="{{ url_for('settings.driver_requirements_update') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          {% for key, label in driver_requirements %}
+          <div class="col-md-6 col-lg-4"><label class="d-flex align-items-center gap-2 p-3 rounded-3" style="border:1px solid var(--border-color);cursor:pointer"><input type="checkbox" class="form-check-input mt-0" name="driver_requirement_keys" value="{{ key }}" {% if driver_settings.get(key, '1') == '1' %}checked{% endif %}><span>{{ label }}</span></label></div>
           {% endfor %}
         </div>
         <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check-lg me-1"></i>حفظ متطلبات الملفات</button>

@@ -13,6 +13,15 @@ from src.app.config import BASE_DIR, settings as app_settings
 
 settings_bp = Blueprint("settings", __name__, url_prefix="/settings")
 
+DRIVER_REQUIREMENTS = [
+    ("driver_req_photo", "الصورة الشخصية"),
+    ("driver_req_license_photo", "صورة الرخصة"),
+    ("driver_req_national_id", "صورة الرقم الوطني"),
+    ("driver_req_family_status", "صورة الوضع العائلي"),
+    ("driver_req_experience", "شهادات الخبرة"),
+    ("driver_req_license_expiry", "بيانات انتهاء الرخصة"),
+]
+
 
 def _resolve_db_path():
     """مسار القاعدة النشطة فعلياً: يحترم DATABASE_URL وإلا المسار الافتراضي."""
@@ -105,6 +114,7 @@ def settings_view():
     employee_document_types = session.query(DocumentType).filter(
         DocumentType.is_active == True
     ).order_by(DocumentType.name_ar).all()
+    driver_settings = {s.key: s.value for s in settings_list}
 
     return render_template("settings/index.html",
                          settings_list=settings_list,
@@ -113,6 +123,8 @@ def settings_view():
                          backups=backups,
                          vehicle_alerts=vehicle_alerts,
                          employee_document_types=employee_document_types,
+                         driver_requirements=DRIVER_REQUIREMENTS,
+                         driver_settings=driver_settings,
                          sections=SECTION_TABLES.keys())
 
 
@@ -205,6 +217,24 @@ def employee_requirements_update():
     session.commit()
     flash("تم حفظ متطلبات ملفات الموظفين بنجاح", "success")
     return redirect(url_for("settings.settings_view", tab="employee-requirements"))
+
+
+@settings_bp.route("/driver-requirements/update", methods=["POST"])
+@login_required
+def driver_requirements_update():
+    session = get_web_session()
+    selected_keys = set(request.form.getlist("driver_requirement_keys"))
+    for key, _label in DRIVER_REQUIREMENTS:
+        existing = session.query(Setting).filter(Setting.key == key).first()
+        value = "1" if key in selected_keys else "0"
+        if existing:
+            existing.value = value
+            existing.category = "driver_requirements"
+        else:
+            session.add(Setting(key=key, value=value, value_type="boolean", category="driver_requirements"))
+    session.commit()
+    flash("تم حفظ متطلبات ملفات السائقين بنجاح", "success")
+    return redirect(url_for("settings.settings_view", tab="driver-requirements"))
 
 
 # ============================================================
