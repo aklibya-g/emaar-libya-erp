@@ -1294,6 +1294,66 @@
     })();
   </script>
   <style>
+    .date-segmented { display:flex; align-items:center; gap:2px; direction:ltr; width:100%; min-height:38px; padding:3px 8px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:10px; }
+    .date-segmented:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px rgba(var(--accent-rgb),.14); }
+    .date-segmented .date-part { border:0; outline:0; background:transparent; color:var(--text-primary); text-align:center; font-size:13px; min-width:0; padding:5px 2px; }
+    .date-segmented .date-day, .date-segmented .date-month { width:28%; }
+    .date-segmented .date-year { width:44%; }
+    .date-segmented .date-separator { color:var(--text-muted); user-select:none; }
+    .date-segmented .date-calendar { flex:0 0 28px; border:0; background:transparent; color:var(--text-primary); cursor:pointer; padding:4px; }
+    .date-segmented .date-native-value { position:absolute !important; width:1px !important; height:1px !important; opacity:0 !important; pointer-events:none !important; }
+    .date-segmented .date-part::placeholder { color:var(--text-muted); opacity:.9; }
+  </style>
+  <script>
+    (function () {
+      function focusNext(input) {
+        var form = input.closest('form') || document;
+        var anchor = input.closest('.date-segmented') || input;
+        var fields = Array.prototype.slice.call(form.querySelectorAll('input, select, textarea, button')).filter(function (field) {
+          return !field.disabled && field.type !== 'hidden' && field.offsetParent !== null && !field.closest('.date-segmented');
+        });
+        var next = fields.find(function (field) {
+          return (anchor.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+        });
+        if (next) next.focus();
+      }
+      function syncNative(native, day, month, year) {
+        if (day.value.length === 2 && month.value.length === 2 && year.value.length === 4) {
+          native.value = year.value + '-' + month.value + '-' + day.value;
+          native.dispatchEvent(new Event('change', { bubbles:true }));
+          return true;
+        }
+        return false;
+      }
+      document.querySelectorAll('input[type="date"]').forEach(function (native) {
+        var wrapper = document.createElement('div');
+        wrapper.className = 'date-segmented';
+        var day = document.createElement('input'); day.type='text'; day.className='date-part date-day'; day.maxLength=2; day.inputMode='numeric'; day.placeholder='dd';
+        var month = document.createElement('input'); month.type='text'; month.className='date-part date-month'; month.maxLength=2; month.inputMode='numeric'; month.placeholder='mm';
+        var year = document.createElement('input'); year.type='text'; year.className='date-part date-year'; year.maxLength=4; year.inputMode='numeric'; year.placeholder='yyyy';
+        var sep1=document.createElement('span'); sep1.className='date-separator'; sep1.textContent='/';
+        var sep2=document.createElement('span'); sep2.className='date-separator'; sep2.textContent='/';
+        var calendar=document.createElement('button'); calendar.type='button'; calendar.className='date-calendar'; calendar.innerHTML='<i class="bi bi-calendar3"></i>'; calendar.title='فتح التقويم';
+        wrapper.append(day, sep1, month, sep2, year, calendar);
+        native.classList.add('date-native-value');
+        native.parentNode.insertBefore(wrapper, native);
+        wrapper.appendChild(native);
+        if (native.value) { var parts=native.value.split('-'); year.value=parts[0]||''; month.value=parts[1]||''; day.value=parts[2]||''; }
+        function digitsOnly(e) { return /^\d$/.test(e.key) || ['Backspace','Delete','Tab','ArrowLeft','ArrowRight'].includes(e.key); }
+        function limit(e, field, max) {
+          if (/^\d$/.test(e.key) && field.value.length >= max) { e.preventDefault(); field.value=''; }
+          if (!digitsOnly(e) && e.key !== 'Enter') e.preventDefault();
+        }
+        day.addEventListener('keydown', function(e){ limit(e,day,2); if(e.key==='Enter'){e.preventDefault();day.value=day.value.padStart(2,'0');month.focus();} });
+        month.addEventListener('keydown', function(e){ limit(e,month,2); if(e.key==='Enter'){e.preventDefault();month.value=month.value.padStart(2,'0');year.focus();} });
+        year.addEventListener('keydown', function(e){ limit(e,year,4); if(e.key==='Enter'){e.preventDefault();if(year.value.length===4){if(syncNative(native,day,month,year))focusNext(wrapper);}} });
+        [day,month,year].forEach(function(field){ field.addEventListener('input',function(){field.value=field.value.replace(/\D/g,'');}); });
+        calendar.addEventListener('click',function(){ if(native.showPicker) native.showPicker(); else native.click(); });
+        native.addEventListener('change',function(){var parts=native.value.split('-');year.value=parts[0]||'';month.value=parts[1]||'';day.value=parts[2]||'';});
+      });
+    })();
+  </script>
+  <style>
     .page-scroll-tools { position:fixed; left:-48px; bottom:28px; z-index:1050; display:flex; flex-direction:column; gap:7px; padding:7px; border:1px solid rgba(13,110,253,.22); border-left:0; border-radius:0 14px 14px 0; background:rgba(255,255,255,.88); box-shadow:0 8px 24px rgba(15,23,42,.16); backdrop-filter:blur(10px); transition:left .28s cubic-bezier(.2,.8,.2,1); }
     .page-scroll-tools:hover, .page-scroll-tools:focus-within { left:8px; }
     .page-scroll-tools::after { content:'↕'; position:absolute; right:-17px; top:50%; transform:translateY(-50%); width:17px; height:36px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(13,110,253,.22); border-left:0; border-radius:0 9px 9px 0; background:#fff; color:#0d6efd; font-size:13px; font-weight:800; }
