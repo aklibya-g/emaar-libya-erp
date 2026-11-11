@@ -6,7 +6,7 @@ from src.core.database.connection import session_scope
 from src.core.models.base_models import Driver, DriverDocument, Department
 from src.core.models.base_models import Setting
 from src.core.models.hr_models import (
-    DriverLicense, AttendanceRecord, LeaveRequest, Contract,
+    DriverLicense, AttendanceRecord, LeaveRequest, Contract, DriverContract,
 )
 from src.web.routes.drivers import _store_driver_files
 
@@ -113,6 +113,12 @@ def driver_list():
 
         # إحصاءات البانر (على جميع السائقين بغض النظر عن الفلاتر)
         all_rows = session.query(Driver).filter(Driver.is_deleted == False).all()
+        active_contracts = session.query(DriverContract).filter(
+            DriverContract.status == "active"
+        ).order_by(DriverContract.start_date.desc()).all()
+        contract_map = {}
+        for contract in active_contracts:
+            contract_map.setdefault(contract.driver_id, contract)
         today = date.today()
         stats = {
             "total": len(all_rows),
@@ -130,6 +136,7 @@ def driver_list():
             status_filter=status_filter,
             total_count=total_count,
             stats=stats,
+            driver_contract_map=contract_map,
             today=today,
         )
 
