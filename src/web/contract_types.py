@@ -71,6 +71,7 @@ def _pairs_from_raw(raw, defaults):
         return list(defaults)
     pairs = []
     seen_values = set()
+    seen_labels = set()
     for item in data:
         if isinstance(item, dict):
             value = str(item.get("value", "")).strip()
@@ -80,9 +81,10 @@ def _pairs_from_raw(raw, defaults):
             label = str(item[1]).strip()
         else:
             continue
-        if value and label and value not in seen_values:
+        if value and label and value not in seen_values and label not in seen_labels:
             pairs.append((value, label))
             seen_values.add(value)
+            seen_labels.add(label)
     return pairs or list(defaults)
 
 
@@ -108,7 +110,8 @@ def get_type_list(kind, session=None):
         row = session.query(Setting).filter(Setting.key == key).first()
         pairs = _pairs_from_raw(row.value if row else None, defaults)
         existing = {v for v, _ in pairs}
-        missing_defaults = [(v, l) for v, l in defaults if v not in existing]
+        existing_labels = {l for _, l in pairs}
+        missing_defaults = [(v, l) for v, l in defaults if v not in existing and l not in existing_labels]
         if missing_defaults:
             pairs.extend(missing_defaults)
         normalized = json.dumps([{"value": v, "label": l} for v, l in pairs], ensure_ascii=False)
