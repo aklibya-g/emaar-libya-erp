@@ -1244,6 +1244,68 @@
       window.addEventListener('popstate', updateBackState);
     })();
   </script>
+  <script>
+    (function () {
+      // إدخال التاريخ بالقطاعات: يوم ثم شهر ثم سنة، مع الإبقاء على حقل التاريخ الأصلي والتقويم.
+      var states = new WeakMap();
+      var dateInputs = document.querySelectorAll('input[type="date"]');
+      dateInputs.forEach(function (input) {
+        function state() {
+          if (!states.has(input)) states.set(input, { phase: 'day', buffer: '', day: '', month: '' });
+          return states.get(input);
+        }
+        input.addEventListener('focus', function () {
+          var s = state();
+          if (!input.value) { s.phase = 'day'; s.buffer = ''; s.day = ''; s.month = ''; }
+          else { var parts = input.value.split('-'); s.day = parts[2] || ''; s.month = parts[1] || ''; }
+        });
+        input.addEventListener('keydown', function (event) {
+          var s = state();
+          if (/^\d$/.test(event.key)) {
+            event.preventDefault();
+            if (s.phase === 'year' && s.buffer.length >= 4) {
+              s.buffer = '';
+              input.value = '';
+              input.setCustomValidity('');
+              return;
+            }
+            if (s.phase !== 'year' && s.buffer.length >= 2) s.buffer = '';
+            s.buffer += event.key;
+            input.setCustomValidity('');
+            return;
+          }
+          if (event.key === 'Backspace') {
+            event.preventDefault();
+            s.buffer = s.buffer.slice(0, -1);
+            return;
+          }
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          var value = parseInt(s.buffer, 10);
+          if (s.phase === 'day' || s.phase === 'month') {
+            var max = s.phase === 'day' ? 31 : 12;
+            if (!value || value < 1 || value > max) { s.buffer = ''; return; }
+            if (s.phase === 'day') s.day = String(value).padStart(2, '0');
+            else s.month = String(value).padStart(2, '0');
+            s.buffer = '';
+            s.phase = s.phase === 'day' ? 'month' : 'year';
+            input.setAttribute('data-date-phase', s.phase);
+            return;
+          }
+          if (s.buffer.length > 4) {
+            s.buffer = '';
+            input.value = '';
+            return;
+          }
+          if (s.buffer.length === 4 && value >= 1) {
+            input.value = String(value).padStart(4, '0') + '-' + (s.month || '01') + '-' + (s.day || '01');
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            s.buffer = '';
+          }
+        });
+      });
+    })();
+  </script>
   <style>
     .page-scroll-tools { position:fixed; left:-48px; bottom:28px; z-index:1050; display:flex; flex-direction:column; gap:7px; padding:7px; border:1px solid rgba(13,110,253,.22); border-left:0; border-radius:0 14px 14px 0; background:rgba(255,255,255,.88); box-shadow:0 8px 24px rgba(15,23,42,.16); backdrop-filter:blur(10px); transition:left .28s cubic-bezier(.2,.8,.2,1); }
     .page-scroll-tools:hover, .page-scroll-tools:focus-within { left:8px; }
