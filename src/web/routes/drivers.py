@@ -7,11 +7,16 @@ from src.core.utils.uploads import save_image_upload, validate_image_data, write
 from datetime import date, datetime
 import os
 from sqlalchemy import func
+from sqlalchemy import text
 
 drivers_bp = Blueprint("drivers", __name__, url_prefix="/drivers")
 
 
 def _ensure_driver_nationalities(session):
+    columns = {row[1] for row in session.execute(text("PRAGMA table_info(drivers)")).fetchall()}
+    if "nationality" not in columns:
+        session.execute(text("ALTER TABLE drivers ADD COLUMN nationality VARCHAR(100)"))
+        session.commit()
     marker = session.query(Setting).filter(Setting.key == "driver_nationality_migrated_v1").first()
     if marker:
         return
