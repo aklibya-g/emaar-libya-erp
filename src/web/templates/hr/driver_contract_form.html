@@ -1,5 +1,11 @@
 {% extends "layouts/base.html" %}
 {% block title %}{{ 'تعديل عقد سائق' if contract else 'عقد جديد سائقين' }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block extra_css %}
+<style>
+  .contract-type-field .form-select { min-width: 280px; }
+  @media (max-width: 767.98px) { .contract-type-field .form-select { min-width: 0; } }
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center mb-4">
   <h4 class="page-title">{{ 'تعديل بيانات العقد' if contract else 'عقد جديد سائقين' }}</h4>
@@ -56,7 +62,7 @@
           <label class="form-label">الرقم الوطني</label>
           <input type="text" class="form-control" id="driverNationalId" readonly style="background:var(--bg-secondary)">
         </div>
-        <div class="col-md-4">
+        <div class="col-md-4 contract-type-field">
           <label class="form-label">نوع العقد <span class="text-danger">*</span></label>
           <select name="contract_type" class="form-select" id="contractType" required onchange="onContractTypeChange(this.value)">
             <option value="">اختر النوع</option>
