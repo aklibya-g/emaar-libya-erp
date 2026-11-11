@@ -40,7 +40,7 @@ DEFAULT_LICENSE_AUTHORITIES = [
 ]
 
 DEFAULT_NATIONALITIES = [
-    ("libyan", "ليبي"),
+    ("libyan", "ليبيا"),
     ("syrian", "سوري"),
 ]
 

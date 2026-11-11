@@ -22,7 +22,7 @@ def _ensure_driver_nationalities(session):
     changed = False
     for driver in session.query(Driver).filter(Driver.is_deleted == False).all():
         if not (driver.nationality or "").strip():
-            driver.nationality = "ليبي" if (driver.national_id or "").strip() else "سوري"
+            driver.nationality = "ليبيا" if (driver.national_id or "").strip() else "سوري"
             changed = True
     marker = session.query(Setting).filter(Setting.key == "driver_nationality_migrated_v1").first()
     if not marker:
@@ -337,7 +337,7 @@ def drivers_add():
 
             driver_number = request.form.get("driver_number", "").strip()
             national_id = request.form.get("national_id", "").strip()
-            nationality = request.form.get("nationality", "").strip() or ("ليبي" if national_id else "سوري")
+            nationality = request.form.get("nationality", "").strip() or ("ليبيا" if national_id else "سوري")
             if not driver_number:
                 driver_number = _next_driver_number(session)
             else:
@@ -508,7 +508,7 @@ def drivers_edit(id):
         # الحفظ لا يغيّر حالة الاعتماد الحالية (pending يبقى pending حتى يقرر الأدمن)
         status = request.form.get("status", driver.status) or driver.status
         national_id = request.form.get("national_id", "").strip()
-        nationality = request.form.get("nationality", "").strip() or ("ليبي" if national_id else "سوري")
+        nationality = request.form.get("nationality", "").strip() or ("ليبيا" if national_id else "سوري")
 
         repo = BaseRepository(session, Driver)
         driver_values = dict(
