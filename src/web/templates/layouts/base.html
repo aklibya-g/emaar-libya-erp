@@ -1309,13 +1309,13 @@
       function focusNext(input) {
         var form = input.closest('form') || document;
         var anchor = input.closest('.date-segmented') || input;
-        var fields = Array.prototype.slice.call(form.querySelectorAll('input, select, textarea, button')).filter(function (field) {
-          return !field.disabled && field.type !== 'hidden' && field.offsetParent !== null && !field.closest('.date-segmented');
+        var fields = Array.prototype.slice.call(form.querySelectorAll('input, select, textarea')).filter(function (field) {
+          return !field.disabled && field.type !== 'hidden' && !field.closest('.date-segmented');
         });
         var next = fields.find(function (field) {
           return (anchor.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
         });
-        if (next) next.focus();
+        if (next) window.setTimeout(function () { next.focus(); }, 0);
       }
       function syncNative(native, day, month, year) {
         if (day.value.length === 2 && month.value.length === 2 && year.value.length === 4) {

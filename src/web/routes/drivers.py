@@ -317,6 +317,7 @@ def _next_driver_number(session):
 @login_required
 def drivers_add():
     session = get_web_session()
+    _ensure_driver_nationalities(session)
     if request.method == "POST":
         try:
             full_name_ar = request.form.get("full_name_ar", "").strip()
@@ -476,6 +477,7 @@ def driver_document(id, doc_id):
 @login_required
 def drivers_edit(id):
     session = get_web_session()
+    _ensure_driver_nationalities(session)
     driver = session.query(Driver).filter(Driver.id == id, Driver.is_deleted == False).first()
     if not driver:
         flash("السائق غير موجود", "danger")
