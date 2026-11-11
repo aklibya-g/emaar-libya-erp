@@ -17,13 +17,17 @@ def _ensure_driver_nationalities(session):
     if "nationality" not in columns:
         session.execute(text("ALTER TABLE drivers ADD COLUMN nationality VARCHAR(100)"))
         session.commit()
-    marker = session.query(Setting).filter(Setting.key == "driver_nationality_migrated_v1").first()
-    if marker:
-        return
+    changed = False
     for driver in session.query(Driver).filter(Driver.is_deleted == False).all():
-        driver.nationality = "ليبي" if (driver.national_id or "").strip() else "سوري"
-    session.add(Setting(key="driver_nationality_migrated_v1", value="1", value_type="boolean", category="drivers"))
-    session.commit()
+        if not (driver.nationality or "").strip():
+            driver.nationality = "ليبي" if (driver.national_id or "").strip() else "سوري"
+            changed = True
+    marker = session.query(Setting).filter(Setting.key == "driver_nationality_migrated_v1").first()
+    if not marker:
+        session.add(Setting(key="driver_nationality_migrated_v1", value="1", value_type="boolean", category="drivers"))
+        changed = True
+    if changed:
+        session.commit()
 
 
 def _back(default_endpoint, **kwargs):
@@ -409,6 +413,7 @@ def drivers_add():
 @login_required
 def drivers_detail(id):
     session = get_web_session()
+    _ensure_driver_nationalities(session)
     driver = session.query(Driver).filter(Driver.id == id, Driver.is_deleted == False).first()
     if not driver:
         flash("السائق غير موجود", "danger")
