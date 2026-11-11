@@ -2,6 +2,10 @@
 {% block title %}{{ 'تعديل سائق' if driver else 'إضافة سائق' }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 {% block content %}
 
+<style>
+  .driver-form-section-header { justify-content: flex-start !important; }
+</style>
+
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
     <div class="d-flex align-items-center gap-4">
@@ -29,7 +33,7 @@
 
   <!-- 1. المعلومات الشخصية -->
   <div class="card border-0 shadow-sm" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
-    <div class="card-header py-2 px-4 border-0 d-flex align-items-center gap-2" style="background:transparent;">
+    <div class="card-header driver-form-section-header py-2 px-4 border-0 d-flex align-items-center gap-2" style="background:transparent;">
       <span class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold" style="width:26px;height:26px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;font-size:12px;flex-shrink:0;">1</span>
       <h6 class="mb-0 fw-bold" style="color:var(--text-primary);font-size:13px;">
         <i class="bi bi-person-vcard me-1" style="color:#667eea;"></i>المعلومات الشخصية
@@ -90,7 +94,7 @@
 
   <!-- 2. المستندات (الرخصة) -->
   <div class="card border-0 shadow-sm" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
-    <div class="card-header py-2 px-4 border-0 d-flex align-items-center gap-2" style="background:transparent;">
+    <div class="card-header driver-form-section-header py-2 px-4 border-0 d-flex align-items-center gap-2" style="background:transparent;">
       <span class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold" style="width:26px;height:26px;background:linear-gradient(135deg,#f5576c,#ff6b6b);color:white;font-size:12px;flex-shrink:0;">2</span>
       <h6 class="mb-0 fw-bold" style="color:var(--text-primary);font-size:13px;">
         <i class="bi bi-card-heading me-1" style="color:#f5576c;"></i>المستندات — رخصة القيادة
@@ -148,7 +152,7 @@
 
   <!-- 3. البيانات الوظيفية -->
   <div class="card border-0 shadow-sm" style="background:var(--bg-card);border:1px solid var(--border-color) !important;border-radius:14px;">
-    <div class="card-header py-2 px-4 border-0 d-flex align-items-center gap-2" style="background:transparent;">
+    <div class="card-header driver-form-section-header py-2 px-4 border-0 d-flex align-items-center gap-2" style="background:transparent;">
       <span class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold" style="width:26px;height:26px;background:linear-gradient(135deg,#11998e,#38ef7d);color:white;font-size:12px;flex-shrink:0;">3</span>
       <h6 class="mb-0 fw-bold" style="color:var(--text-primary);font-size:13px;">
         <i class="bi bi-briefcase me-1" style="color:#11998e;"></i>البيانات الوظيفية
