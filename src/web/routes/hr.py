@@ -3014,6 +3014,7 @@ def api_driver_info(driver_id):
         "license_type": driver.license_type or "",
         "join_date": driver.join_date.strftime('%Y-%m-%d') if driver.join_date else "",
         "national_id": driver.national_id or "",
+        "nationality": driver.nationality or ("ليبيا" if (driver.national_id or "").strip() else "سوري"),
         "status": driver.status or "active",
         "contract_type": driver.contract_type or "",
         "activity_type": driver.activity_type or "",
