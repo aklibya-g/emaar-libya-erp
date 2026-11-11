@@ -149,9 +149,15 @@
   /* عناصر وثيقة الطباعة (تظهر عند الطباعة فقط) */
   .dh-print-head, .dh-print-sign, .dh-print-bar { display:none; }
 
-  .dh-acts { display:flex; gap:6px; }
-  .dh-act { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-muted); font-size:13.5px; text-decoration:none; transition:var(--transition-fast); }
-  .dh-act:hover { color:#fff; background:var(--accent); border-color:var(--accent); box-shadow:0 4px 12px rgba(var(--accent-rgb),.35); transform:translateY(-1px); }
+  .dh-acts { display:flex; align-items:center; justify-content:center; gap:7px; }
+  .dh-act { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:12px; border:1px solid transparent; background:var(--bg-input); color:var(--text-muted); font-size:15px; text-decoration:none; box-shadow:0 2px 7px rgba(15,23,42,.08); transition:transform .2s, box-shadow .2s, color .2s, background .2s; }
+  .dh-act:hover { color:#fff; transform:translateY(-2px) scale(1.04); box-shadow:0 7px 16px rgba(15,23,42,.18); }
+  .dh-act-file { color:#2563eb; background:rgba(37,99,235,.10); border-color:rgba(37,99,235,.18); }
+  .dh-act-file:hover { background:#2563eb; border-color:#2563eb; }
+  .dh-act-edit { color:#d97706; background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.2); }
+  .dh-act-edit:hover { background:#d97706; border-color:#d97706; }
+  .dh-act-delete { color:#dc2626; background:rgba(220,38,38,.10); border-color:rgba(220,38,38,.18); }
+  .dh-act-delete:hover { background:#dc2626; border-color:#dc2626; }
 
   .dh-empty { text-align:center; padding:64px 20px; }
   .dh-empty-ic { width:84px; height:84px; margin:0 auto 16px; display:flex; align-items:center; justify-content:center; border-radius:26px; background:linear-gradient(135deg, rgba(var(--accent-rgb),.14), rgba(var(--accent-rgb),.05)); border:1px dashed rgba(var(--accent-rgb),.35); }
@@ -391,7 +397,7 @@
               {% for value, label in driver_activity_types %}{% if value == driver.activity_type %}{% set activity_ns.label = label %}{% endif %}{% endfor %}
               {% set required_license = driver_license_rules.get(driver.activity_type) %}
               {% if driver.license_type and activity_ns.label %}
-              <span class="{% if required_license and required_license != driver.license_type %}dh-license-rule-alert{% else %}dh-license-service{% endif %}"><i class="bi bi-dash"></i>{{ driver.license_type }} — {{ activity_ns.label }}{% if required_license and required_license != driver.license_type %} <i class="bi bi-exclamation-triangle-fill"></i>{% endif %}</span>
+              <span class="{% if required_license and required_license != driver.license_type %}dh-license-rule-alert{% else %}dh-license-service{% endif %}">{{ driver.license_type }} — {{ activity_ns.label }}{% if required_license and required_license != driver.license_type %} <i class="bi bi-exclamation-triangle-fill"></i>{% endif %}</span>
               {% elif driver.license_type %}<span class="dh-chip info">{{ driver.license_type }}</span>{% endif %}
             </div>
           </td>
@@ -443,9 +449,9 @@
           </td>
           <td class="dh-c-act">
             <div class="dh-acts">
-              <a href="{{ url_for('driver_hr.driver_file', id=driver.id) }}" class="dh-act" title="ملف السائق"><i class="bi bi-folder2-open"></i></a>
-              <a href="{{ url_for('drivers.drivers_edit', id=driver.id) }}" class="dh-act" title="تعديل البيانات"><i class="bi bi-pencil"></i></a>
-              <button type="button" class="dh-act" title="حذف السائق"
+              <a href="{{ url_for('driver_hr.driver_file', id=driver.id) }}" class="dh-act dh-act-file" title="ملف السائق"><i class="bi bi-folder2-open"></i></a>
+              <a href="{{ url_for('drivers.drivers_edit', id=driver.id) }}" class="dh-act dh-act-edit" title="تعديل البيانات"><i class="bi bi-pencil"></i></a>
+              <button type="button" class="dh-act dh-act-delete" title="حذف السائق"
                       onclick='dhConfirmSingle({{ driver.id|tojson }}, {{ driver.full_name_ar|tojson }})'><i class="bi bi-trash3"></i></button>
             </div>
           </td>
