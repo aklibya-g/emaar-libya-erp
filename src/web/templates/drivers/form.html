@@ -122,10 +122,7 @@
           <div class="input-group input-group-sm">
             <select name="license_type" class="form-select form-select-sm" id="licenseType">
               <option value="">اختر</option>
-              <option value="اولي" {% if driver and driver.license_type == 'اولي' %}selected{% endif %}>اولي</option>
-              <option value="ثانية" {% if driver and driver.license_type == 'ثانية' %}selected{% endif %}>ثانية</option>
-              <option value="ثالثة" {% if driver and driver.license_type == 'ثالثة' %}selected{% endif %}>ثالثة</option>
-              <option value="رابعة" {% if driver and driver.license_type == 'رابعة' %}selected{% endif %}>رابعة</option>
+              {% for value, label in driver_license_types %}<option value="{{ value }}" {% if driver and driver.license_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
             </select>
             <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addLicenseTypeModal" title="إضافة نوع جديد">
               <i class="bi bi-plus-lg"></i>
@@ -239,6 +236,7 @@
             <select name="status" class="form-select form-select-sm" id="driverStatus">
               <option value="active" {% if driver and driver.status == 'active' %}selected{% endif %}>نشط</option>
               <option value="inactive" {% if driver and driver.status == 'inactive' %}selected{% endif %}>متوقف</option>
+              <option value="pending" {% if (not driver) or (driver and driver.status == 'pending') %}selected{% endif %}>بانتظار الاعتماد</option>
             </select>
             <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addDriverStatusModal" title="إضافة حالة جديدة">
               <i class="bi bi-plus-lg"></i>

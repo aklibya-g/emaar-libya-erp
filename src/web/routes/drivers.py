@@ -364,7 +364,7 @@ def drivers_add():
                     return render_template("drivers/form.html", driver=None)
 
             # الحالة الافتراضي نشط، لكن الاعتماد pending دائماً للجديد
-            status = request.form.get("status", "active") or "active"
+            status = "pending"
             approval_note = request.form.get("approval_note", "").strip()
             license_type = request.form.get("license_type", "").strip() or None
             activity_type = request.form.get("activity_type", "").strip() or None
@@ -701,7 +701,7 @@ def drivers_resend(id):
 
     msg = request.form.get("message", "").strip() or "تم تعديل البيانات وإعادة الإرسال للمراجعة"
     driver.approval_status = "pending"
-    driver.status = "active"
+    driver.status = "pending"
     driver.updated_by = current_user.id
     session.add(DriverApprovalMessage(
         driver_id=driver.id,

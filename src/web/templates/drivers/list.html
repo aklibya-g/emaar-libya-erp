@@ -299,7 +299,9 @@
             <td>{{ drv.join_date.strftime('%Y-%m-%d') if drv.join_date else '-' }}</td>
             <td>
               {% if drv.status == 'active' %}
-                <span class="badge" style="background:rgba(72,187,120,0.12);color:var(--accent-green);font-weight:600;padding:6px 12px;border-radius:8px">نشط</span>
+              <span class="badge" style="background:rgba(72,187,120,0.12);color:var(--accent-green);font-weight:600;padding:6px 12px;border-radius:8px">نشط</span>
+              {% elif drv.status == 'pending' %}
+                <span class="badge" style="background:rgba(245,158,11,0.14);color:#b45309;font-weight:600;padding:6px 12px;border-radius:8px">بانتظار الاعتماد</span>
               {% else %}
                 <span class="badge" style="background:rgba(252,129,129,0.12);color:var(--accent-red);font-weight:600;padding:6px 12px;border-radius:8px">متوقف</span>
               {% endif %}
