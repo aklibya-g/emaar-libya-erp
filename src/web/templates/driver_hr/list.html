@@ -426,7 +426,7 @@
               {% else %}
               <span class="dh-chip off"><span class="dh-dot"></span>متوقف</span>
               {% endif %}
-              {% if driver.approval_status == 'pending' %}
+              {% if driver.approval_status == 'pending' and driver.status != 'pending' %}
               <span class="dh-chip warn"><i class="bi bi-clock-history"></i> بانتظار الاعتماد</span>
               {% elif driver.approval_status == 'rejected' %}
               <span class="dh-chip danger"><i class="bi bi-x-circle"></i> مرفوض</span>

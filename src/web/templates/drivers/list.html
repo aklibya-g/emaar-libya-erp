@@ -307,7 +307,7 @@
               {% else %}
                 <span class="badge" style="background:rgba(252,129,129,0.12);color:var(--accent-red);font-weight:600;padding:6px 12px;border-radius:8px">متوقف</span>
               {% endif %}
-              {% if drv.approval_status == 'pending' %}
+              {% if drv.approval_status == 'pending' and drv.status != 'pending' %}
                 <span class="badge ms-1" style="background:rgba(245,158,11,0.15);color:#d97706;font-weight:600;padding:6px 10px;border-radius:8px;font-size:10px">بانتظار الاعتماد</span>
               {% elif drv.approval_status == 'rejected' %}
                 <span class="badge ms-1" style="background:rgba(239,68,68,0.15);color:#dc2626;font-weight:600;padding:6px 10px;border-radius:8px;font-size:10px">مرفوض</span>
