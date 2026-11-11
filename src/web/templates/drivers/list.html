@@ -265,6 +265,8 @@
             <th>الهاتف</th>
             <th>رقم الرخصة</th>
             <th>نوع الرخصة</th>
+            <th>نوع العقد</th>
+            <th>نوع الخدمة</th>
             <th>تاريخ المباشرة</th>
             <th>الحالة</th>
             <th>إجراءات</th>
@@ -279,13 +281,6 @@
                 <div class="driver-avatar">{{ drv.full_name_ar[:1] }}</div>
                 <div>
                   <a href="{{ url_for('drivers.drivers_detail', id=drv.id) }}">{{ drv.full_name_ar }}</a>
-                  {% if drv.contract_type %}
-                  <div class="sub">
-                    {% set ns = namespace(label=none) %}
-                    {% for value, label in driver_contract_types %}{% if value == drv.contract_type %}{% set ns.label = label %}{% endif %}{% endfor %}
-                    {{ ns.label or drv.contract_type }}
-                  </div>
-                  {% endif %}
                 </div>
               </div>
             </td>
@@ -296,6 +291,16 @@
             </td>
             <td>{{ drv.license_number or '-' }}</td>
             <td>{{ drv.license_type or '-' }}</td>
+            <td>
+              {% set ct_ns = namespace(label=none) %}
+              {% for value, label in driver_contract_types %}{% if value == drv.contract_type %}{% set ct_ns.label = label %}{% endif %}{% endfor %}
+              {{ ct_ns.label or drv.contract_type or '-' }}
+            </td>
+            <td>
+              {% set ac_ns = namespace(label=none) %}
+              {% for value, label in driver_activity_types %}{% if value == drv.activity_type %}{% set ac_ns.label = label %}{% endif %}{% endfor %}
+              {{ ac_ns.label or drv.activity_type or '-' }}
+            </td>
             <td>{{ drv.join_date.strftime('%Y-%m-%d') if drv.join_date else '-' }}</td>
             <td>
               {% if drv.status == 'active' %}
