@@ -368,6 +368,7 @@ class Driver(Base, TimestampMixin, ActiveMixin, SoftDeleteMixin):
     full_name_ar: Mapped[str] = mapped_column(String(200), nullable=False)
     full_name_en: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     national_id: Mapped[Optional[str]] = mapped_column(String(20), default=None)
+    nationality: Mapped[Optional[str]] = mapped_column(String(100), default=None)
     id_type: Mapped[Optional[str]] = mapped_column(String(20), default=None)
     id_number: Mapped[Optional[str]] = mapped_column(String(30), default=None)
     mother_name: Mapped[Optional[str]] = mapped_column(String(200), default=None)
