@@ -1244,6 +1244,48 @@
       window.addEventListener('popstate', updateBackState);
     })();
   </script>
+  <script>
+    (function () {
+      var states = new WeakMap();
+      document.querySelectorAll('input[type="date"]').forEach(function (input) {
+        function getState() {
+          if (!states.has(input)) states.set(input, { phase: 'day', day: '', month: '', year: '' });
+          return states.get(input);
+        }
+        input.addEventListener('focus', function () { getState(); });
+        input.addEventListener('keydown', function (event) {
+          var s = getState();
+          if (/^\d$/.test(event.key)) {
+            if (s.phase === 'day') s.day = (s.day + event.key).slice(-2);
+            else if (s.phase === 'month') s.month = (s.month + event.key).slice(-2);
+            else {
+              if (s.year.length >= 4) {
+                event.preventDefault();
+                s.year = '';
+                input.value = '';
+              } else s.year += event.key;
+            }
+            return;
+          }
+          if (event.key !== 'Enter') return;
+          if (s.phase === 'day' && s.day) {
+            event.preventDefault(); event.stopPropagation();
+            s.day = s.day.padStart(2, '0'); s.phase = 'month';
+          } else if (s.phase === 'month' && s.month) {
+            event.preventDefault(); event.stopPropagation();
+            s.month = s.month.padStart(2, '0'); s.phase = 'year';
+          } else if (s.phase === 'year') {
+            event.preventDefault(); event.stopPropagation();
+            if (s.year.length === 4) {
+              input.value = s.year + '-' + (s.month || '01') + '-' + (s.day || '01');
+              input.dispatchEvent(new Event('change', { bubbles: true }));
+              s.phase = 'day'; s.day = ''; s.month = ''; s.year = '';
+            }
+          }
+        }, true);
+      });
+    })();
+  </script>
   <style>
     .page-scroll-tools { position:fixed; left:-48px; bottom:28px; z-index:1050; display:flex; flex-direction:column; gap:7px; padding:7px; border:1px solid rgba(13,110,253,.22); border-left:0; border-radius:0 14px 14px 0; background:rgba(255,255,255,.88); box-shadow:0 8px 24px rgba(15,23,42,.16); backdrop-filter:blur(10px); transition:left .28s cubic-bezier(.2,.8,.2,1); }
     .page-scroll-tools:hover, .page-scroll-tools:focus-within { left:8px; }
