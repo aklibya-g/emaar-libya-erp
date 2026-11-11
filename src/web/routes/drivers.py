@@ -13,6 +13,8 @@ drivers_bp = Blueprint("drivers", __name__, url_prefix="/drivers")
 
 
 def _ensure_driver_nationalities(session):
+    if not hasattr(Driver, "nationality"):
+        return
     columns = {row[1] for row in session.execute(text("PRAGMA table_info(drivers)")).fetchall()}
     if "nationality" not in columns:
         session.execute(text("ALTER TABLE drivers ADD COLUMN nationality VARCHAR(100)"))
@@ -349,12 +351,11 @@ def drivers_add():
             approval_note = request.form.get("approval_note", "").strip()
 
             repo = BaseRepository(session, Driver)
-            driver = repo.create(
+            driver_values = dict(
                 driver_number=driver_number,
                 full_name_ar=full_name_ar,
                 full_name_en=request.form.get("full_name_en", "").strip() or None,
                 national_id=national_id or None,
-                nationality=nationality,
                 id_type=request.form.get("id_type", "").strip() or None,
                 id_number=request.form.get("id_number", "").strip() or None,
                 mother_name=request.form.get("mother_name", "").strip() or None,
@@ -375,6 +376,9 @@ def drivers_add():
                 notes=request.form.get("notes", "").strip() or None,
                 created_by=current_user.id,
             )
+            if hasattr(Driver, "nationality"):
+                driver_values["nationality"] = nationality
+            driver = repo.create(**driver_values)
             session.flush()
             _store_driver_files(session, driver)
 
@@ -507,12 +511,11 @@ def drivers_edit(id):
         nationality = request.form.get("nationality", "").strip() or ("ليبي" if national_id else "سوري")
 
         repo = BaseRepository(session, Driver)
-        repo.update(id,
+        driver_values = dict(
             driver_number=new_driver_number,
             full_name_ar=full_name_ar,
             full_name_en=request.form.get("full_name_en", "").strip() or None,
             national_id=national_id or None,
-            nationality=nationality,
             id_type=request.form.get("id_type", "").strip() or None,
             id_number=request.form.get("id_number", "").strip() or None,
             mother_name=request.form.get("mother_name", "").strip() or None,
@@ -532,6 +535,9 @@ def drivers_edit(id):
             notes=request.form.get("notes", "").strip() or None,
             updated_by=current_user.id,
         )
+        if hasattr(Driver, "nationality"):
+            driver_values["nationality"] = nationality
+        repo.update(id, **driver_values)
         _store_driver_files(session, driver)
         session.commit()
         flash(f"تم تعديل بيانات السائق {full_name_ar} بنجاح", "success")
