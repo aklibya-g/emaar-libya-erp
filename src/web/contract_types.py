@@ -39,6 +39,11 @@ DEFAULT_LICENSE_AUTHORITIES = [
     ]
 ]
 
+DEFAULT_NATIONALITIES = [
+    ("libyan", "ليبي"),
+    ("syrian", "سوري"),
+]
+
 CONTRACT_TYPE_LABELS = {v: l for v, l in DEFAULT_CONTRACT_TYPES}
 DRIVER_CONTRACT_TYPE_LABELS = CONTRACT_TYPE_LABELS
 DRIVER_CONTRACT_TYPES = DEFAULT_CONTRACT_TYPES
@@ -48,6 +53,7 @@ _SETTINGS_KEYS = {
     "activity": "driver_activity_types",
     "workplace": "driver_work_locations",
     "license_authority": "driver_license_authorities",
+    "nationality": "driver_nationalities",
 }
 
 _DEFAULTS = {
@@ -55,6 +61,7 @@ _DEFAULTS = {
     "activity": DEFAULT_ACTIVITY_TYPES,
     "workplace": DEFAULT_WORK_LOCATIONS,
     "license_authority": DEFAULT_LICENSE_AUTHORITIES,
+    "nationality": DEFAULT_NATIONALITIES,
 }
 
 

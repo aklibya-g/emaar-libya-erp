@@ -8,7 +8,7 @@ from src.core.models.base_models import Setting
 from src.core.models.hr_models import (
     DriverLicense, AttendanceRecord, LeaveRequest, Contract, DriverContract,
 )
-from src.web.routes.drivers import _store_driver_files
+from src.web.routes.drivers import _store_driver_files, _ensure_driver_nationalities
 
 driver_hr_bp = Blueprint("driver_hr", __name__, url_prefix="/driver-hr")
 
@@ -95,6 +95,7 @@ def driver_hr_dashboard():
 @login_required
 def driver_list():
     with session_scope() as session:
+        _ensure_driver_nationalities(session)
         from datetime import timedelta
         search = request.args.get("search", "").strip()
         status_filter = request.args.get("status", "").strip()

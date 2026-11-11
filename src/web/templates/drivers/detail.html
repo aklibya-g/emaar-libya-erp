@@ -148,7 +148,8 @@
           <div class="col-md-4"><strong>رقم السائق:</strong><p>{{ driver.driver_number }}</p></div>
           <div class="col-md-4"><strong>الاسم بالعربي:</strong><p>{{ driver.full_name_ar }}</p></div>
           <div class="col-md-4"><strong>الاسم بالإنجليزي:</strong><p>{{ driver.full_name_en or '-' }}</p></div>
-          <div class="col-md-4"><strong>رقم الهوية:</strong><p>{{ driver.national_id or '-' }}</p></div>
+           <div class="col-md-4"><strong>رقم الهوية:</strong><p>{{ driver.national_id or '-' }}</p></div>
+           <div class="col-md-4"><strong>الجنسية:</strong><p>{{ driver.nationality or '-' }}</p></div>
           <div class="col-md-4"><strong>الهاتف:</strong><p>{{ driver.phone or '-' }}</p></div>
           <div class="col-md-4"><strong>تاريخ الالتحاق:</strong><p>{{ driver.join_date.strftime('%Y-%m-%d') if driver.join_date else '-' }}</p></div>
           <div class="col-md-4"><strong>مقر العمل:</strong><p>{% set ns = namespace(label=none) %}{% for value, label in driver_work_places %}{% if value == driver.work_location %}{% set ns.label = label %}{% endif %}{% endfor %}{{ ns.label or driver.work_location or '-' }}</p></div>

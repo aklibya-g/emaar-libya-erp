@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, send_file, abort
 from flask_login import login_required, current_user
 from src.core.database.connection import get_web_session
-from src.core.models.base_models import Driver, DriverApprovalMessage, DriverDocument, Notification, User, UserSidebarPermission
+from src.core.models.base_models import Driver, DriverApprovalMessage, DriverDocument, Notification, User, UserSidebarPermission, Setting
 from src.core.repositories.base_repository import BaseRepository
 from src.core.utils.uploads import save_image_upload, validate_image_data, write_upload_bytes, resolve_upload, delete_upload
 from datetime import date, datetime
@@ -9,6 +9,16 @@ import os
 from sqlalchemy import func
 
 drivers_bp = Blueprint("drivers", __name__, url_prefix="/drivers")
+
+
+def _ensure_driver_nationalities(session):
+    marker = session.query(Setting).filter(Setting.key == "driver_nationality_migrated_v1").first()
+    if marker:
+        return
+    for driver in session.query(Driver).filter(Driver.is_deleted == False).all():
+        driver.nationality = "ليبي" if (driver.national_id or "").strip() else "سوري"
+    session.add(Setting(key="driver_nationality_migrated_v1", value="1", value_type="boolean", category="drivers"))
+    session.commit()
 
 
 def _back(default_endpoint, **kwargs):
@@ -241,6 +251,7 @@ def drivers_list():
     status_filter = request.args.get("status", "").strip()
     approval_filter = request.args.get("approval", "").strip()
     session = get_web_session()
+    _ensure_driver_nationalities(session)
     q = session.query(Driver).filter(Driver.is_deleted == False)
     if search:
         q = q.filter(
@@ -313,6 +324,8 @@ def drivers_add():
                 return render_template("drivers/form.html", driver=None, next_number=_next_driver_number(session))
 
             driver_number = request.form.get("driver_number", "").strip()
+            national_id = request.form.get("national_id", "").strip()
+            nationality = request.form.get("nationality", "").strip() or ("ليبي" if national_id else "سوري")
             if not driver_number:
                 driver_number = _next_driver_number(session)
             else:
@@ -330,7 +343,8 @@ def drivers_add():
                 driver_number=driver_number,
                 full_name_ar=full_name_ar,
                 full_name_en=request.form.get("full_name_en", "").strip() or None,
-                national_id=request.form.get("national_id", "").strip() or None,
+                national_id=national_id or None,
+                nationality=nationality,
                 id_type=request.form.get("id_type", "").strip() or None,
                 id_number=request.form.get("id_number", "").strip() or None,
                 mother_name=request.form.get("mother_name", "").strip() or None,
@@ -477,13 +491,16 @@ def drivers_edit(id):
 
         # الحفظ لا يغيّر حالة الاعتماد الحالية (pending يبقى pending حتى يقرر الأدمن)
         status = request.form.get("status", driver.status) or driver.status
+        national_id = request.form.get("national_id", "").strip()
+        nationality = request.form.get("nationality", "").strip() or ("ليبي" if national_id else "سوري")
 
         repo = BaseRepository(session, Driver)
         repo.update(id,
             driver_number=new_driver_number,
             full_name_ar=full_name_ar,
             full_name_en=request.form.get("full_name_en", "").strip() or None,
-            national_id=request.form.get("national_id", "").strip() or None,
+            national_id=national_id or None,
+            nationality=nationality,
             id_type=request.form.get("id_type", "").strip() or None,
             id_number=request.form.get("id_number", "").strip() or None,
             mother_name=request.form.get("mother_name", "").strip() or None,

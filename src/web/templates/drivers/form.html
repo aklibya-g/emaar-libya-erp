@@ -65,6 +65,17 @@
           <input type="text" name="national_id" class="form-control form-control-sm" value="{{ driver.national_id if driver and driver.national_id else '' }}">
         </div>
         <div class="col-md-3">
+          <label class="form-label" style="font-size:12px;">الجنسية</label>
+          <div class="input-group input-group-sm">
+            <input type="text" name="nationality" class="form-control form-control-sm" id="nationalityInput" list="nationalityOptions" autocomplete="off" value="{{ driver.nationality if driver and driver.nationality else '' }}" placeholder="اكتب للبحث أو اختر">
+            <datalist id="nationalityOptions">
+              {% for value, label in driver_nationalities %}<option value="{{ label }}" data-value="{{ value }}">{{ label }}</option>{% endfor %}
+            </datalist>
+            <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addNationalityModal" title="إضافة جنسية"><i class="bi bi-plus-lg"></i></button>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteNationalityOption()" title="حذف الجنسية المحددة"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+        <div class="col-md-3">
           <label class="form-label" style="font-size:12px;">نوع الهوية</label>
           <select name="id_type" class="form-select form-select-sm">
             <option value="">اختر</option>
@@ -312,6 +323,17 @@
   </div>
 </div>
 
+<!-- مودال اضافة جنسية جديدة -->
+<div class="modal fade" id="addNationalityModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white"><h5 class="modal-title"><i class="bi bi-plus-circle me-1"></i>إضافة جنسية جديدة</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body"><label class="form-label">الجنسية <span class="text-danger">*</span></label><input type="text" class="form-control" id="newNationalityName" placeholder="أدخل الجنسية"><div id="nationalityAlert" class="alert d-none mt-3"></div></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button type="button" class="btn btn-success" onclick="saveNationality()"><i class="bi bi-check-lg me-1"></i>حفظ</button></div>
+    </div>
+  </div>
+</div>
+
 <!-- مودال اضافة نوع خدمة جديد -->
 <div class="modal fade" id="addActivityTypeModal" tabindex="-1">
   <div class="modal-dialog">
@@ -494,6 +516,32 @@ function saveActivityType() {
   }
   const value = name.replace(/\s+/g, '_');
   persistType('activity', name, value, 'activityType', 'addActivityTypeModal', 'newActivityTypeName', 'activityTypeAlert');
+}
+
+function saveNationality() {
+  const name = document.getElementById('newNationalityName').value.trim();
+  const alertEl = document.getElementById('nationalityAlert');
+  if (!name) { alertEl.className = 'alert alert-danger'; alertEl.textContent = 'يرجى إدخال الجنسية'; alertEl.classList.remove('d-none'); return; }
+  const csrf = (document.querySelector('input[name="csrf_token"]') || {}).value || '';
+  fetch('/hr/contract-types/api', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf}, body:JSON.stringify({action:'add',kind:'nationality',label:name,value:name.replace(/\s+/g,'_')}) })
+    .then(r => r.json()).then(data => {
+      if (!data.ok) { alertEl.className='alert alert-danger'; alertEl.textContent=data.message || 'تعذر الحفظ'; alertEl.classList.remove('d-none'); return; }
+      const option = document.createElement('option'); option.value = name; option.dataset.value = name.replace(/\s+/g,'_'); document.getElementById('nationalityOptions').appendChild(option);
+      document.getElementById('nationalityInput').value = name;
+      bootstrap.Modal.getInstance(document.getElementById('addNationalityModal')).hide();
+      document.getElementById('newNationalityName').value = ''; alertEl.className='alert d-none';
+    }).catch(() => { alertEl.className='alert alert-danger'; alertEl.textContent='تعذر الاتصال بالخادم'; alertEl.classList.remove('d-none'); });
+}
+
+function deleteNationalityOption() {
+  const input = document.getElementById('nationalityInput');
+  const option = [...document.querySelectorAll('#nationalityOptions option')].find(o => o.value === input.value);
+  if (!option) { alert('اكتب أو اختر الجنسية المراد حذفها أولاً'); return; }
+  if (!confirm('هل تريد حذف "' + input.value + '" من القائمة نهائياً؟')) return;
+  const csrf = (document.querySelector('input[name="csrf_token"]') || {}).value || '';
+  fetch('/hr/contract-types/api', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf}, body:JSON.stringify({action:'delete',kind:'nationality',value:option.dataset.value || input.value}) })
+    .then(r => r.json()).then(data => { if (!data.ok) { alert(data.message || 'تعذر الحذف'); return; } option.remove(); input.value=''; })
+    .catch(() => alert('تعذر الاتصال بالخادم'));
 }
 
 function saveWorkPlace() {
