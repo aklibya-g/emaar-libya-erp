@@ -1280,6 +1280,13 @@
               input.value = s.year + '-' + (s.month || '01') + '-' + (s.day || '01');
               input.dispatchEvent(new Event('change', { bubbles: true }));
               s.phase = 'day'; s.day = ''; s.month = ''; s.year = '';
+              var form = input.closest('form') || document;
+              var fields = Array.prototype.slice.call(form.querySelectorAll('input, select, textarea, button'))
+                .filter(function (field) {
+                  return !field.disabled && field.type !== 'hidden' && field.offsetParent !== null;
+                });
+              var index = fields.indexOf(input);
+              if (index >= 0 && fields[index + 1]) fields[index + 1].focus();
             }
           }
         }, true);
