@@ -153,7 +153,9 @@
           <div class="col-md-4"><strong>الهاتف:</strong><p>{{ driver.phone or '-' }}</p></div>
           <div class="col-md-4"><strong>تاريخ الالتحاق:</strong><p>{{ driver.join_date.strftime('%Y-%m-%d') if driver.join_date else '-' }}</p></div>
           <div class="col-md-4"><strong>مقر العمل:</strong><p>{% set ns = namespace(label=none) %}{% for value, label in driver_work_places %}{% if value == driver.work_location %}{% set ns.label = label %}{% endif %}{% endfor %}{{ ns.label or driver.work_location or '-' }}</p></div>
-          <div class="col-md-12"><strong>العنوان:</strong><p>{{ driver.address or '-' }}</p></div>
+          <div class="col-md-4"><strong>نوع العقد:</strong><p>{% set ct_ns = namespace(label=none) %}{% for value, label in driver_contract_types %}{% if value == driver.contract_type %}{% set ct_ns.label = label %}{% endif %}{% endfor %}{{ ct_ns.label or driver.contract_type or '-' }}</p></div>
+          <div class="col-md-4"><strong>نوع الخدمة:</strong><p>{% set ac_ns = namespace(label=none) %}{% for value, label in driver_activity_types %}{% if value == driver.activity_type %}{% set ac_ns.label = label %}{% endif %}{% endfor %}{{ ac_ns.label or driver.activity_type or '-' }}</p></div>
+          <div class="col-md-8"><strong>العنوان:</strong><p>{{ driver.address or '-' }}</p></div>
         </div>
       </div>
     </div>
