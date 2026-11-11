@@ -95,8 +95,8 @@
   .dh-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.3px; color:var(--text-muted); font-weight:500; }
   .dh-meta .num-chip { display:inline-flex; align-items:center; gap:4px; padding:1.5px 7px; border-radius:6px; background:rgba(var(--accent-rgb),.10); border:1px solid rgba(var(--accent-rgb),.20); color:var(--accent); font-weight:700; font-variant-numeric:tabular-nums; font-size:10.8px; direction:ltr; }
   .dh-nationality-chip { display:inline-flex; align-items:center; padding:2px 8px; border-radius:7px; background:#334155; color:#fff; font-size:10.5px; font-weight:800; box-shadow:0 2px 5px rgba(15,23,42,.16); }
-  .dh-license-rule-alert { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:7px; background:#991b1b; color:#fff; font-size:10.5px; font-weight:900; box-shadow:0 2px 6px rgba(153,27,27,.28); animation:dhLicenseFlash 1s ease-in-out infinite; }
-  .dh-license-service { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:7px; background:#334155; color:#fff; font-size:10.5px; font-weight:800; }
+  .dh-license-rule-alert { display:inline-flex; align-items:center; gap:3px; padding:2px 5px; border-radius:6px; background:#dc2626; color:#fff; font-size:10px; font-weight:900; white-space:nowrap; box-shadow:0 2px 6px rgba(220,38,38,.28); animation:dhLicenseFlash 1s ease-in-out infinite; }
+  .dh-license-service { display:inline-flex; align-items:center; gap:3px; padding:2px 3px; border-radius:5px; background:transparent; color:var(--text-primary); font-size:10px; font-weight:800; white-space:nowrap; }
   @keyframes dhLicenseFlash { 0%,100% { opacity:1; } 50% { opacity:.38; } }
   .dh-sort-arrows { display:inline-flex; flex-direction:column; vertical-align:middle; margin-inline-start:4px; line-height:8px; }
   .dh-sort-btn { border:0; background:transparent; color:#dc2626; padding:0; margin:0; font-size:9px; line-height:8px; cursor:pointer; opacity:.7; }
@@ -114,7 +114,7 @@
   .dh-phone:hover { color:var(--accent); }
   .dh-na { color:var(--text-muted); opacity:.6; }
 
-  .dh-lic { display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+  .dh-lic { display:flex; flex-direction:row; gap:5px; align-items:center; flex-wrap:nowrap; white-space:nowrap; }
   .dh-lic-n { font-weight:700; color:var(--text-primary); font-size:13px; font-variant-numeric:tabular-nums; direction:ltr; }
 
   .dh-chip { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:8px; font-size:11.5px; font-weight:700; white-space:nowrap; }
@@ -379,13 +379,12 @@
           <td data-sort-value="{{ driver.license_number or '' }}">
             <div class="dh-lic">
               <span class="dh-lic-n">{{ driver.license_number or '-' }}</span>
-              {% if driver.license_type %}<span class="dh-chip info">{{ driver.license_type }}</span>{% endif %}
               {% set activity_ns = namespace(label=driver.activity_type) %}
               {% for value, label in driver_activity_types %}{% if value == driver.activity_type %}{% set activity_ns.label = label %}{% endif %}{% endfor %}
               {% set required_license = driver_license_rules.get(driver.activity_type) %}
               {% if driver.license_type and activity_ns.label %}
               <span class="{% if required_license and required_license != driver.license_type %}dh-license-rule-alert{% else %}dh-license-service{% endif %}"><i class="bi bi-dash"></i>{{ driver.license_type }} — {{ activity_ns.label }}{% if required_license and required_license != driver.license_type %} <i class="bi bi-exclamation-triangle-fill"></i>{% endif %}</span>
-              {% endif %}
+              {% elif driver.license_type %}<span class="dh-chip info">{{ driver.license_type }}</span>{% endif %}
             </div>
           </td>
           <td data-sort-value="{{ driver.license_expiry_date.isoformat() if driver.license_expiry_date else '' }}">
