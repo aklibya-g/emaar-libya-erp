@@ -48,6 +48,7 @@
   <button type="button" class="settings-tab" data-settings-tab="vehicle-alerts"><i class="bi bi-bell me-1"></i>تنبيهات المركبات</button>
   <button type="button" class="settings-tab" data-settings-tab="employee-requirements"><i class="bi bi-person-lines-fill me-1"></i>متطلبات ملفات الموظفين</button>
   <button type="button" class="settings-tab" data-settings-tab="driver-requirements"><i class="bi bi-person-badge me-1"></i>متطلبات ملفات السائقين</button>
+  <button type="button" class="settings-tab" data-settings-tab="driver-settings"><i class="bi bi-sliders me-1"></i>إعدادات السائقين</button>
   <button type="button" class="settings-tab" data-settings-tab="danger"><i class="bi bi-shield-exclamation me-1"></i>منطقة الخطر</button>
 </div>
 
@@ -144,6 +145,23 @@
           </div>
         </div>
         <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check-lg me-1"></i>حفظ مدد التنبيهات</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section data-settings-panel="driver-settings" class="settings-hidden">
+  <div class="card">
+    <div class="card-header"><h6 class="mb-0"><i class="bi bi-sliders me-2"></i>قواعد رخص السائقين</h6></div>
+    <div class="card-body">
+      <p class="text-muted small">تظهر رسالة تنبيه عند اختيار نوع خدمة لا يتوافق مع قاعدة الرخصة المحددة.</p>
+      <form method="POST" action="{{ url_for('settings.driver_settings_update') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">الرخصة المطلوبة للباص الكبير</label><select name="driver_large_bus_license_rule" class="form-select"><option value="اولي" {% if driver_license_rules.get('large_bus') == 'اولي' %}selected{% endif %}>أولى</option><option value="ثانية" {% if driver_license_rules.get('large_bus') == 'ثانية' %}selected{% endif %}>ثانية</option><option value="ثالثة" {% if driver_license_rules.get('large_bus', 'ثالثة') == 'ثالثة' %}selected{% endif %}>ثالثة</option><option value="رابعة" {% if driver_license_rules.get('large_bus') == 'رابعة' %}selected{% endif %}>رابعة</option></select></div>
+          <div class="col-md-6"><label class="form-label">الرخصة المطلوبة للباص الصغير</label><select name="driver_small_bus_license_rule" class="form-select"><option value="اولي" {% if driver_license_rules.get('small_bus') == 'اولي' %}selected{% endif %}>أولى</option><option value="ثانية" {% if driver_license_rules.get('small_bus', 'ثانية') == 'ثانية' %}selected{% endif %}>ثانية</option><option value="ثالثة" {% if driver_license_rules.get('small_bus') == 'ثالثة' %}selected{% endif %}>ثالثة</option><option value="رابعة" {% if driver_license_rules.get('small_bus') == 'رابعة' %}selected{% endif %}>رابعة</option></select></div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check-lg me-1"></i>حفظ إعدادات السائقين</button>
       </form>
     </div>
   </div>

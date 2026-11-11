@@ -133,7 +133,8 @@
             <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteSelectOption('licenseType')" title="حذف الإدخال المحدد">
               <i class="bi bi-trash"></i>
             </button>
-          </div>
+            </div>
+            <div id="driverLicenseRuleAlert" class="alert alert-warning py-1 px-2 mt-2 mb-0 d-none" style="font-size:11px;"></div>
         </div>
         <div class="col-md-3">
           <label class="form-label" style="font-size:12px;">تاريخ انتهاء الرخصة</label>
@@ -437,6 +438,22 @@
 
 {% block extra_js %}
 <script>
+const DRIVER_LICENSE_RULES = {{ driver_license_rules|default({'large_bus':'ثالثة','small_bus':'ثانية'})|tojson }};
+function checkDriverLicenseRule() {
+  const activity = document.getElementById('activityType')?.value;
+  const license = document.getElementById('licenseType')?.value;
+  const alertEl = document.getElementById('driverLicenseRuleAlert');
+  if (!alertEl) return;
+  const rule = DRIVER_LICENSE_RULES[activity];
+  if (rule && license && license !== rule) {
+    alertEl.textContent = 'تنبيه: القاعدة المحددة لهذا النوع توصي بالرخصة ' + rule;
+    alertEl.classList.remove('d-none');
+  } else alertEl.classList.add('d-none');
+}
+document.getElementById('activityType')?.addEventListener('change', checkDriverLicenseRule);
+document.getElementById('licenseType')?.addEventListener('change', checkDriverLicenseRule);
+document.addEventListener('DOMContentLoaded', checkDriverLicenseRule);
+
 function deleteSelectOption(selectId) {
   const select = document.getElementById(selectId);
   if (select.selectedIndex <= 0) {

@@ -366,6 +366,15 @@ def drivers_add():
             # الحالة الافتراضي نشط، لكن الاعتماد pending دائماً للجديد
             status = request.form.get("status", "active") or "active"
             approval_note = request.form.get("approval_note", "").strip()
+            license_type = request.form.get("license_type", "").strip() or None
+            activity_type = request.form.get("activity_type", "").strip() or None
+            rules = {"large_bus": "ثالثة", "small_bus": "ثانية"}
+            for row in session.query(Setting).filter(Setting.key.in_([
+                "driver_large_bus_license_rule", "driver_small_bus_license_rule"
+            ])).all():
+                rules["large_bus" if row.key.endswith("large_bus_license_rule") else "small_bus"] = row.value
+            if activity_type in rules and license_type and license_type != rules[activity_type]:
+                flash(f"تنبيه: قاعدة {activity_type} توصي بالرخصة {rules[activity_type]}", "warning")
 
             repo = BaseRepository(session, Driver)
             driver_values = dict(
@@ -380,13 +389,13 @@ def drivers_add():
                 phone2=request.form.get("phone2", "").strip() or None,
                 address=request.form.get("address", "").strip() or None,
                 license_number=request.form.get("license_number", "").strip() or None,
-                license_type=request.form.get("license_type", "").strip() or None,
+                license_type=license_type,
                 license_issue_date=_parse_date(request.form.get("license_issue_date")),
                 license_expiry_date=_parse_date(request.form.get("license_expiry_date")),
                 license_issuing_authority=request.form.get("license_issuing_authority", "").strip() or None,
                 join_date=_parse_date(request.form.get("join_date")),
                 contract_type=request.form.get("contract_type", "").strip() or None,
-                activity_type=request.form.get("activity_type", "").strip() or None,
+                activity_type=activity_type,
                 work_location=request.form.get("work_location", "").strip() or None,
                 status=status,
                 approval_status="pending",
@@ -526,6 +535,15 @@ def drivers_edit(id):
         status = request.form.get("status", driver.status) or driver.status
         national_id = request.form.get("national_id", "").strip()
         nationality = request.form.get("nationality", "").strip() or ("ليبيا" if national_id else "سوري")
+        license_type = request.form.get("license_type", "").strip() or None
+        activity_type = request.form.get("activity_type", "").strip() or None
+        rules = {"large_bus": "ثالثة", "small_bus": "ثانية"}
+        for row in session.query(Setting).filter(Setting.key.in_([
+            "driver_large_bus_license_rule", "driver_small_bus_license_rule"
+        ])).all():
+            rules["large_bus" if row.key.endswith("large_bus_license_rule") else "small_bus"] = row.value
+        if activity_type in rules and license_type and license_type != rules[activity_type]:
+            flash(f"تنبيه: قاعدة {activity_type} توصي بالرخصة {rules[activity_type]}", "warning")
         id_number = request.form.get("id_number", "").strip()
         identity_value = national_id if _is_libyan(nationality) else id_number
         if identity_value:
@@ -556,13 +574,13 @@ def drivers_edit(id):
             phone2=request.form.get("phone2", "").strip() or None,
             address=request.form.get("address", "").strip() or None,
             license_number=request.form.get("license_number", "").strip() or None,
-            license_type=request.form.get("license_type", "").strip() or None,
+            license_type=license_type,
             license_issue_date=(_parse_date(request.form.get("license_issue_date")) if "license_issue_date" in request.form else driver.license_issue_date),
             license_expiry_date=_parse_date(request.form.get("license_expiry_date")),
             license_issuing_authority=request.form.get("license_issuing_authority", "").strip() or None,
             join_date=_parse_date(request.form.get("join_date")),
             contract_type=request.form.get("contract_type", "").strip() or None,
-            activity_type=request.form.get("activity_type", "").strip() or None,
+            activity_type=activity_type,
             work_location=request.form.get("work_location", "").strip() or None,
             status=status,
             notes=request.form.get("notes", "").strip() or None,

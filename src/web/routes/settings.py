@@ -237,6 +237,29 @@ def driver_requirements_update():
     return redirect(url_for("settings.settings_view", tab="driver-requirements"))
 
 
+@settings_bp.route("/driver-settings/update", methods=["POST"])
+@login_required
+def driver_settings_update():
+    session = get_web_session()
+    values = {
+        "driver_large_bus_license_rule": request.form.get("driver_large_bus_license_rule", "ثالثة").strip() or "ثالثة",
+        "driver_small_bus_license_rule": request.form.get("driver_small_bus_license_rule", "ثانية").strip() or "ثانية",
+    }
+    allowed = {"اولي", "ثانية", "ثالثة", "رابعة"}
+    for key, value in values.items():
+        if value not in allowed:
+            value = "ثالثة" if key.endswith("large_bus_license_rule") else "ثانية"
+        existing = session.query(Setting).filter(Setting.key == key).first()
+        if existing:
+            existing.value = value
+            existing.category = "driver_settings"
+        else:
+            session.add(Setting(key=key, value=value, value_type="string", category="driver_settings"))
+    session.commit()
+    flash("تم حفظ إعدادات السائقين بنجاح", "success")
+    return redirect(url_for("settings.settings_view", tab="driver-settings"))
+
+
 # ============================================================
 # BACKUP - نسخ احتياطي
 # ============================================================
