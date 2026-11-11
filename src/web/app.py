@@ -343,9 +343,11 @@ def create_app() -> Flask:
         driver_license_authorities = DEFAULT_LICENSE_AUTHORITIES
         driver_nationalities = DEFAULT_NATIONALITIES
         driver_license_rules = {"large_bus": "ثالثة", "small_bus": "ثانية"}
+        company_info = None
         if current_user.is_authenticated:
             session = get_web_session()
-            from src.core.models.base_models import UserSidebarPermission, UserCorrespondencePermission, Notification, Setting
+            from src.core.models.base_models import UserSidebarPermission, UserCorrespondencePermission, Notification, Setting, Company
+            company_info = session.query(Company).filter(Company.is_deleted == False).first()
             for sp in session.query(UserSidebarPermission).filter(UserSidebarPermission.user_id == current_user.id).all():
                 sidebar_perms[sp.module_name] = sp
             for cp in session.query(UserCorrespondencePermission).filter(UserCorrespondencePermission.user_id == current_user.id).all():
@@ -418,6 +420,7 @@ def create_app() -> Flask:
             "driver_license_authorities": driver_license_authorities,
             "driver_nationalities": driver_nationalities,
             "driver_license_rules": driver_license_rules,
+            "company_info": company_info,
         }
 
     return app

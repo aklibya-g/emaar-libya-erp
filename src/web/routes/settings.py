@@ -10,6 +10,7 @@ from src.core.models.base_models import Setting, Company
 from src.core.models.hr_models import DocumentType
 from src.core.repositories.base_repository import BaseRepository
 from src.app.config import BASE_DIR, settings as app_settings
+from src.core.utils.uploads import save_image_upload, resolve_upload, delete_upload
 
 settings_bp = Blueprint("settings", __name__, url_prefix="/settings")
 
@@ -139,6 +140,11 @@ def settings_update():
         "company_email": request.form.get("company_email", ""),
         "company_address": request.form.get("company_address", ""),
         "company_city": request.form.get("company_city", ""),
+        "company_country": request.form.get("company_country", "Libya"),
+        "company_registration_number": request.form.get("company_registration_number", ""),
+        "company_tax_number": request.form.get("company_tax_number", ""),
+        "company_website": request.form.get("company_website", ""),
+        "company_phone2": request.form.get("company_phone2", ""),
         "numbering_format": request.form.get("numbering_format", ""),
         "numbering_prefix": request.form.get("numbering_prefix", ""),
         "default_language": request.form.get("default_language", "ar"),
@@ -153,6 +159,10 @@ def settings_update():
         company.email = settings_dict.get("company_email") or company.email
         company.address = settings_dict.get("company_address") or company.address
         company.city = settings_dict.get("company_city") or company.city
+        company.country = settings_dict.get("company_country") or company.country
+        company.registration_number = settings_dict.get("company_registration_number") or company.registration_number
+        company.tax_number = settings_dict.get("company_tax_number") or company.tax_number
+        company.website = settings_dict.get("company_website") or company.website
     else:
         from src.core.models.base_models import generate_uuid
         company = Company(
@@ -163,8 +173,19 @@ def settings_update():
             email=settings_dict.get("company_email"),
             address=settings_dict.get("company_address"),
             city=settings_dict.get("company_city"),
+            country=settings_dict.get("company_country") or "Libya",
+            registration_number=settings_dict.get("company_registration_number"),
+            tax_number=settings_dict.get("company_tax_number"),
+            website=settings_dict.get("company_website"),
         )
         session.add(company)
+
+    logo = request.files.get("company_logo")
+    if logo and logo.filename:
+        new_logo = save_image_upload(logo, "company", max_mb=5)
+        if company.logo_path:
+            delete_upload(company.logo_path)
+        company.logo_path = new_logo
 
     repo = BaseRepository(session, Setting)
     for key, value in settings_dict.items():
@@ -177,6 +198,19 @@ def settings_update():
     session.commit()
     flash("تم حفظ الإعدادات بنجاح", "success")
     return redirect(url_for("settings.settings_view"))
+
+
+@settings_bp.route("/company-logo")
+@login_required
+def company_logo():
+    session = get_web_session()
+    company = session.query(Company).filter(Company.is_deleted == False).first()
+    if not company or not company.logo_path:
+        return redirect(url_for("static", filename="images/logo.png"))
+    path = resolve_upload(company.logo_path)
+    if not path:
+        return redirect(url_for("static", filename="images/logo.png"))
+    return send_file(path, conditional=True)
 
 
 @settings_bp.route("/vehicle-alerts/update", methods=["POST"])
