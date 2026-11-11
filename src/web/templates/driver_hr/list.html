@@ -95,6 +95,9 @@
   .dh-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.3px; color:var(--text-muted); font-weight:500; }
   .dh-meta .num-chip { display:inline-flex; align-items:center; gap:4px; padding:1.5px 7px; border-radius:6px; background:rgba(var(--accent-rgb),.10); border:1px solid rgba(var(--accent-rgb),.20); color:var(--accent); font-weight:700; font-variant-numeric:tabular-nums; font-size:10.8px; direction:ltr; }
   .dh-nationality-chip { display:inline-flex; align-items:center; padding:2px 8px; border-radius:7px; background:#334155; color:#fff; font-size:10.5px; font-weight:800; box-shadow:0 2px 5px rgba(15,23,42,.16); }
+  .dh-sort-arrows { display:inline-flex; flex-direction:column; vertical-align:middle; margin-inline-start:4px; line-height:8px; }
+  .dh-sort-btn { border:0; background:transparent; color:#dc2626; padding:0; margin:0; font-size:9px; line-height:8px; cursor:pointer; opacity:.7; }
+  .dh-sort-btn:hover, .dh-sort-btn.active { color:#991b1b; opacity:1; transform:scale(1.15); }
   .dh-contract { display:inline-flex; align-items:center; padding:3px 8px; border-radius:7px; color:#fff; font-size:10.5px; font-weight:800; line-height:1.2; box-shadow:0 2px 5px rgba(15,23,42,.16); }
   .dh-contract.reserve { background:#4c1d95; }
   .dh-contract.seasonal { background:#115e59; }
@@ -327,13 +330,13 @@
       <thead>
         <tr>
           <th class="dh-c-cb"><input type="checkbox" id="dhCbAll" title="تحديد الكل"></th>
-          <th class="dh-c-idx"><span class="i bi bi-hash"></span></th>
-          <th><span class="i bi bi-person"></span>السائق</th>
-          <th><span class="i bi bi-telephone"></span>الاتصال</th>
-          <th><span class="i bi bi-card-image"></span>الرخصة</th>
-          <th><span class="i bi bi-calendar2-week"></span>صلاحية الرخصة</th>
-          <th><span class="i bi bi-geo-alt-fill"></span>مقر الخدمة</th>
-          <th><span class="i bi bi-toggle-on"></span>الحالة</th>
+          <th class="dh-c-idx"><span class="i bi bi-hash"></span><span class="dh-sort-arrows"><button class="dh-sort-btn" data-sort-col="0" data-sort-dir="asc">▲</button><button class="dh-sort-btn" data-sort-col="0" data-sort-dir="desc">▼</button></span></th>
+          <th><span class="i bi bi-person"></span>السائق<span class="dh-sort-arrows"><button class="dh-sort-btn" data-sort-col="1" data-sort-dir="asc">▲</button><button class="dh-sort-btn" data-sort-col="1" data-sort-dir="desc">▼</button></span></th>
+          <th><span class="i bi bi-telephone"></span>الاتصال<span class="dh-sort-arrows"><button class="dh-sort-btn" data-sort-col="2" data-sort-dir="asc">▲</button><button class="dh-sort-btn" data-sort-col="2" data-sort-dir="desc">▼</button></span></th>
+          <th><span class="i bi bi-card-image"></span>الرخصة<span class="dh-sort-arrows"><button class="dh-sort-btn" data-sort-col="3" data-sort-dir="asc">▲</button><button class="dh-sort-btn" data-sort-col="3" data-sort-dir="desc">▼</button></span></th>
+          <th><span class="i bi bi-calendar2-week"></span>صلاحية الرخصة<span class="dh-sort-arrows"><button class="dh-sort-btn" data-sort-col="4" data-sort-dir="asc">▲</button><button class="dh-sort-btn" data-sort-col="4" data-sort-dir="desc">▼</button></span></th>
+          <th><span class="i bi bi-geo-alt-fill"></span>مقر الخدمة<span class="dh-sort-arrows"><button class="dh-sort-btn" data-sort-col="5" data-sort-dir="asc">▲</button><button class="dh-sort-btn" data-sort-col="5" data-sort-dir="desc">▼</button></span></th>
+          <th><span class="i bi bi-toggle-on"></span>الحالة<span class="dh-sort-arrows"><button class="dh-sort-btn" data-sort-col="6" data-sort-dir="asc">▲</button><button class="dh-sort-btn" data-sort-col="6" data-sort-dir="desc">▼</button></span></th>
           <th class="dh-c-act"><span class="i bi bi-gear"></span>إجراءات</th>
         </tr>
       </thead>
@@ -344,8 +347,8 @@
         {% if parts|length > 1 %}{% set ini = ini ~ parts[-1][:1] %}{% endif %}
         <tr>
           <td class="dh-c-cb"><input type="checkbox" class="dh-row-cb" value="{{ driver.id }}"></td>
-          <td><span class="dh-idx">{{ loop.index }}</span></td>
-          <td>
+          <td data-sort-value="{{ loop.index }}"><span class="dh-idx">{{ loop.index }}</span></td>
+          <td data-sort-value="{{ driver.full_name_ar|lower }}">
             <div class="dh-person">
               <span class="dh-avatar av{{ loop.index0 % 4 }}">{{ ini }}</span>
               <span class="dh-pinfo">
@@ -365,18 +368,18 @@
               </span>
             </div>
           </td>
-          <td>
+          <td data-sort-value="{{ driver.phone or '' }}">
             {% if driver.phone %}
             <a href="tel:{{ driver.phone }}" class="dh-phone"><i class="bi bi-telephone-fill"></i><span dir="ltr">{{ driver.phone }}</span></a>
             {% else %}<span class="dh-na">-</span>{% endif %}
           </td>
-          <td>
+          <td data-sort-value="{{ driver.license_number or '' }}">
             <div class="dh-lic">
               <span class="dh-lic-n">{{ driver.license_number or '-' }}</span>
               {% if driver.license_type %}<span class="dh-chip info">{{ driver.license_type }}</span>{% endif %}
             </div>
           </td>
-          <td>
+          <td data-sort-value="{{ driver.license_expiry_date.isoformat() if driver.license_expiry_date else '' }}">
             {% if driver.license_expiry_date %}
             {% set days_left = (driver.license_expiry_date - today).days %}
             {% if days_left < 0 %}
@@ -397,14 +400,14 @@
             {% endif %}
             {% else %}<span class="dh-na">-</span>{% endif %}
           </td>
-          <td>
+          <td data-sort-value="{{ driver.work_location or '' }}">
             {% set loc_ns = namespace(label=none) %}
             {% for value, label in driver_work_places %}{% if value == driver.work_location %}{% set loc_ns.label = label %}{% endif %}{% endfor %}
             {% if loc_ns.label or driver.work_location %}
             <span class="dh-loc"><i class="bi bi-geo-alt-fill"></i>{{ loc_ns.label or driver.work_location }}</span>
             {% else %}<span class="dh-na">-</span>{% endif %}
           </td>
-          <td>
+          <td data-sort-value="{{ driver.status or '' }}">
             <div class="dh-status-col">
               {% if driver.status == 'active' %}
               <span class="dh-chip ok"><span class="dh-dot"></span>نشط</span>
@@ -613,6 +616,30 @@
       btn.style.pointerEvents = ok ? 'auto' : 'none';
     });
   }
+})();
+</script>
+<script>
+(function () {
+  document.querySelectorAll('.dh-sort-btn').forEach(function (button) {
+    button.addEventListener('click', function (event) {
+      event.preventDefault(); event.stopPropagation();
+      var table = button.closest('table');
+      var body = table.querySelector('tbody');
+      var col = Number(button.dataset.sortCol);
+      var dir = button.dataset.sortDir === 'desc' ? -1 : 1;
+      var rows = Array.from(body.querySelectorAll('tr'));
+      rows.sort(function (a, b) {
+        var av = (a.children[col + 1]?.dataset.sortValue || a.children[col + 1]?.innerText || '').trim().toLocaleLowerCase();
+        var bv = (b.children[col + 1]?.dataset.sortValue || b.children[col + 1]?.innerText || '').trim().toLocaleLowerCase();
+        var an = Number(av), bn = Number(bv);
+        if (av !== '' && bv !== '' && !Number.isNaN(an) && !Number.isNaN(bn)) return (an - bn) * dir;
+        return av.localeCompare(bv, 'ar') * dir;
+      });
+      rows.forEach(function (row) { body.appendChild(row); });
+      document.querySelectorAll('.dh-sort-btn').forEach(function (b) { b.classList.remove('active'); });
+      button.classList.add('active');
+    });
+  });
 })();
 </script>
 {% endblock %}
