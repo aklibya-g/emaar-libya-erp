@@ -56,6 +56,40 @@
   </div>
 </div>
 
+<!-- v2.202: مربع تنبيه مستقل — السائقون بانتظار الاعتماد -->
+{% if pending_approval_count %}
+<div class="d-flex align-items-center justify-content-between gap-3 mb-4 flex-wrap"
+     style="background:linear-gradient(135deg,rgba(245,158,11,.13),rgba(245,158,11,.05));border:1.5px solid rgba(245,158,11,.45);border-radius:14px;padding:14px 18px;box-shadow:0 4px 14px rgba(245,158,11,.10);">
+  <div class="d-flex align-items-center gap-3">
+    <span style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#fbbf24);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <i class="bi bi-person-badge-fill" style="color:#fff;font-size:1.2rem;"></i>
+    </span>
+    <div>
+      <div style="font-size:14.5px;font-weight:900;color:var(--text-primary);">
+        {{ pending_approval_count }} سائق بانتظار اعتماد المدير التنفيذي
+      </div>
+      <div style="font-size:12px;color:var(--text-secondary);font-weight:600;">
+        لا يمكن تفعيل أي سائق قبل الاعتماد — راجع حالته من قائمة الانتظار
+      </div>
+    </div>
+  </div>
+  <a href="{{ url_for('drivers.drivers_list', approval='pending') }}" class="btn fw-bold"
+     style="background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;border-radius:10px;padding:9px 18px;box-shadow:0 4px 12px rgba(245,158,11,.30);">
+    <i class="bi bi-people me-1"></i>عرض قائمة الانتظار
+  </a>
+</div>
+{% else %}
+<div class="d-flex align-items-center gap-3 mb-4"
+     style="background:rgba(16,185,129,.08);border:1.5px solid rgba(16,185,129,.35);border-radius:14px;padding:12px 18px;">
+  <span style="width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#10b981,#34d399);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+    <i class="bi bi-check-lg" style="color:#fff;font-size:1.15rem;"></i>
+  </span>
+  <div style="font-size:13.5px;font-weight:800;color:var(--text-primary);">
+    لا يوجد سائقون بانتظار الاعتماد — كل السائقين معتمدون
+  </div>
+</div>
+{% endif %}
+
 <!-- Suspension Form -->
 <div class="card mb-4">
   <div class="card-header">
@@ -67,7 +101,7 @@
       <div class="row g-3">
         <div class="col-md-4">
           <label class="form-label">اختر السائق <span class="text-danger">*</span></label>
-          <select name="driver_id" class="form-select" id="driverSelect" required>
+          <select name="driver_id" class="form-select" id="driverSelect" required data-searchable>
             <option value="">اختر السائق</option>
             {% for driver in drivers %}
             <option value="{{ driver.id }}" data-status="{{ driver.status }}">

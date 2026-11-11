@@ -802,11 +802,17 @@ def suspensions_list():
         suspensions = q.order_by(DriverSuspension.created_at.desc()).all()
 
         drivers = session.query(Driver).filter(Driver.is_deleted == False).order_by(Driver.full_name_ar).all()
+        # v2.202: عدّاد «بانتظار الاعتماد» لمربع التنبيه المستقل
+        pending_approval_count = session.query(func.count(Driver.id)).filter(
+            Driver.is_deleted == False,
+            Driver.approval_status == "pending",
+        ).scalar() or 0
         today_str = date.today().strftime('%Y-%m-%d')
         return render_template("movement/suspensions.html",
                              page_title="ايقاف و تفعيل السائقين",
                              suspensions=suspensions,
                              drivers=drivers,
+                             pending_approval_count=pending_approval_count,
                              search=search,
                              status_filter=status_filter,
                              today_str=today_str)
