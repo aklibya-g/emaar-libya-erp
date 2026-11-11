@@ -278,6 +278,7 @@ def driver_settings_update():
     values = {
         "driver_large_bus_license_rule": request.form.get("driver_large_bus_license_rule", "ثالثة").strip() or "ثالثة",
         "driver_small_bus_license_rule": request.form.get("driver_small_bus_license_rule", "ثانية").strip() or "ثانية",
+        "driver_taxi_license_rule": request.form.get("driver_taxi_license_rule", "اولي").strip() or "اولي",
     }
     allowed = {"اولي", "ثانية", "ثالثة", "رابعة"}
     for key, value in values.items():

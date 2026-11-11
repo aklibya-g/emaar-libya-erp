@@ -368,11 +368,11 @@ def drivers_add():
             approval_note = request.form.get("approval_note", "").strip()
             license_type = request.form.get("license_type", "").strip() or None
             activity_type = request.form.get("activity_type", "").strip() or None
-            rules = {"large_bus": "ثالثة", "small_bus": "ثانية"}
+            rules = {"large_bus": "ثالثة", "small_bus": "ثانية", "taxi": "اولي"}
             for row in session.query(Setting).filter(Setting.key.in_([
-                "driver_large_bus_license_rule", "driver_small_bus_license_rule"
+                "driver_large_bus_license_rule", "driver_small_bus_license_rule", "driver_taxi_license_rule"
             ])).all():
-                rules["large_bus" if row.key.endswith("large_bus_license_rule") else "small_bus"] = row.value
+                rules["large_bus" if row.key.endswith("large_bus_license_rule") else "small_bus" if row.key.endswith("small_bus_license_rule") else "taxi"] = row.value
             if activity_type in rules and license_type and license_type != rules[activity_type]:
                 flash(f"تنبيه: قاعدة {activity_type} توصي بالرخصة {rules[activity_type]}", "warning")
 
@@ -537,11 +537,11 @@ def drivers_edit(id):
         nationality = request.form.get("nationality", "").strip() or ("ليبيا" if national_id else "سوري")
         license_type = request.form.get("license_type", "").strip() or None
         activity_type = request.form.get("activity_type", "").strip() or None
-        rules = {"large_bus": "ثالثة", "small_bus": "ثانية"}
+        rules = {"large_bus": "ثالثة", "small_bus": "ثانية", "taxi": "اولي"}
         for row in session.query(Setting).filter(Setting.key.in_([
-            "driver_large_bus_license_rule", "driver_small_bus_license_rule"
+            "driver_large_bus_license_rule", "driver_small_bus_license_rule", "driver_taxi_license_rule"
         ])).all():
-            rules["large_bus" if row.key.endswith("large_bus_license_rule") else "small_bus"] = row.value
+            rules["large_bus" if row.key.endswith("large_bus_license_rule") else "small_bus" if row.key.endswith("small_bus_license_rule") else "taxi"] = row.value
         if activity_type in rules and license_type and license_type != rules[activity_type]:
             flash(f"تنبيه: قاعدة {activity_type} توصي بالرخصة {rules[activity_type]}", "warning")
         id_number = request.form.get("id_number", "").strip()

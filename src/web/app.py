@@ -329,7 +329,7 @@ def create_app() -> Flask:
     @app.context_processor
     def inject_globals():
         from flask_login import current_user
-        from src.web.contract_types import DEFAULT_CONTRACT_TYPES, DEFAULT_ACTIVITY_TYPES, DEFAULT_WORK_LOCATIONS, DEFAULT_LICENSE_AUTHORITIES, DEFAULT_NATIONALITIES, get_contract_types, get_activity_types, get_type_list
+        from src.web.contract_types import DEFAULT_CONTRACT_TYPES, DEFAULT_ACTIVITY_TYPES, DEFAULT_WORK_LOCATIONS, DEFAULT_LICENSE_AUTHORITIES, DEFAULT_NATIONALITIES, DEFAULT_LICENSE_TYPES, get_contract_types, get_activity_types, get_type_list
         sidebar_perms = {}
         corr_perms = {}
         unread_notifications = 0
@@ -342,7 +342,8 @@ def create_app() -> Flask:
         driver_work_places = DEFAULT_WORK_LOCATIONS
         driver_license_authorities = DEFAULT_LICENSE_AUTHORITIES
         driver_nationalities = DEFAULT_NATIONALITIES
-        driver_license_rules = {"large_bus": "ثالثة", "small_bus": "ثانية"}
+        driver_license_rules = {"large_bus": "ثالثة", "small_bus": "ثانية", "taxi": "اولي"}
+        driver_license_types = DEFAULT_LICENSE_TYPES
         company_info = None
         if current_user.is_authenticated:
             session = get_web_session()
@@ -382,6 +383,7 @@ def create_app() -> Flask:
                 driver_work_places = get_type_list("workplace", session=session)
                 driver_license_authorities = get_type_list("license_authority", session=session)
                 driver_nationalities = get_type_list("nationality", session=session)
+                driver_license_types = DEFAULT_LICENSE_TYPES
                 driver_license_rules = {
                     "large_bus": "ثالثة",
                     "small_bus": "ثانية",
@@ -397,7 +399,8 @@ def create_app() -> Flask:
                 driver_work_places = DEFAULT_WORK_LOCATIONS
                 driver_license_authorities = DEFAULT_LICENSE_AUTHORITIES
                 driver_nationalities = DEFAULT_NATIONALITIES
-                driver_license_rules = {"large_bus": "ثالثة", "small_bus": "ثانية"}
+                driver_license_rules = {"large_bus": "ثالثة", "small_bus": "ثانية", "taxi": "اولي"}
+                driver_license_types = DEFAULT_LICENSE_TYPES
         try:
             with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "VERSION"), encoding="utf-8") as _vf:
                 app_version = _vf.read().strip() or "unknown"
@@ -420,6 +423,7 @@ def create_app() -> Flask:
             "driver_license_authorities": driver_license_authorities,
             "driver_nationalities": driver_nationalities,
             "driver_license_rules": driver_license_rules,
+            "driver_license_types": driver_license_types,
             "company_info": company_info,
         }
 
