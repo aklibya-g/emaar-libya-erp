@@ -19,6 +19,10 @@ def _ensure_driver_nationalities(session):
     if "nationality" not in columns:
         session.execute(text("ALTER TABLE drivers ADD COLUMN nationality VARCHAR(100)"))
         session.commit()
+
+
+def _is_libyan(nationality):
+    return (nationality or "").strip() in ("ليبيا", "ليبي")
     changed = False
     for driver in session.query(Driver).filter(Driver.is_deleted == False).all():
         if not (driver.nationality or "").strip():
@@ -338,6 +342,19 @@ def drivers_add():
             driver_number = request.form.get("driver_number", "").strip()
             national_id = request.form.get("national_id", "").strip()
             nationality = request.form.get("nationality", "").strip() or ("ليبيا" if national_id else "سوري")
+            id_number = request.form.get("id_number", "").strip()
+            identity_value = national_id if _is_libyan(nationality) else id_number
+            if identity_value:
+                duplicate_query = session.query(Driver).filter(Driver.is_deleted == False)
+                if _is_libyan(nationality):
+                    duplicate_query = duplicate_query.filter(Driver.national_id == identity_value)
+                    duplicate_message = "الرقم الوطني مستخدم مسبقاً لسائق آخر"
+                else:
+                    duplicate_query = duplicate_query.filter(Driver.id_number == identity_value)
+                    duplicate_message = "رقم الجواز أو البطاقة الشخصية مستخدم مسبقاً لسائق آخر"
+                if duplicate_query.first():
+                    flash(duplicate_message, "danger")
+                    return render_template("drivers/form.html", driver=None, next_number=_next_driver_number(session))
             if not driver_number:
                 driver_number = _next_driver_number(session)
             else:
@@ -357,7 +374,7 @@ def drivers_add():
                 full_name_en=request.form.get("full_name_en", "").strip() or None,
                 national_id=national_id or None,
                 id_type=request.form.get("id_type", "").strip() or None,
-                id_number=request.form.get("id_number", "").strip() or None,
+                id_number=id_number or None,
                 mother_name=request.form.get("mother_name", "").strip() or None,
                 phone=request.form.get("phone", "").strip() or None,
                 phone2=request.form.get("phone2", "").strip() or None,
@@ -509,6 +526,22 @@ def drivers_edit(id):
         status = request.form.get("status", driver.status) or driver.status
         national_id = request.form.get("national_id", "").strip()
         nationality = request.form.get("nationality", "").strip() or ("ليبيا" if national_id else "سوري")
+        id_number = request.form.get("id_number", "").strip()
+        identity_value = national_id if _is_libyan(nationality) else id_number
+        if identity_value:
+            duplicate_query = session.query(Driver).filter(
+                Driver.is_deleted == False,
+                Driver.id != id,
+            )
+            if _is_libyan(nationality):
+                duplicate_query = duplicate_query.filter(Driver.national_id == identity_value)
+                duplicate_message = "الرقم الوطني مستخدم مسبقاً لسائق آخر"
+            else:
+                duplicate_query = duplicate_query.filter(Driver.id_number == identity_value)
+                duplicate_message = "رقم الجواز أو البطاقة الشخصية مستخدم مسبقاً لسائق آخر"
+            if duplicate_query.first():
+                flash(duplicate_message, "danger")
+                return render_template("drivers/form.html", driver=driver)
 
         repo = BaseRepository(session, Driver)
         driver_values = dict(
@@ -517,7 +550,7 @@ def drivers_edit(id):
             full_name_en=request.form.get("full_name_en", "").strip() or None,
             national_id=national_id or None,
             id_type=request.form.get("id_type", "").strip() or None,
-            id_number=request.form.get("id_number", "").strip() or None,
+            id_number=id_number or None,
             mother_name=request.form.get("mother_name", "").strip() or None,
             phone=request.form.get("phone", "").strip() or None,
             phone2=request.form.get("phone2", "").strip() or None,
