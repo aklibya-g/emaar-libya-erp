@@ -71,7 +71,7 @@
             <option value="">اختر السائق</option>
             {% for driver in drivers %}
             <option value="{{ driver.id }}" data-status="{{ driver.status }}">
-              {{ driver.full_name_ar }} ({{ driver.driver_number }}) - {% if driver.status == 'active' %}نشط{% else %}متوقف{% endif %}
+              {{ driver.full_name_ar }} ({{ driver.driver_number }}) - {% if driver.status == 'active' %}نشط{% elif driver.status == 'pending' %}بانتظار الاعتماد{% elif driver.status == 'rejected' %}مرفوض{% else %}متوقف{% endif %}
             </option>
             {% endfor %}
           </select>
@@ -180,16 +180,33 @@ document.getElementById('driverSelect').addEventListener('change', function() {
     statusEl.className = 'alert alert-warning mt-2';
     statusEl.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>هذا السائق <b>نشط</b> - سيتم <b>ايقافه</b>';
     statusEl.classList.remove('d-none');
+    submitBtn.disabled = false;
     submitBtn.innerHTML = '<i class="bi bi-person-x me-1"></i>ايقاف السائق';
     submitBtn.className = 'btn btn-danger';
   } else if (status === 'inactive') {
     statusEl.className = 'alert alert-success mt-2';
     statusEl.innerHTML = '<i class="bi bi-check-circle me-1"></i>هذا السائق <b>متوقف</b> - سيتم <b>تفعيله</b>';
     statusEl.classList.remove('d-none');
+    submitBtn.disabled = false;
     submitBtn.innerHTML = '<i class="bi bi-person-check me-1"></i>تفعيل السائق';
     submitBtn.className = 'btn btn-success';
+  } else if (status === 'pending') {
+    statusEl.className = 'alert alert-warning mt-2';
+    statusEl.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>هذا السائق <b>بانتظار الاعتماد</b> — التفعيل يتم بعد اعتماد المدير التنفيذي فقط';
+    statusEl.classList.remove('d-none');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="bi bi-lock me-1"></i>غير متاح — بانتظار الاعتماد';
+    submitBtn.className = 'btn btn-secondary';
+  } else if (status === 'rejected') {
+    statusEl.className = 'alert alert-danger mt-2';
+    statusEl.innerHTML = '<i class="bi bi-x-octagon me-1"></i>هذا السائق <b>مرفوض</b> — لا يمكن تغيير حالته من هنا';
+    statusEl.classList.remove('d-none');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="bi bi-lock me-1"></i>غير متاح — مرفوض';
+    submitBtn.className = 'btn btn-secondary';
   } else {
     statusEl.classList.add('d-none');
+    submitBtn.disabled = false;
   }
 });
 </script>

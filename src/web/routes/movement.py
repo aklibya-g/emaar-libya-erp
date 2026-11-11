@@ -555,6 +555,14 @@ def toggle_driver_status():
         else:
             suspension_date = date.today()
 
+        if driver.status not in ("active", "inactive"):
+            state_label = {"pending": "بانتظار الاعتماد", "rejected": "مرفوض"}.get(driver.status, driver.status)
+            flash(
+                f"لا يمكن تغيير حالة السائق {driver.full_name_ar} يدويًا — حالته الحالية: {state_label}",
+                "warning",
+            )
+            return redirect(url_for("movement.suspensions_list"))
+
         new_status = "inactive" if driver.status == "active" else "active"
         status_label = "ايقاف" if new_status == "inactive" else "تفعيل"
 
