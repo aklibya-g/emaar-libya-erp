@@ -302,6 +302,8 @@
               <span class="badge" style="background:rgba(72,187,120,0.12);color:var(--accent-green);font-weight:600;padding:6px 12px;border-radius:8px">نشط</span>
               {% elif drv.status == 'pending' %}
                 <span class="badge" style="background:rgba(245,158,11,0.14);color:#b45309;font-weight:600;padding:6px 12px;border-radius:8px">بانتظار الاعتماد</span>
+              {% elif drv.status == 'rejected' %}
+                <span class="badge" style="background:rgba(239,68,68,0.15);color:#dc2626;font-weight:600;padding:6px 12px;border-radius:8px">مرفوض</span>
               {% else %}
                 <span class="badge" style="background:rgba(252,129,129,0.12);color:var(--accent-red);font-weight:600;padding:6px 12px;border-radius:8px">متوقف</span>
               {% endif %}
