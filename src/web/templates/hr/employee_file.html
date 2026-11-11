@@ -77,6 +77,7 @@
     ('attendance', 'الحضور', 'bi-calendar-check'),
     ('leave_requests', 'الإجازات', 'bi-calendar-minus'),
     ('documents', 'المستندات', 'bi-file-earmark'),
+    ('deficiencies', 'النواقص', 'bi-exclamation-diamond'),
     ('contracts', 'العقود', 'bi-file-earmark-text'),
     ('disciplinary', 'الجزاءات', 'bi-exclamation-triangle'),
     ('leave_balances', 'أرصدة الإجازات', 'bi-wallet2')
@@ -261,6 +262,31 @@
               {% if not documents %}
               <tr><td colspan="5" class="text-center py-4" style="color:var(--text-muted)">لا توجد مستندات</td></tr>
               {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نواقص الملف -->
+  <div class="tab-pane fade" id="tab-deficiencies">
+    <div class="card" style="background:var(--bg-card);border-color:var(--border-color)">
+      <div class="card-header" style="background:transparent;border-color:var(--border-color)">
+        <h6 class="mb-0" style="color:var(--text-primary)"><i class="bi bi-exclamation-diamond me-2"></i>نواقص ملف الموظف</h6>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th>المتطلب</th><th>الحالة</th><th>الإجراء</th></tr></thead>
+            <tbody>
+              {% for item in document_statuses %}
+              <tr>
+                <td>{{ item.document_type.name_ar }}</td>
+                <td>{% if item.status == 'missing' %}<span class="badge bg-danger">ناقص</span>{% elif item.status == 'expired' %}<span class="badge bg-warning text-dark">منتهي</span>{% else %}<span class="badge bg-success">مكتمل</span>{% endif %}</td>
+                <td><a href="#tab-documents" data-bs-toggle="tab" class="btn btn-sm btn-outline-primary">فتح المستندات</a></td>
+              </tr>
+              {% else %}<tr><td colspan="3" class="text-center py-4">لا توجد متطلبات محددة لهذا الموظف</td></tr>{% endfor %}
             </tbody>
           </table>
         </div>

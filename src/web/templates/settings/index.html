@@ -46,6 +46,7 @@
   <button type="button" class="settings-tab" data-settings-tab="backup"><i class="bi bi-cloud-arrow-up me-1"></i>النسخ الاحتياطي</button>
   <button type="button" class="settings-tab" data-settings-tab="general"><i class="bi bi-sliders me-1"></i>الإعدادات العامة</button>
   <button type="button" class="settings-tab" data-settings-tab="vehicle-alerts"><i class="bi bi-bell me-1"></i>تنبيهات المركبات</button>
+  <button type="button" class="settings-tab" data-settings-tab="employee-requirements"><i class="bi bi-person-lines-fill me-1"></i>متطلبات ملفات الموظفين</button>
   <button type="button" class="settings-tab" data-settings-tab="danger"><i class="bi bi-shield-exclamation me-1"></i>منطقة الخطر</button>
 </div>
 
@@ -142,6 +143,31 @@
           </div>
         </div>
         <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check-lg me-1"></i>حفظ مدد التنبيهات</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section data-settings-panel="employee-requirements" class="settings-hidden">
+  <div class="card">
+    <div class="card-header"><h6 class="mb-0"><i class="bi bi-person-lines-fill me-2"></i>متطلبات ملفات الموظفين</h6></div>
+    <div class="card-body">
+      <p class="text-muted small">حدد المستندات الإلزامية التي تظهر ضمن سجل نواقص الموظفين. يمكن إضافة أنواع مستندات أخرى لاحقًا حسب الحاجة.</p>
+      <form method="POST" action="{{ url_for('settings.employee_requirements_update') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          {% for document_type in employee_document_types %}
+          <div class="col-md-6 col-lg-4">
+            <label class="d-flex align-items-center gap-2 p-3 rounded-3" style="border:1px solid var(--border-color);cursor:pointer">
+              <input type="checkbox" class="form-check-input mt-0" name="required_document_type_ids" value="{{ document_type.id }}" {% if document_type.is_required %}checked{% endif %}>
+              <span>{{ document_type.name_ar }}</span>
+            </label>
+          </div>
+          {% else %}
+          <div class="col-12 text-muted">لا توجد أنواع مستندات مفعلة.</div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check-lg me-1"></i>حفظ متطلبات الملفات</button>
       </form>
     </div>
   </div>

@@ -7,6 +7,7 @@ import shutil
 import sqlite3
 from src.core.database.connection import get_web_session
 from src.core.models.base_models import Setting, Company
+from src.core.models.hr_models import DocumentType
 from src.core.repositories.base_repository import BaseRepository
 from src.app.config import BASE_DIR, settings as app_settings
 
@@ -101,6 +102,9 @@ def settings_view():
         "vehicle_inspection_alert_days": settings_dict.get("vehicle_inspection_alert_days", "7"),
         "vehicle_insurance_alert_days": settings_dict.get("vehicle_insurance_alert_days", "7"),
     }
+    employee_document_types = session.query(DocumentType).filter(
+        DocumentType.is_active == True
+    ).order_by(DocumentType.name_ar).all()
 
     return render_template("settings/index.html",
                          settings_list=settings_list,
@@ -108,6 +112,7 @@ def settings_view():
                          company=company,
                          backups=backups,
                          vehicle_alerts=vehicle_alerts,
+                         employee_document_types=employee_document_types,
                          sections=SECTION_TABLES.keys())
 
 
@@ -187,6 +192,19 @@ def vehicle_alerts_update():
         session.rollback()
         flash("يرجى إدخال مدد صحيحة بالأيام", "danger")
     return redirect(url_for("settings.settings_view", tab="vehicle-alerts"))
+
+
+@settings_bp.route("/employee-requirements/update", methods=["POST"])
+@login_required
+def employee_requirements_update():
+    session = get_web_session()
+    selected_ids = set(request.form.getlist("required_document_type_ids"))
+    document_types = session.query(DocumentType).filter(DocumentType.is_active == True).all()
+    for document_type in document_types:
+        document_type.is_required = document_type.id in selected_ids
+    session.commit()
+    flash("تم حفظ متطلبات ملفات الموظفين بنجاح", "success")
+    return redirect(url_for("settings.settings_view", tab="employee-requirements"))
 
 
 # ============================================================

@@ -130,6 +130,70 @@ def hr_employee_list():
     )
 
 
+def _employee_document_statuses(session, employee_id, documents=None):
+    required_types = session.query(DocumentType).filter(
+        DocumentType.is_active == True,
+        DocumentType.is_required == True,
+    ).order_by(DocumentType.name_ar).all()
+    if documents is None:
+        documents = session.query(EmployeeDocumentRecord).filter(
+            EmployeeDocumentRecord.employee_id == employee_id
+        ).order_by(EmployeeDocumentRecord.uploaded_at.desc()).all()
+    latest = {}
+    for document in documents:
+        latest.setdefault(document.document_type_id, document)
+
+    statuses = []
+    for document_type in required_types:
+        document = latest.get(document_type.id)
+        if not document:
+            status = "missing"
+        elif document.expiry_date and document.expiry_date < date.today():
+            status = "expired"
+        else:
+            status = "complete"
+        statuses.append({"document_type": document_type, "document": document, "status": status})
+    return statuses
+
+
+@hr_bp.route("/employees/deficiencies")
+@login_required
+def employee_deficiencies():
+    session = get_web_session()
+    employees = session.query(Employee).filter(
+        Employee.is_deleted == False,
+        Employee.status == "active",
+    ).order_by(Employee.full_name_ar).all()
+    required_types = session.query(DocumentType).filter(
+        DocumentType.is_active == True,
+        DocumentType.is_required == True,
+    ).order_by(DocumentType.name_ar).all()
+    employee_ids = [employee.id for employee in employees]
+    documents = session.query(EmployeeDocumentRecord).filter(
+        EmployeeDocumentRecord.employee_id.in_(employee_ids)
+    ).order_by(EmployeeDocumentRecord.uploaded_at.desc()).all() if employee_ids else []
+    documents_by_employee = {}
+    for document in documents:
+        documents_by_employee.setdefault(document.employee_id, []).append(document)
+
+    rows = []
+    for employee in employees:
+        for item in _employee_document_statuses(
+            session, employee.id, documents_by_employee.get(employee.id, [])
+        ):
+            if item["status"] != "complete":
+                rows.append({"employee": employee, **item})
+
+    return render_template(
+        "hr/employee_deficiencies.html",
+        employees=employees,
+        required_types=required_types,
+        rows=rows,
+        total_required=len(required_types),
+        today=date.today(),
+    )
+
+
 @hr_bp.route("/employee/<id>")
 @login_required
 def employee_file(id):
@@ -173,6 +237,7 @@ def employee_file(id):
     document_types = session.query(DocumentType).filter(
         DocumentType.is_active == True
     ).all()
+    document_statuses = _employee_document_statuses(session, id, documents)
 
     active_tab = request.args.get("tab", "personal")
 
@@ -187,6 +252,7 @@ def employee_file(id):
         disciplinary=disciplinary,
         leave_balances=leave_balances,
         document_types=document_types,
+        document_statuses=document_statuses,
         today=date.today(),
         active_tab=active_tab,
     )
