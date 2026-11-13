@@ -102,7 +102,7 @@
     </div>
     <div class="doc-title">
       <h1>تصريح قيادة مركبة ({{ vtype.name_ar if vtype else 'حافلة' }})</h1>
-      <div class="doc-no">رقم التصريح: {{ permit.permit_number }}</div>
+      <div class="doc-no">رقم التصريح: {{ permit.permit_number }}{% if permit.source == 'manual' %} — إصدار يدوي{% endif %}</div>
     </div>
     <div class="date-box">
       <div>التاريخ: <span class="fill">{{ permit.issue_date.strftime('%Y-%m-%d') }}</span></div>

@@ -247,6 +247,8 @@ class DrivingPermit(Base, TimestampMixin):
     valid_from: Mapped[date] = mapped_column(Date, default=date.today)
     valid_to: Mapped[Optional[date]] = mapped_column(Date, default=None)
     duration_days: Mapped[int] = mapped_column(Integer, default=30)
+    # auto=إصدار تلقائي من الربط | manual=إصدار يدوي (v2.203 — اليدوي مستقل)
+    source: Mapped[str] = mapped_column(String(10), default="auto", index=True)
     printed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
     cancelled_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
     cancel_reason: Mapped[Optional[str]] = mapped_column(String(200), default=None)

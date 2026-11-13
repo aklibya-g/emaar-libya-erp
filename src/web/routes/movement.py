@@ -51,9 +51,11 @@ def _next_permit_number(session):
 def _cancel_active_permits(session, driver_id=None, vehicle_id=None,
                            reason=None, valid_to=None):
     """إلغاء التصاريح الفعالة (صدر/طُبع) — عند الفصل أو الاستبدال.
-    «الى تاريخ» تتحول إلى تاريخ الفصل كما طلب المستخدم (v2.201)."""
+    «الى تاريخ» تتحول إلى تاريخ الفصل كما طلب المستخدم (v2.201).
+    v2.203: التصاريح اليدوية مستقلة — لا تُلغى هنا إطلاقًا (تُلغى يدويًا فقط)."""
     q = session.query(DrivingPermit).filter(
-        DrivingPermit.status.in_(("issued", "printed"))
+        DrivingPermit.status.in_(("issued", "printed")),
+        DrivingPermit.source != "manual",
     )
     if driver_id:
         q = q.filter(DrivingPermit.driver_id == driver_id)
@@ -68,6 +70,18 @@ def _cancel_active_permits(session, driver_id=None, vehicle_id=None,
         p.valid_to = end
         count += 1
     return count
+
+
+def _active_permit_for(session, driver_id, vehicle_id, source=None):
+    """أول تصريح فعال (صدر/طُبع) للزوج — لحماية التصريح اليدوي من التكرار (v2.203)."""
+    q = session.query(DrivingPermit).filter(
+        DrivingPermit.driver_id == driver_id,
+        DrivingPermit.vehicle_id == vehicle_id,
+        DrivingPermit.status.in_(("issued", "printed")),
+    )
+    if source:
+        q = q.filter(DrivingPermit.source == source)
+    return q.first()
 
 
 def _issue_permit(session, driver, vehicle, log=None, duration_days=30, reason=None):
@@ -284,6 +298,22 @@ def movement_dashboard():
                 if d and v:
                     permits_missing.append({"driver": d, "vehicle": v})
 
+        # v2.203: قوائم نافذة «إصدار تصريح يدوي» (المعتمدون النشطون والمركبات النشطة)
+        permit_drivers = (
+            session.query(Driver)
+            .filter(Driver.is_deleted == False,
+                    Driver.approval_status == "approved",
+                    Driver.status == "active")
+            .order_by(Driver.full_name_ar)
+            .all()
+        )
+        permit_vehicles = (
+            session.query(Vehicle)
+            .filter(Vehicle.is_deleted == False, Vehicle.status == "active")
+            .order_by(Vehicle.plate_number)
+            .all()
+        )
+
         return render_template("movement/dashboard.html",
                              page_title="قسم الحركة",
                              pending_movement_count=pending_movement_count,
@@ -311,6 +341,8 @@ def movement_dashboard():
                              permits_pending=permits_pending,
                              permits_recent=permits_recent,
                              permits_missing=permits_missing,
+                             permit_drivers=permit_drivers,
+                             permit_vehicles=permit_vehicles,
                              insurance_alert_days=alert_days("vehicle_insurance_alert_days"),
                              today=today)
 
@@ -383,10 +415,14 @@ def assign_driver():
         vehicle.driver_id = driver_id
 
         # v2.201: إصدار تصريح قيادة تلقائيًا بمدة مختارة في نموذج الربط
-        permit = _issue_permit(
-            session, driver, vehicle, log=log,
-            duration_days=request.form.get("permit_duration", 30),
-        )
+        # v2.203: إن وُجد تصريح يدوي ساري للزوج يبقى وحده (مستقل) بلا تكرار
+        manual_active = _active_permit_for(session, driver.id, vehicle.id, source="manual")
+        permit = None
+        if not manual_active:
+            permit = _issue_permit(
+                session, driver, vehicle, log=log,
+                duration_days=request.form.get("permit_duration", 30),
+            )
         session.commit()
         if permit:
             flash(
@@ -394,6 +430,13 @@ def assign_driver():
                 f"وصدر تصريح القيادة {permit.permit_number} حتى "
                 f"{permit.valid_to.strftime('%Y-%m-%d')} (بانتظار الطباعة والتسليم)",
                 "success",
+            )
+        elif manual_active:
+            flash(
+                f"تم ربط السائق {driver.full_name_ar} بالسيارة {vehicle.plate_number} — "
+                f"يوجد تصريح يدوي ساري {manual_active.permit_number} لهذا الربط "
+                f"(مستقل) فلم يُصدر تصريح تلقائي",
+                "info",
             )
         elif driver.approval_status != "approved" or driver.status != "active":
             flash(
@@ -680,6 +723,104 @@ def permit_mark_printed(permit_id):
             permit.printed_at = datetime.now()
             session.commit()
         return jsonify({"ok": True, "status": permit.status})
+
+
+@movement_bp.route("/permits/create", methods=["POST"])
+@login_required
+def permit_create_manual():
+    """إصدار تصريح قيادة يدوي بتاريخين حرين — v2.203.
+
+    مستقل تمامًا عن دورة الربط: لا يُلغى تلقائيًا عند الفصل/الاستبدال،
+    ويُلغى فقط عبر مسار الإلغاء اليدوي. الحارس الإداري ساري: لا تصريح
+    لسائق غير معتمد، ولا تصريح مكرر لنفس السائق والمركبة.
+    """
+    driver_id = (request.form.get("driver_id") or "").strip()
+    vehicle_id = (request.form.get("vehicle_id") or "").strip()
+    vf_raw = (request.form.get("valid_from") or "").strip()
+    vt_raw = (request.form.get("valid_to") or "").strip()
+    back_url = url_for("movement.movement_dashboard") + "#permitsBox"
+
+    if not driver_id or not vehicle_id or not vf_raw or not vt_raw:
+        flash("حقول التصريح اليدوي غير مكتملة (السائق والمركبة والتاريخان)", "danger")
+        return redirect(back_url)
+    try:
+        vf = datetime.strptime(vf_raw, "%Y-%m-%d").date()
+        vt = datetime.strptime(vt_raw, "%Y-%m-%d").date()
+    except ValueError:
+        flash("صيغة التاريخ غير صحيحة", "danger")
+        return redirect(back_url)
+    if vt < vf:
+        flash("«الى تاريخ» يجب أن يكون بعد «من تاريخ»", "danger")
+        return redirect(back_url)
+
+    with get_web_session() as session:
+        driver = session.query(Driver).get(driver_id)
+        vehicle = session.query(Vehicle).get(vehicle_id)
+        if not driver or driver.is_deleted or not vehicle or vehicle.is_deleted:
+            flash("السائق أو المركبة غير موجودة", "danger")
+            return redirect(back_url)
+        if driver.approval_status != "approved" or driver.status != "active":
+            flash("لا يُصدر تصريح لسائق غير معتمد أو غير نشط", "warning")
+            return redirect(back_url)
+        dup = _active_permit_for(session, driver.id, vehicle.id)
+        if dup:
+            kind = "يدوي" if dup.source == "manual" else "تلقائي"
+            flash(
+                f"يوجد تصريح فعال ساري لهذا السائق والمركبة: "
+                f"{dup.permit_number} ({kind}) — ألغِه أولًا قبل إصدار آخر",
+                "warning",
+            )
+            return redirect(back_url)
+
+        permit = DrivingPermit(
+            permit_number=_next_permit_number(session),
+            driver_id=driver.id,
+            vehicle_id=vehicle.id,
+            log_id=None,
+            status="issued",
+            issue_date=date.today(),
+            valid_from=vf,
+            valid_to=vt,
+            duration_days=(vt - vf).days,
+            driver_name=driver.full_name_ar,
+            vehicle_plate=vehicle.plate_number,
+            source="manual",
+        )
+        session.add(permit)
+        session.commit()
+        flash(
+            f"أُصدر التصريح اليدوي {permit.permit_number} لـ {driver.full_name_ar} "
+            f"على {vehicle.plate_number} من {vf.strftime('%Y-%m-%d')} إلى "
+            f"{vt.strftime('%Y-%m-%d')} (بانتظار الطباعة والتسليم)",
+            "success",
+        )
+    return redirect(back_url)
+
+
+@movement_bp.route("/permits/<permit_id>/cancel", methods=["POST"])
+@login_required
+def permit_cancel(permit_id):
+    """إلغاء يدوي لأي تصريح ليس ملغى (بانتظار أو مطبوع) مع سبب — v2.203."""
+    back_url = url_for("movement.movement_dashboard") + "#permitsBox"
+    with get_web_session() as session:
+        permit = session.query(DrivingPermit).get(permit_id)
+        if not permit:
+            flash("التصريح غير موجود", "danger")
+            return redirect(back_url)
+        if permit.status == "cancelled":
+            flash(f"التصريح {permit.permit_number} ملغى مسبقًا", "warning")
+            return redirect(back_url)
+        reason = (request.form.get("cancel_reason") or "").strip() or "إلغاء يدوي"
+        permit.status = "cancelled"
+        permit.cancelled_at = datetime.now()
+        permit.cancel_reason = reason[:200]
+        end = date.today()
+        if permit.valid_from and end < permit.valid_from:
+            end = permit.valid_from
+        permit.valid_to = end
+        session.commit()
+        flash(f"أُلغي التصريح {permit.permit_number} — {reason}", "success")
+    return redirect(back_url)
 
 
 @movement_bp.route("/api/driver-trip-info/<driver_id>")

@@ -167,6 +167,8 @@ def _backfill_new_columns() -> None:
     try:
         with engine.begin() as conn:
             conn.execute(text("UPDATE vehicles SET is_deleted = 0 WHERE is_deleted IS NULL"))
+            # v2.203: تصاريح القيادة القائمة قبل عمود المصدر = تلقائية
+            conn.execute(text("UPDATE driving_permits SET source = 'auto' WHERE source IS NULL"))
     except Exception:
         pass
 

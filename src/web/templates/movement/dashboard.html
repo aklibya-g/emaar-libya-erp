@@ -202,18 +202,24 @@
         بانتظار التسليم: {{ permits_pending_count }}
       </span>
     </h6>
-    <ul class="nav mb-0" id="permitsTabs" style="gap:6px;">
-      <li class="nav-item">
-        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#permitsPendingPane" type="button" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:8px;background:rgba(99,102,241,.12);color:#4f46e5;">
-          <i class="bi bi-hourglass-split me-1"></i>بانتظار التسليم
-        </button>
-      </li>
-      <li class="nav-item">
-        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#permitsHistoryPane" type="button" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:8px;">
-          <i class="bi bi-clock-history me-1"></i>السجل
-        </button>
-      </li>
-    </ul>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <ul class="nav mb-0" id="permitsTabs" style="gap:6px;">
+        <li class="nav-item">
+          <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#permitsPendingPane" type="button" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:8px;background:rgba(99,102,241,.12);color:#4f46e5;">
+            <i class="bi bi-hourglass-split me-1"></i>بانتظار التسليم
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#permitsHistoryPane" type="button" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:8px;">
+            <i class="bi bi-clock-history me-1"></i>السجل
+          </button>
+        </li>
+      </ul>
+      {# v2.203: إصدار يدوي بتاريخين حرين #}
+      <button type="button" class="btn btn-sm fw-bold" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-radius:9px;padding:6px 14px;font-size:12px;box-shadow:0 4px 12px rgba(99,102,241,.30);" data-bs-toggle="modal" data-bs-target="#manualPermitModal" title="إصدار تصريح يدوي مستقل عن الربط">
+        <i class="bi bi-plus-lg me-1"></i>إصدار تصريح يدوي
+      </button>
+    </div>
   </div>
   <div class="card-body py-3 px-3">
     {% if permits_missing %}
@@ -242,7 +248,7 @@
             <tbody>
               {% for p in permits_pending %}
               <tr>
-                <td><span class="fw-bold" style="color:#6366f1;">{{ p.permit_number }}</span></td>
+                <td><span class="fw-bold" style="color:#6366f1;">{{ p.permit_number }}</span>{% if p.source == 'manual' %}<span class="badge ms-1" style="background:rgba(139,92,246,.15);color:#7c3aed;font-size:10px;font-weight:800;">يدوي</span>{% endif %}</td>
                 <td style="color:var(--text-primary);font-weight:600;">{{ p.driver_name or (p.driver.full_name_ar if p.driver else '-') }}</td>
                 <td style="color:var(--text-primary);">{{ p.vehicle_plate or (p.vehicle.plate_number if p.vehicle else '-') }}</td>
                 <td style="color:var(--text-secondary);">{{ p.valid_from.strftime('%Y-%m-%d') }}</td>
@@ -251,6 +257,9 @@
                   <a href="{{ url_for('movement.permit_print', permit_id=p.id) }}" class="btn btn-sm" style="background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;font-weight:700;border-radius:8px;padding:4px 12px;font-size:11.5px;" title="طباعة التصريح = تسليمه للسائق — يتوقف التنبيه">
                     <i class="bi bi-printer me-1"></i>طباعة وتسليم
                   </a>
+                  <button type="button" class="btn btn-sm btn-outline-danger ms-1" style="border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:700;" data-bs-toggle="modal" data-bs-target="#cancelPermitModal" data-id="{{ p.id }}" data-no="{{ p.permit_number }}" title="إلغاء اليدوي أو التلقائي مع سبب">
+                    <i class="bi bi-x-octagon me-1"></i>إلغاء
+                  </button>
                 </td>
               </tr>
               {% endfor %}
@@ -276,7 +285,7 @@
             <tbody>
               {% for p in permits_recent %}
               <tr{% if p.status == 'cancelled' %} style="opacity:.72"{% endif %}>
-                <td class="fw-bold" style="color:var(--text-primary);">{{ p.permit_number }}</td>
+                <td class="fw-bold" style="color:var(--text-primary);">{{ p.permit_number }}{% if p.source == 'manual' %}<span class="badge ms-1" style="background:rgba(139,92,246,.15);color:#7c3aed;font-size:10px;font-weight:800;">يدوي</span>{% endif %}</td>
                 <td style="color:var(--text-primary);">{{ p.driver_name or '-' }}</td>
                 <td style="color:var(--text-primary);">{{ p.vehicle_plate or '-' }}</td>
                 <td>
@@ -290,6 +299,7 @@
                 <td class="text-center">
                   {% if p.status == 'printed' %}
                   <a href="{{ url_for('movement.permit_print', permit_id=p.id) }}" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;padding:3px 10px;font-size:11.5px;"><i class="bi bi-eye me-1"></i>عرض/طباعة</a>
+                  <button type="button" class="btn btn-sm btn-outline-danger ms-1" style="border-radius:8px;padding:3px 10px;font-size:11.5px;font-weight:700;" data-bs-toggle="modal" data-bs-target="#cancelPermitModal" data-id="{{ p.id }}" data-no="{{ p.permit_number }}" title="إلغاء التصريح مع سبب"><i class="bi bi-x-octagon me-1"></i>إلغاء</button>
                   {% else %}
                   <span class="text-muted" style="font-size:11px;" title="التصريح الملغى لا يُفتح للطباعة"><i class="bi bi-lock me-1"></i>لا يُفتح</span>
                   {% endif %}
@@ -306,6 +316,119 @@
     </div>
   </div>
 </div>
+
+{# v2.203: نافذة إصدار تصريح يدوي بتاريخين حرين #}
+<div class="modal fade" id="manualPermitModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" action="{{ url_for('movement.permit_create_manual') }}" style="border-radius:16px;border:none;background:var(--bg-card);">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header border-0 pb-0" style="background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(139,92,246,.12));border-radius:16px 16px 0 0;">
+        <h6 class="modal-title fw-bold d-flex align-items-center gap-2" style="color:var(--text-primary);font-size:14px;">
+          <span style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:inline-flex;align-items:center;justify-content:center;">
+            <i class="bi bi-file-earmark-ruled" style="color:#fff;"></i>
+          </span>
+          إصدار تصريح قيادة يدوي
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="font-size:13px;">
+        <div class="alert d-flex align-items-start gap-2 mb-3" style="background:rgba(99,102,241,.10);border:1px solid rgba(99,102,241,.30);color:var(--text-primary);font-size:12px;border-radius:10px;">
+          <i class="bi bi-info-circle mt-1" style="color:#6366f1;"></i>
+          <span>التصريح اليدوي <b>مستقل تمامًا</b>: يبقى ساريًا حتى تُلغيه بنفسك ولا يُلغى عند فصل السائق أو استبداله.</span>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold" style="font-size:12px;">السائق <span class="text-danger">*</span></label>
+          <select name="driver_id" class="form-select" required data-searchable style="font-size:13px;">
+            <option value="">— اختر السائق —</option>
+            {% for d in permit_drivers %}
+            <option value="{{ d.id }}">{{ d.full_name_ar }} ({{ d.driver_number }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold" style="font-size:12px;">المركبة <span class="text-danger">*</span></label>
+          <select name="vehicle_id" class="form-select" required data-searchable style="font-size:13px;">
+            <option value="">— اختر المركبة —</option>
+            {% for v in permit_vehicles %}
+            <option value="{{ v.id }}">{{ v.plate_number }}{% if v.vehicle_type %} — {{ v.vehicle_type }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label fw-bold" style="font-size:12px;">من تاريخ <span class="text-danger">*</span></label>
+            <input type="date" name="valid_from" class="form-control" required value="{{ today }}" style="font-size:13px;">
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-bold" style="font-size:12px;">الى تاريخ <span class="text-danger">*</span></label>
+            <input type="date" name="valid_to" class="form-control" required value="{{ today }}" style="font-size:13px;">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal" style="border-radius:10px;font-size:13px;">إلغاء</button>
+        <button type="submit" class="btn fw-bold" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-radius:10px;font-size:13px;box-shadow:0 4px 12px rgba(99,102,241,.30);">
+          <i class="bi bi-check-lg me-1"></i>إصدار التصريح
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# v2.203: نافذة إلغاء أي تصريح مع سبب اختياري #}
+<div class="modal fade" id="cancelPermitModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="POST" id="cancelPermitForm" action="" style="border-radius:16px;border:none;background:var(--bg-card);">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header border-0 pb-0" style="background:linear-gradient(135deg,rgba(239,68,68,.12),rgba(220,38,38,.08));border-radius:16px 16px 0 0;">
+        <h6 class="modal-title fw-bold d-flex align-items-center gap-2" style="color:var(--text-primary);font-size:14px;">
+          <span style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#ef4444,#f87171);display:inline-flex;align-items:center;justify-content:center;">
+            <i class="bi bi-x-octagon" style="color:#fff;"></i>
+          </span>
+          إلغاء التصريح
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="font-size:13px;">
+        <div class="mb-3">
+          <label class="form-label fw-bold" style="font-size:12px;">رقم التصريح</label>
+          <input type="text" class="form-control" id="cancelPermitNo" readonly style="font-size:13px;font-weight:800;background:rgba(239,68,68,.07);border-color:rgba(239,68,68,.30);color:#dc2626;">
+        </div>
+        <div class="mb-2">
+          <label class="form-label fw-bold" style="font-size:12px;">سبب الإلغاء <span class="text-muted" style="font-weight:600;">(اختياري)</span></label>
+          <input type="text" name="cancel_reason" class="form-control" maxlength="200" placeholder="مثال: خطأ في البيانات / تعويض تصريح / طلب الإدارة" style="font-size:13px;">
+        </div>
+        <div class="alert d-flex align-items-start gap-2 mb-0" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);color:var(--text-primary);font-size:12px;border-radius:10px;">
+          <i class="bi bi-exclamation-triangle mt-1" style="color:#dc2626;"></i>
+          <span>التصريح الملغى <b>لا يُفتح للطباعة</b> ويبقى في السجل بحالة «ملغي».</span>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal" style="border-radius:10px;font-size:13px;">تراجع</button>
+        <button type="submit" class="btn fw-bold" style="background:linear-gradient(135deg,#ef4444,#f87171);color:#fff;border-radius:10px;font-size:13px;box-shadow:0 4px 12px rgba(239,68,68,.30);">
+          <i class="bi bi-x-octagon me-1"></i>تأكيد الإلغاء
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// v2.203: بناء مسار الإلغاء من بيانات الزر + عرض رقم التصريح
+(function () {
+  var modal = document.getElementById('cancelPermitModal');
+  if (!modal) return;
+  var tpl = "{{ url_for('movement.permit_cancel', permit_id='0') }}";
+  modal.addEventListener('show.bs.modal', function (ev) {
+    var btn = ev.relatedTarget;
+    if (!btn) return;
+    var id = btn.getAttribute('data-id') || '';
+    var no = btn.getAttribute('data-no') || '';
+    document.getElementById('cancelPermitForm').setAttribute('action', tpl.replace('/0/cancel', '/' + id + '/cancel'));
+    document.getElementById('cancelPermitNo').value = no;
+  });
+})();
+</script>
 
 <!-- Quick Actions + Alerts -->
 <div class="row g-3 mb-3">
