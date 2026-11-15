@@ -38,11 +38,11 @@ def generate_next_order_number(session):
     return order_number
 
 
-def parse_departure_time(form):
-    """قراءة زمن الخروج من النموذج (12 ساعة ص/م) وإرجاع time أو None — v2.59"""
-    h = form.get("departure_time_hour")
-    m = form.get("departure_time_minute")
-    p = form.get("departure_time_ampm")
+def parse_trip_time(form, prefix):
+    """قراءة زمن الرحلة من النموذج (12 ساعة ص/م) وإرجاع time أو None."""
+    h = form.get(f"{prefix}_time_hour")
+    m = form.get(f"{prefix}_time_minute")
+    p = form.get(f"{prefix}_time_ampm")
     if not h or not m:
         return None
     try:
@@ -57,6 +57,16 @@ def parse_departure_time(form):
     elif p == "ص" and hh == 12:
         hh = 0
     return time(hh % 24, mm)
+
+
+def parse_departure_time(form):
+    """قراءة زمن الخروج — متوافق مع النماذج القديمة."""
+    return parse_trip_time(form, "departure")
+
+
+def parse_return_time(form):
+    """قراءة زمن العودة من النموذج (12 ساعة ص/م)."""
+    return parse_trip_time(form, "return")
 
 
 # v2.93: تحويلات آمنة — القيم غير الرقمية كانت تسقط الحفظ بـ ValueError → 500
@@ -881,6 +891,7 @@ def work_order_add():
                 adjustment_type=(request.form.get("adjustment_type") or None) if can_adjust else None,
                 departure_date=start_d,
                 departure_time=parse_departure_time(request.form),
+                return_time=parse_return_time(request.form),
                 return_date=end_d,
                 notes=request.form.get("notes"),
                 is_draft=True,
@@ -1119,6 +1130,7 @@ def work_order_edit(order_id):
                     flash("تاريخ المغادرة غير صالح", "danger")
                     return redirect(url_for("marketing.work_order_edit", order_id=order_id))
             order.departure_time = parse_departure_time(request.form)
+            order.return_time = parse_return_time(request.form)
             if ret:
                 try:
                     ret_d = datetime.strptime(ret, "%Y-%m-%d").date()

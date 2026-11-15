@@ -167,6 +167,7 @@
           <div class="info-item"><span class="info-label">الى</span><span class="info-value">{{ order.trip_to or '-' }}</span></div>
           <div class="info-item"><span class="info-label">المسافة التقديرية</span><span class="info-value">{{ order.estimated_distance|int if order.estimated_distance else '-' }} كم</span></div>
           <div class="info-item"><span class="info-label">تاريخ الخروج</span><span class="info-value highlight">{{ order.departure_date.strftime('%d/%m/%Y') if order.departure_date else '-' }}{% if order.departure_time %} - {{ fmt_time_12(order.departure_time) }}{% endif %}</span></div>
+          <div class="info-item"><span class="info-label">تاريخ العودة</span><span class="info-value highlight">{{ order.return_date.strftime('%d/%m/%Y') if order.return_date else '-' }}{% if order.return_time %} - {{ fmt_time_12(order.return_time) }}{% endif %}</span></div>
           <div class="info-item"><span class="info-label">تاريخ العودة</span><span class="info-value highlight">{{ order.return_date.strftime('%d/%m/%Y') if order.return_date else '-' }}</span></div>
           <div class="info-item"><span class="info-label">المدة</span><span class="info-value highlight">{{ order.duration_days }} يوم</span></div>
         </div>
