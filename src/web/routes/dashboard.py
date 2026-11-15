@@ -19,7 +19,9 @@ def dashboard_view():
     session = get_web_session()
     employee_count = session.query(Employee).filter(Employee.is_deleted == False).count()
     driver_count = session.query(Driver).filter(Driver.is_deleted == False).count()
-    customer_count = session.query(Customer).filter(Customer.is_deleted == False).count()
+    # v2.209: العملاء الموحدون هم نفس عملاء قسم التسويق المرتبطين بأوامر التشغيل.
+    from src.core.models.marketing_models import MarketingClient
+    customer_count = session.query(MarketingClient).filter(MarketingClient.is_active == True).count()
     department_count = session.query(Department).filter(Department.is_deleted == False).count()
     warehouse_count = session.query(Warehouse).filter(Warehouse.is_deleted == False).count()
 
