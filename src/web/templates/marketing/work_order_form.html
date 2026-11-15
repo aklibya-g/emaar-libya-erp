@@ -449,18 +449,27 @@ let pendingSaveType = 0;
 
 function validateAndSubmit() {
   let warnings = [];
-  let buses = document.querySelectorAll('.bus-entry');
+  // v2.205: محددات متوافقة مع النموذج الحالي — المحددات القديمة كانت
+  // (.bus-entry / [name="destination"] / [name="trip_price"]) غير موجودة أصلًا
+  // في النموذج فكانت كل التنبيهات تظهر ولو كان كل شيء مملوءًا صحيحاً
+  let buses = document.querySelectorAll('#busesContainer > [id^="bus-"]');
   let client = document.querySelector('[name="client_id"]').value;
-  let destination = document.querySelector('[name="destination"]');
+  let destination = document.querySelector('[name="trip_to"]');
   let departure = document.querySelector('[name="departure_date"]');
   let returnDate = document.querySelector('[name="return_date"]');
-  let tripPrice = document.querySelector('[name="trip_price"]');
+  let tripRoute = (document.getElementById('tripRoute') || {}).value || '';
+  let hasBusPrice = false;
+  document.querySelectorAll('input[name^="bus_price_"]').forEach(function(el) {
+    if (parseFloat(el.value) > 0) hasBusPrice = true;
+  });
 
   if (!client) warnings.push('لم يتم اختيار الجهة/العميل');
   if (!destination || !destination.value.trim()) warnings.push('الوجهة غير محددة');
   if (!departure || !departure.value) warnings.push('تاريخ الخروج غير محدد');
-  if (!returnDate || !returnDate.value) warnings.push('تاريخ العودة غير محدد');
-  if (!tripPrice || !tripPrice.value || parseFloat(tripPrice.value) === 0) warnings.push('سعر الرحلة غير محدد');
+  // تاريخ العودة غير مطلوب في رحلة «ذهاب فقط»
+  if (tripRoute !== 'oneway' && (!returnDate || !returnDate.value)) warnings.push('تاريخ العودة غير محدد');
+  // السعر يُدخل لكل حافلة (bus_price_N) — لا يوجد حقل trip_price في النموذج
+  if (buses.length > 0 && !hasBusPrice) warnings.push('سعر الرحلة غير محدد');
   if (buses.length === 0) warnings.push('لم يتم اضافة اي حافلات');
 
   if (warnings.length > 0) {
