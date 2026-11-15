@@ -1076,6 +1076,12 @@ def work_order_edit(order_id):
             return redirect(url_for("marketing.work_order_detail", order_id=order.id))
         if request.method == "POST":
             was_active = order.status == "active"
+            existing_bus_count = len(order.buses)
+            submitted_bus_count = _to_int(request.form.get("bus_count"), 0)
+            # حماية من فقدان الحافلات إذا أرسلت صفحة التعديل نموذجًا فارغًا.
+            if existing_bus_count and submitted_bus_count == 0:
+                flash("لم تُرسل بيانات الحافلات الحالية — لم يتم حفظ التعديل لحماية بيانات الأمر", "danger")
+                return redirect(url_for("marketing.work_order_edit", order_id=order_id))
             # v2.69: دون الصلاحية تُقيَّم قيم التعديل (زيادة/تخفيض) في قاعدة البيانات كما هي
             can_adjust = _can_adjust(session)
             if not request.form.get("client_id"):
@@ -1130,7 +1136,7 @@ def work_order_edit(order_id):
             for old_bus in order.buses:
                 session.delete(old_bus)
             session.flush()
-            bus_count = int(request.form.get("bus_count", 0))
+            bus_count = submitted_bus_count
             for i in range(bus_count):
                 vehicle_id = request.form.get(f"vehicle_id_{i}") or None
                 driver_id = request.form.get(f"driver_id_{i}") or None
@@ -1188,6 +1194,19 @@ def work_order_edit(order_id):
             WorkOrder.order_type == "new",
             WorkOrder.status.in_(["draft", "marketing_approved", "movement_approved", "finance_approved", "approved", "active"]),
         ).order_by(WorkOrder.created_at.desc()).all()
+        existing_buses = [
+            {
+                "vehicle_id": bus.vehicle_id,
+                "driver_id": bus.driver_id,
+                "bus_number": bus.bus_number,
+                "driver_name": bus.driver_name,
+                "bus_price": bus.bus_price or 0,
+                "driver_share_pct": bus.driver_share_pct if bus.driver_share_pct is not None else 10,
+                "driver_share_value": bus.driver_share_value or 0,
+                "notes": bus.notes or "",
+            }
+            for bus in order.buses
+        ]
         return render_template(
             "marketing/work_order_form.html",
             page_title=f"تعديل أمر التشغيل رقم {order.order_number}",
@@ -1198,6 +1217,7 @@ def work_order_edit(order_id):
             trip_to_locations=trip_to_locations,
             related_orders=related_orders,
             can_adjust=_can_adjust(session),
+            existing_buses=existing_buses,
         )
 
 

@@ -446,6 +446,7 @@
 <script>
 let busIndex = 0;
 let pendingSaveType = 0;
+const existingBuses = {{ existing_buses|default([])|tojson }};
 
 function validateAndSubmit() {
   let warnings = [];
@@ -488,7 +489,7 @@ function forceSubmit() {
   document.getElementById('workOrderForm').submit();
 }
 
-function addBus() {
+function addBus(initialData) {
   const container = document.getElementById('busesContainer');
   const noBuses = document.getElementById('noBuses');
   const busCount = document.getElementById('busCount');
@@ -556,7 +557,33 @@ function addBus() {
   busCount.value = busIndex;
   document.getElementById('busCountRequested').value = busIndex;
 
-  loadAvailableVehicles(busIndex - 1, startDate, endDate);
+  const addedIndex = busIndex - 1;
+  const vehiclesPromise = loadAvailableVehicles(addedIndex, startDate, endDate);
+  if (initialData) {
+    vehiclesPromise.then(function() {
+      const vehicleSelect = document.querySelector(`select[name="vehicle_id_${addedIndex}"]`);
+      if (vehicleSelect && initialData.vehicle_id) {
+        vehicleSelect.value = initialData.vehicle_id;
+        onVehicleSelect(vehicleSelect, addedIndex);
+      }
+      const driverId = document.getElementById('driverIdHidden_' + addedIndex);
+      const driverName = document.getElementById('driverNameHidden_' + addedIndex);
+      const busNumber = document.getElementById('busNumberHidden_' + addedIndex);
+      const price = document.querySelector(`input[name="bus_price_${addedIndex}"]`);
+      const sharePct = document.querySelector(`input[name="driver_share_pct_${addedIndex}"]`);
+      const shareValue = document.querySelector(`input[name="driver_share_value_${addedIndex}"]`);
+      const notes = document.querySelector(`input[name="bus_notes_${addedIndex}"]`);
+      if (driverId) driverId.value = initialData.driver_id || driverId.value || '';
+      if (driverName) driverName.value = initialData.driver_name || driverName.value || '';
+      if (busNumber) busNumber.value = initialData.bus_number || busNumber.value || '';
+      if (price) price.value = initialData.bus_price || '';
+      if (sharePct) sharePct.value = initialData.driver_share_pct ?? 10;
+      if (shareValue) shareValue.value = initialData.driver_share_value || '';
+      if (notes) notes.value = initialData.notes || '';
+      calculateFinalCost();
+      calcDriverShare(addedIndex);
+    });
+  }
   onTripTypeChange();
   onPricingModeChange();
 }
@@ -769,12 +796,12 @@ function calculateDuration() {
 // تحميل السيارات المتاحة
 function loadAvailableVehicles(index, startDate, endDate) {
   const select = document.querySelector(`select[name="vehicle_id_${index}"]`);
-  if (!select) return;
+  if (!select) return Promise.resolve();
 
   let url = '/movement/api/available-vehicles';
   if (startDate && endDate) url += `?start_date=${startDate}&end_date=${endDate}`;
 
-  fetch(url).then(r => r.json()).then(vehicles => {
+  return fetch(url).then(r => r.json()).then(vehicles => {
     select.innerHTML = '<option value="">اختر المركبة</option>';
     vehicles.forEach(v => {
       const opt = document.createElement('option');
@@ -1214,6 +1241,9 @@ document.addEventListener('DOMContentLoaded', function() {
     if (el) el.addEventListener('change', onRouteFieldsChange);
   });
   onPricingModeChange();
+  // v2.206: إعادة تحميل حافلات أمر التشغيل عند فتح صفحة التعديل.
+  // سابقًا كان النموذج يبدأ بعداد صفر، ثم يحذف الخادم الحافلات القديمة عند الحفظ.
+  existingBuses.forEach(function(bus) { addBus(bus); });
   // Backup: ensure phone fills on client change
   var clientIdEl2 = document.getElementById('clientId');
   if (clientIdEl2) {
