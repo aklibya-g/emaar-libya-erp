@@ -11,7 +11,7 @@ from src.core.models.base_models import Driver, VehicleType, Setting
 from src.web.routes.marketing import WorkOrder, Trip, WorkOrderBus
 from src.core.utils.uploads import save_image_upload, resolve_upload, delete_upload
 from sqlalchemy import func, and_, or_
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 movement_bp = Blueprint("movement", __name__, url_prefix="/movement")
 
@@ -498,6 +498,8 @@ def unassign_driver():
 def available_vehicles():
     start_date = request.args.get("start_date")
     end_date = request.args.get("end_date")
+    departure_time_arg = request.args.get("departure_time")
+    return_time_arg = request.args.get("return_time")
 
     with get_web_session() as session:
         q = session.query(Vehicle).filter(
@@ -505,23 +507,49 @@ def available_vehicles():
             Vehicle.status == "active"
         )
 
+        conflicts_by_vehicle = {}
+        conflicts_by_driver = {}
         if start_date and end_date:
             try:
                 sd = datetime.strptime(start_date, "%Y-%m-%d").date()
                 ed = datetime.strptime(end_date, "%Y-%m-%d").date()
+                def parse_api_time(value, default):
+                    try:
+                        return datetime.strptime(value, "%H:%M").time() if value else default
+                    except (TypeError, ValueError):
+                        return default
 
-                busy_vehicle_ids = session.query(WorkOrderBus.vehicle_id).join(
-                    WorkOrder
+                requested_start = datetime.combine(sd, parse_api_time(departure_time_arg, time.min))
+                requested_end = datetime.combine(ed, parse_api_time(return_time_arg, time.max))
+                order_rows = session.query(WorkOrder, WorkOrderBus).join(
+                    WorkOrderBus, WorkOrderBus.work_order_id == WorkOrder.id
                 ).filter(
-                    WorkOrder.status.in_(["active", "draft"]),
-                    WorkOrderBus.vehicle_id != None,
-                    or_(
-                        and_(WorkOrder.departure_date <= ed, WorkOrder.return_date >= sd),
-                        WorkOrder.departure_date == None
+                    WorkOrder.is_deleted == False,
+                    WorkOrder.status.in_(["draft", "marketing_approved", "movement_approved", "finance_approved", "approved", "active"]),
+                    WorkOrder.departure_date != None,
+                    WorkOrder.return_date != None,
+                    WorkOrder.departure_date <= ed,
+                    WorkOrder.return_date >= sd,
+                ).all()
+                for existing_order, existing_bus in order_rows:
+                    existing_start = datetime.combine(
+                        existing_order.departure_date,
+                        existing_order.departure_time or time.min,
                     )
-                ).subquery()
-
-                q = q.filter(Vehicle.id.notin_(busy_vehicle_ids))
+                    existing_end = datetime.combine(
+                        existing_order.return_date,
+                        existing_order.return_time or time.max,
+                    )
+                    if existing_start < requested_end and requested_start < existing_end:
+                        message = f"متعارض مع أمر التشغيل {existing_order.order_number}"
+                        if existing_order.return_date:
+                            message += f" حتى {existing_order.return_date.strftime('%Y-%m-%d')}"
+                        if existing_order.return_time:
+                            message += f" {existing_order.return_time.strftime('%H:%M')}"
+                        if existing_bus.vehicle_id:
+                            conflicts_by_vehicle[existing_bus.vehicle_id] = message
+                        if existing_bus.driver_id:
+                            conflicts_by_driver[existing_bus.driver_id] = message
             except ValueError:
                 pass
 
@@ -530,21 +558,24 @@ def available_vehicles():
         today = date.today()
         for v in vehicles:
             driver_status = ""
+            conflict_message = conflicts_by_vehicle.get(v.id) or conflicts_by_driver.get(v.driver_id or "")
+            if conflict_message:
+                driver_status = conflict_message
             if v.driver:
                 active_trip = session.query(WorkOrder).join(WorkOrderBus).filter(
                     WorkOrderBus.driver_id == v.driver_id,
-                    WorkOrder.status.in_(["active"]),
+                    WorkOrder.status.in_(["approved", "active"]),
                     WorkOrder.departure_date != None,
                     WorkOrder.return_date != None,
                     WorkOrder.departure_date <= today,
                     WorkOrder.return_date >= today
                 ).first()
-                if active_trip:
+                if active_trip and not conflict_message:
                     driver_status = f"في رحلة حتى {active_trip.return_date.strftime('%Y-%m-%d')}"
-                else:
+                elif not conflict_message:
                     upcoming_trip = session.query(WorkOrder).join(WorkOrderBus).filter(
                         WorkOrderBus.driver_id == v.driver_id,
-                        WorkOrder.status.in_(["active", "draft"]),
+                        WorkOrder.status.in_(["approved", "active", "draft"]),
                         WorkOrder.departure_date != None,
                         WorkOrder.departure_date > today
                     ).order_by(WorkOrder.departure_date).first()
@@ -561,6 +592,7 @@ def available_vehicles():
                 "driver_phone": v.driver.phone if v.driver else "",
                 "driver_id": v.driver_id or "",
                 "driver_status": driver_status,
+                "conflict": bool(conflict_message),
                 "vehicle_type_id": v.vehicle_type_id or "",
                 "seats_count": v.seats_count or 0,
             })
