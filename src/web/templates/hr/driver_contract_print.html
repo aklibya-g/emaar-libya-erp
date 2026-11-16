@@ -73,7 +73,7 @@
 </head>
 <body>
     <div class="print-toolbar no-print">
-      <button type="button" class="close-btn" onclick="if(window.opener){window.close()}else{history.back()}"><i>✕</i> إغلاق</button>
+      <button type="button" class="close-btn" onclick="closeContractPage()"><i>✕</i> إغلاق</button>
       <a class="back-btn" href="{{ url_for('hr.driver_contracts_list') }}">↩ العودة للعقود</a>
       {% if printable %}<button type="button" class="print-btn" onclick="window.print()">🖨️ طباعة العقد</button>{% else %}<span style="padding:8px 20px;background:#fef3c7;color:#92400e;border-radius:7px;font-weight:700">نسخة إلكترونية — بانتظار الاعتماد</span>{% endif %}
     </div>
@@ -166,6 +166,12 @@
     </div>
   </div>
 {% if printable %}{% include "layouts/print_hook.html" %}{% endif %}
-<script>window.addEventListener('load', function(){ window.scrollTo(0, 0); });</script>
+<script>
+  function closeContractPage(){
+    if(window.opener && !window.opener.closed){ window.close(); }
+    else { window.location.href = "{{ url_for('hr.driver_contracts_list') }}"; }
+  }
+  window.addEventListener('load', function(){ window.scrollTo(0, 0); });
+</script>
 </body>
 </html>

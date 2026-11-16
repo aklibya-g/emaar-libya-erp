@@ -9,11 +9,17 @@
 <div class="signed-view">
   <div class="signed-toolbar no-print">
     <div class="signed-heading"><i class="bi bi-file-earmark-check-fill"></i><div><strong>النسخة الموقعة من العقد {{ contract.contract_number }}</strong><small>{{ file_name }}</small></div></div>
-    <div class="signed-actions"><button type="button" class="print" onclick="printSignedFile()"><i class="bi bi-printer"></i> طباعة</button><a class="download" href="{{ file_url }}" download="{{ file_name }}"><i class="bi bi-download"></i> تنزيل</a><button type="button" class="close" onclick="if(window.opener){window.close()}else{history.back()}"><i class="bi bi-x-lg"></i> إغلاق</button></div>
+    <div class="signed-actions"><button type="button" class="print" onclick="printSignedFile()"><i class="bi bi-printer"></i> طباعة</button><a class="download" href="{{ file_url }}" download="{{ file_name }}"><i class="bi bi-download"></i> تنزيل</a><button type="button" class="close" onclick="closeSignedPage()"><i class="bi bi-x-lg"></i> إغلاق</button></div>
   </div>
   <div class="file-stage">{% if is_pdf %}<iframe src="{{ file_url }}#view=FitH" title="النسخة الموقعة"></iframe>{% else %}<img src="{{ file_url }}" alt="النسخة الموقعة من العقد">{% endif %}</div>
   <div class="file-meta no-print">للتوثيق — عقد {{ contract.contract_number }} — النسخة الموقعة المحفوظة في المنظومة</div>
 </div>
 {% include "layouts/print_hook.html" %}
-<script>function printSignedFile(){ {% if is_pdf %}window.open('{{ file_url }}','_blank');{% else %}window.print();{% endif %} }</script>
+<script>
+  function printSignedFile(){ {% if is_pdf %}window.open('{{ file_url }}','_blank');{% else %}window.print();{% endif %} }
+  function closeSignedPage(){
+    if(window.opener && !window.opener.closed){ window.close(); }
+    else { window.location.href = "{{ url_for('hr.driver_contracts_list') }}"; }
+  }
+</script>
 {% endblock %}
