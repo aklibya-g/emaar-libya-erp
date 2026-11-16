@@ -2883,7 +2883,7 @@ def contract_print(contract_id):
 # DRIVER CONTRACTS (عقود السائقين)
 # ============================================================
 
-from src.core.models.hr_models import DriverContract, DriverContractTerm
+from src.core.models.hr_models import DriverContract, DriverContractTerm, DriverContractAttachment
 
 
 def _is_administrative_user(user):
@@ -3145,6 +3145,18 @@ def driver_contract_signed_upload(contract_id):
     stored = f"{contract.contract_number}_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{filename}"
     path = os.path.join(folder, stored)
     uploaded.save(path)
+    last_version = session.query(DriverContractAttachment).filter(
+        DriverContractAttachment.contract_id == contract.id
+    ).order_by(DriverContractAttachment.version.desc()).first()
+    next_version = (last_version.version + 1) if last_version else 1
+    session.add(DriverContractAttachment(
+        contract_id=contract.id,
+        file_path=path.replace("\\", "/"),
+        original_filename=uploaded.filename,
+        version=next_version,
+        uploaded_by=current_user.id,
+        file_type="signed",
+    ))
     contract.signed_attachment_path = path.replace("\\", "/")
     contract.signed_uploaded_by = current_user.id
     contract.signed_uploaded_at = datetime.utcnow()

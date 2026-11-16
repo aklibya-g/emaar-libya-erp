@@ -527,6 +527,20 @@ class DriverContractTerm(Base):
     updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None, onupdate=datetime.utcnow)
 
 
+class DriverContractAttachment(Base):
+    """إصدارات ملفات عقد السائق، مع الاحتفاظ بكل نسخة مرفوعة."""
+    __tablename__ = "driver_contract_attachments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    contract_id: Mapped[str] = mapped_column(String(36), ForeignKey("driver_contracts.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    original_filename: Mapped[Optional[str]] = mapped_column(String(255), default=None)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    uploaded_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    file_type: Mapped[str] = mapped_column(String(30), default="signed", nullable=False)
+
+
 # ============================================================
 # ONBOARDING / DIRECT WORK
 # ============================================================
