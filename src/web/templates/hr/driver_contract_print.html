@@ -56,16 +56,23 @@
     .footer { margin-top: 8px; padding-top: 5px; border-top: 2px solid #0d3b66; text-align: center; }
     .footer-line { display: flex; justify-content: space-between; font-size: 10px; color: #718096; }
 
-    @media print {
-      body { padding: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .no-print { display: none !important; }
+     .print-toolbar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: center; gap: 8px; padding: 10px; margin: 0 auto 10px; background: rgba(255,255,255,.96); border-bottom: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(15,23,42,.10); }
+     .print-toolbar button, .print-toolbar a { border: 0; border-radius: 7px; padding: 8px 20px; color: #fff; text-decoration: none; cursor: pointer; font-family: 'Cairo'; font-weight: 700; font-size: 13px; }
+     .print-toolbar .close-btn { background: #64748b; }
+     .print-toolbar .back-btn { background: #0f766e; }
+     .print-toolbar .print-btn { background: #0d3b66; }
+     @media print {
+       body { padding: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+       .no-print, .print-toolbar { display: none !important; }
     }
   </style>
 </head>
 <body>
-    {% if printable %}<div class="no-print" style="text-align:center;margin-bottom:10px">
-      <button onclick="window.print()" style="padding:8px 30px;background:#0d3b66;color:#fff;border:none;border-radius:5px;font-size:14px;cursor:pointer;font-family:'Cairo';font-weight:600">🖨️ طباعة العقد</button>
-    </div>{% else %}<div class="no-print" style="text-align:center;margin-bottom:10px"><span style="display:inline-block;padding:8px 30px;background:#fef3c7;color:#92400e;border-radius:5px;font-weight:700">نسخة إلكترونية — بانتظار اعتماد المدير التنفيذي</span></div>{% endif %}
+    <div class="print-toolbar no-print">
+      <button type="button" class="close-btn" onclick="if(window.opener){window.close()}else{history.back()}"><i>✕</i> إغلاق</button>
+      <a class="back-btn" href="{{ url_for('hr.driver_contracts_list') }}">↩ العودة للعقود</a>
+      {% if printable %}<button type="button" class="print-btn" onclick="window.print()">🖨️ طباعة العقد</button>{% else %}<span style="padding:8px 20px;background:#fef3c7;color:#92400e;border-radius:7px;font-weight:700">نسخة إلكترونية — بانتظار الاعتماد</span>{% endif %}
+    </div>
 
   <div class="page">
     <div class="header">
@@ -154,5 +161,6 @@
     </div>
   </div>
 {% if printable %}{% include "layouts/print_hook.html" %}{% endif %}
+<script>window.addEventListener('load', function(){ window.scrollTo(0, 0); });</script>
 </body>
 </html>
