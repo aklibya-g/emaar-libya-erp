@@ -40,8 +40,9 @@
 
   .license-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: rgba(var(--accent-rgb), 0.1); color: var(--accent); border: 1px solid rgba(var(--accent-rgb), 0.2); }
 
-  .table thead th { background: var(--bg-hover); color: var(--text-secondary); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--border-color); padding: 14px 16px; white-space: nowrap; }
-  .table tbody td { padding: 14px 16px; vertical-align: middle; border-color: var(--border-light); color: var(--text-secondary); font-size: 14px; }
+  .table { table-layout: fixed; }
+  .table thead th { background: var(--bg-hover); color: var(--text-secondary); font-size: 11px; font-weight: 800; border-bottom: 2px solid var(--border-color); padding: 11px 8px; white-space: nowrap; }
+  .table tbody td { padding: 10px 8px; vertical-align: middle; border-color: var(--border-light); color: var(--text-secondary); font-size: 12px; overflow:hidden; }
   .table tbody tr { transition: var(--transition-fast); }
   .table tbody tr:hover { background: var(--bg-hover); }
   .table tbody tr:hover .driver-avatar { transform: scale(1.05); }
@@ -71,7 +72,12 @@
   .action-btn.edit:hover { background: rgba(var(--accent-rgb), 0.18); }
   .action-btn.del { color: var(--accent-red); border-color: rgba(248, 113, 113, 0.3); background: rgba(248, 113, 113, 0.08); }
   .action-btn.del:hover { background: rgba(248, 113, 113, 0.18); }
-  .actions-cell { display: flex; align-items: center; gap: 8px; }
+  .actions-cell { display: flex; align-items: center; justify-content:center; gap: 5px; flex-wrap:wrap; }
+
+  .approval-pulse { position:relative; animation: approvalPulse 1.45s ease-in-out infinite; z-index:1; }
+  .approval-pulse::after { content:""; position:absolute; inset:-4px; border:2px solid rgba(16,185,129,.45); border-radius:13px; animation: approvalRing 1.45s ease-out infinite; pointer-events:none; }
+  @keyframes approvalPulse { 0%,100% { transform:scale(1); box-shadow:0 0 0 0 rgba(16,185,129,.42); } 50% { transform:scale(1.08); box-shadow:0 0 0 6px rgba(16,185,129,.12); } }
+  @keyframes approvalRing { 0% { opacity:.8; transform:scale(.92); } 100% { opacity:0; transform:scale(1.22); } }
 
   .btn-delete-all { background: linear-gradient(135deg, #f87171, #ef4444); border: none; color: #fff; padding: 10px 20px; border-radius: 12px; font-weight: 700; font-size: 13px; box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3); transition: var(--transition-normal); display: inline-flex; align-items: center; gap: 8px; }
   .btn-delete-all:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(239, 68, 68, 0.4); color: #fff; }
@@ -106,7 +112,8 @@
             <li class="breadcrumb-item active">السائقين</li>
           </ol>
         </nav>
-        <h1><i class="bi bi-person-badge me-2"></i>السائقين</h1>
+        <h1><i class="bi bi-person-badge me-2"></i>مركز السائقين والاعتمادات</h1>
+        <div style="position:relative;z-index:1;margin-top:6px;font-size:12px;opacity:.82">متابعة بيانات السائقين، حالات الاعتماد، والعقود من مكان واحد</div>
       </div>
     </div>
     <div class="d-flex gap-3 header-actions">
@@ -327,7 +334,7 @@
                 <a href="{{ url_for('drivers.drivers_detail', id=drv.id) }}" class="action-btn view" title="عرض"><i class="bi bi-eye"></i></a>
                 <a href="{{ url_for('drivers.drivers_edit', id=drv.id) }}" class="action-btn edit" title="تعديل"><i class="bi bi-pencil-square"></i></a>
                 {% if current_user.is_admin and drv.approval_status == 'pending' %}
-                <a href="{{ url_for('drivers.drivers_detail', id=drv.id) }}" class="action-btn approve" title="الاعتماد والمحادثة"><i class="bi bi-patch-check"></i></a>
+                <a href="{{ url_for('drivers.drivers_detail', id=drv.id) }}" class="action-btn approve approval-pulse" title="اعتماد السائق — مطلوب إجراء"><i class="bi bi-patch-check"></i></a>
                 {% endif %}
                 {% if driver_contract and drv.approval_status == 'approved' %}
                 <a href="{{ url_for('hr.driver_contract_preview', contract_id=driver_contract.id) }}" target="_blank" class="action-btn view" title="عرض العقد الإلكتروني"><i class="bi bi-file-earmark-text"></i></a>
@@ -413,11 +420,11 @@
             <strong>تحذير:</strong> سيتم حذف <strong>{{ drivers|length }}</strong> سائق نهائياً.
             يمكن استعادتهم من سلة المحذوفات.
           </div>
-          <label class="form-label fw-bold">اكتب <span style="color:var(--accent-red)">DELETE</span> للتأكيد <span class="text-danger">*</span></label>
-          <input type="text" name="typed_confirm" class="form-control" id="deleteAllTyped"
-                 placeholder="اكتب DELETE" autocomplete="off" required
-                 style="border-radius:10px;letter-spacing:2px;font-weight:700"
-                 oninput="document.getElementById('deleteAllSubmitBtn').disabled = this.value.trim() !== 'DELETE'">
+           <label class="form-label fw-bold">اكتب <span style="color:var(--accent-red)">حذف</span> للتأكيد <span class="text-danger">*</span></label>
+           <input type="text" name="typed_confirm" class="form-control" id="deleteAllTyped"
+                  placeholder="اكتب حذف" autocomplete="off" required
+                  style="border-radius:10px;letter-spacing:2px;font-weight:700"
+                  oninput="document.getElementById('deleteAllSubmitBtn').disabled = this.value.trim() !== 'حذف'">
         </div>
         <div class="modal-footer" style="border-top:1px solid var(--border-color);padding:16px 24px">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px">إلغاء</button>

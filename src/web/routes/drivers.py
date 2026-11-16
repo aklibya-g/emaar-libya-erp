@@ -830,8 +830,8 @@ def drivers_delete_all():
         flash("هذه العملية متاحة لمدير النظام فقط", "danger")
         return _back("drivers.drivers_list")
     confirm = request.form.get("typed_confirm", request.form.get("confirm", "")).strip()
-    if confirm != "DELETE":
-        flash('يرجى كتابة DELETE في مربع التأكيد', "danger")
+    if confirm not in ("DELETE", "حذف"):
+        flash('يرجى كتابة كلمة حذف في مربع التأكيد', "danger")
         return _back("drivers.drivers_list")
     session = get_web_session()
     drivers = session.query(Driver).filter(Driver.is_deleted == False).all()
