@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import current_user, login_required
 from datetime import datetime, date, time
-from sqlalchemy import func, extract, and_, or_
+from sqlalchemy import func, extract, and_, or_, cast, Integer
 from sqlalchemy.orm import joinedload
 from src.core.database.connection import get_web_session
 from src.core.models.marketing_models import (
@@ -280,7 +280,7 @@ def clients_list():
                 MarketingClient.contact_person.ilike(term),
                 MarketingClient.scope.ilike(term),
             ))
-        clients = query.order_by(MarketingClient.client_number.desc()).all()
+        clients = query.order_by(cast(MarketingClient.client_number, Integer).desc()).all()
         return render_template(
             "marketing/clients_list.html",
             page_title="قسم العملاء",
@@ -306,15 +306,15 @@ def client_add():
             if duplicate:
                 flash(f"العميل «{duplicate.name_ar}» موجود مسبقًا — لا يمكن تكراره", "danger")
                 return render_template("marketing/client_form.html", page_title="إضافة عميل", client=None)
-            max_num = session.query(func.max(MarketingClient.client_number)).scalar()
-            if max_num and max_num.startswith("C"):
-                try:
-                    num = int(max_num[1:]) + 1
-                except ValueError:
-                    num = 1
-            else:
-                num = 1
-            client_number = f"C{num:04d}"
+            existing_numbers = session.query(MarketingClient.client_number).all()
+            numeric_numbers = []
+            for (existing_number,) in existing_numbers:
+                raw_number = str(existing_number or "").strip()
+                if raw_number.startswith("C"):
+                    raw_number = raw_number[1:]
+                if raw_number.isdigit():
+                    numeric_numbers.append(int(raw_number))
+            client_number = str(max(numeric_numbers, default=0) + 1)
             client = MarketingClient(
                 client_number=client_number,
                 name_ar=name_ar,
