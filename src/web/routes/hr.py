@@ -2960,12 +2960,19 @@ def driver_contracts_list():
     contracts = session.query(DriverContract).join(
         Driver, DriverContract.driver_id == Driver.id
     ).order_by(DriverContract.created_at.desc()).all()
-    return render_template("hr/driver_contracts_list.html", contracts=contracts)
+    return render_template(
+        "hr/driver_contracts_list.html",
+        contracts=contracts,
+        can_delete_driver_contracts=_is_administrative_user(current_user),
+    )
 
 
 @hr_bp.route("/driver-contracts/<contract_id>/delete", methods=["POST"])
 @login_required
 def driver_contract_delete(contract_id):
+    if not _is_administrative_user(current_user):
+        flash("حذف عقود السائقين متاح لمدير الشؤون الإدارية فقط", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
     session = get_web_session()
     contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
     if not contract:
@@ -3387,7 +3394,7 @@ def driver_contract_signed_upload(contract_id):
 @hr_bp.route("/driver-contracts/<contract_id>/signed-file")
 @login_required
 def driver_contract_signed_file(contract_id):
-    """عرض النسخة الموقعة من عقد السائق داخل المتصفح دون كشف مسار الملفات."""
+    """عارض النسخة الموقعة مع الطباعة والتنزيل دون كشف مسار الملفات."""
     import os
     session = get_web_session()
     contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
@@ -3399,6 +3406,30 @@ def driver_contract_signed_file(contract_id):
     if os.path.commonpath([path, root]) != root or not os.path.isfile(path):
         flash("ملف العقد الموقع غير موجود", "danger")
         return redirect(url_for("hr.driver_contracts_list"))
+    extension = os.path.splitext(path)[1].lower()
+    return render_template(
+        "hr/driver_contract_signed_view.html",
+        contract=contract,
+        file_url=url_for("hr.driver_contract_signed_raw", contract_id=contract_id),
+        file_name=os.path.basename(path),
+        is_pdf=extension == ".pdf",
+        print_contract_id=contract.id,
+    )
+
+
+@hr_bp.route("/driver-contracts/<contract_id>/signed-file/raw")
+@login_required
+def driver_contract_signed_raw(contract_id):
+    """تقديم ملف النسخة الموقعة للعارض أو التنزيل بعد التحقق من المسار."""
+    import os
+    session = get_web_session()
+    contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
+    if not contract or not contract.signed_attachment_path:
+        return ("الملف غير موجود", 404)
+    path = os.path.abspath(contract.signed_attachment_path)
+    root = os.path.abspath(os.path.join("data", "uploads", "driver_contracts"))
+    if os.path.commonpath([path, root]) != root or not os.path.isfile(path):
+        return ("الملف غير موجود", 404)
     return send_file(path, as_attachment=False, download_name=os.path.basename(path))
 
 

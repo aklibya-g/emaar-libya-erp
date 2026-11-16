@@ -1,0 +1,19 @@
+{% extends "layouts/base.html" %}
+{% block title %}النسخة الموقعة — {{ contract.contract_number }}{% endblock %}
+{% block extra_css %}
+<style>
+  body{background:#eef2f7}.signed-view{max-width:1180px;margin:20px auto}.signed-toolbar{position:sticky;top:8px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#0b3155;color:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 10px 25px rgba(15,23,42,.18);margin-bottom:16px}.signed-heading{display:flex;align-items:center;gap:10px}.signed-heading i{font-size:22px;color:#a7f3d0}.signed-heading strong{display:block;font-size:14px}.signed-heading small{display:block;color:#bfdbfe;font-size:10px;margin-top:2px}.signed-actions{display:flex;gap:7px;flex-wrap:wrap}.signed-actions button,.signed-actions a{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:9px;padding:8px 13px;text-decoration:none;font:700 12px Cairo,Tahoma,sans-serif;cursor:pointer}.signed-actions .print{background:#fff;color:#0b5670}.signed-actions .download{background:#0f766e;color:#fff}.signed-actions .close{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)}.file-stage{min-height:calc(100vh - 150px);display:flex;align-items:flex-start;justify-content:center;background:#dbe4ee;border:1px solid #cbd5e1;border-radius:18px;padding:22px;overflow:auto}.file-stage img{max-width:100%;height:auto;background:#fff;box-shadow:0 8px 30px rgba(15,23,42,.18);border-radius:4px}.file-stage iframe{width:min(100%,980px);height:calc(100vh - 210px);min-height:650px;border:0;background:#fff;box-shadow:0 8px 30px rgba(15,23,42,.18);border-radius:4px}.file-meta{text-align:center;color:#64748b;font-size:11px;margin-top:10px}@media print{body{background:#fff}.signed-toolbar,.file-meta,.no-print{display:none!important}.signed-view{margin:0;max-width:none}.file-stage{display:block;padding:0;border:0;background:#fff;min-height:0}.file-stage img{max-width:100%;box-shadow:none;border-radius:0}.file-stage iframe{height:100vh;min-height:0;box-shadow:none}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="signed-view">
+  <div class="signed-toolbar no-print">
+    <div class="signed-heading"><i class="bi bi-file-earmark-check-fill"></i><div><strong>النسخة الموقعة من العقد {{ contract.contract_number }}</strong><small>{{ file_name }}</small></div></div>
+    <div class="signed-actions"><button type="button" class="print" onclick="printSignedFile()"><i class="bi bi-printer"></i> طباعة</button><a class="download" href="{{ file_url }}" download="{{ file_name }}"><i class="bi bi-download"></i> تنزيل</a><button type="button" class="close" onclick="if(window.opener){window.close()}else{history.back()}"><i class="bi bi-x-lg"></i> إغلاق</button></div>
+  </div>
+  <div class="file-stage">{% if is_pdf %}<iframe src="{{ file_url }}#view=FitH" title="النسخة الموقعة"></iframe>{% else %}<img src="{{ file_url }}" alt="النسخة الموقعة من العقد">{% endif %}</div>
+  <div class="file-meta no-print">للتوثيق — عقد {{ contract.contract_number }} — النسخة الموقعة المحفوظة في المنظومة</div>
+</div>
+{% include "layouts/print_hook.html" %}
+<script>function printSignedFile(){ {% if is_pdf %}window.open('{{ file_url }}','_blank');{% else %}window.print();{% endif %} }</script>
+{% endblock %}
