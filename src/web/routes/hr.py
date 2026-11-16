@@ -1,7 +1,7 @@
 from datetime import date, datetime, time
 
 import json
-from flask import Blueprint, render_template, redirect, url_for, request, flash, make_response, jsonify
+from flask import Blueprint, render_template, redirect, url_for, request, flash, make_response, jsonify, send_file
 from flask_login import login_required, current_user
 from sqlalchemy import text
 from src.core.database.connection import get_web_session
@@ -2963,6 +2963,22 @@ def driver_contracts_list():
     return render_template("hr/driver_contracts_list.html", contracts=contracts)
 
 
+@hr_bp.route("/driver-contracts/<contract_id>/delete", methods=["POST"])
+@login_required
+def driver_contract_delete(contract_id):
+    session = get_web_session()
+    contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
+    if not contract:
+        flash("العقد غير موجود", "danger")
+    elif contract.status not in ("draft", "rejected"):
+        flash("لا يمكن حذف عقد دخل دورة الاعتماد أو تم إصداره؛ استخدم التعديل أو التجديد", "warning")
+    else:
+        session.delete(contract)
+        session.commit()
+        flash(f"تم حذف العقد {contract.contract_number or ''} بنجاح", "success")
+    return redirect(url_for("hr.driver_contracts_list"))
+
+
 @hr_bp.route("/driver-contract-terms", methods=["GET", "POST"])
 @login_required
 def driver_contract_terms():
@@ -3067,6 +3083,14 @@ def driver_contracts_add():
         if drv_check and (drv_check.approval_status != "approved" or drv_check.status != "active"):
             flash("لا يمكن إنشاء عقد — السائق غير معتمد من المدير التنفيذي", "danger")
             return render_template("hr/driver_contract_form.html", drivers=drivers, contract=None)
+
+        duplicate_contracts = session.query(DriverContract).filter(
+            DriverContract.driver_id == driver_id,
+            DriverContract.status != "rejected",
+        ).order_by(DriverContract.created_at.desc()).all()
+        if duplicate_contracts and request.form.get("allow_duplicate") != "1":
+            flash("تنبيه: يوجد عقد سابق لهذا السائق. راجع العقود قبل إنشاء عقد جديد، ثم أكد المتابعة إذا كان العقد الجديد مقصودًا.", "warning")
+            return render_template("hr/driver_contract_form.html", drivers=drivers, contract=None, duplicate_warning=True)
 
         if not contract_number:
             from sqlalchemy import func
@@ -3355,6 +3379,24 @@ def driver_contract_signed_upload(contract_id):
     return redirect(url_for("hr.driver_contracts_list"))
 
 
+@hr_bp.route("/driver-contracts/<contract_id>/signed-file")
+@login_required
+def driver_contract_signed_file(contract_id):
+    """عرض النسخة الموقعة من عقد السائق داخل المتصفح دون كشف مسار الملفات."""
+    import os
+    session = get_web_session()
+    contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
+    if not contract or not contract.signed_attachment_path:
+        flash("لا توجد نسخة موقعة لهذا العقد", "warning")
+        return redirect(url_for("hr.driver_contracts_list"))
+    path = os.path.abspath(contract.signed_attachment_path)
+    root = os.path.abspath(os.path.join("data", "uploads", "driver_contracts"))
+    if os.path.commonpath([path, root]) != root or not os.path.isfile(path):
+        flash("ملف العقد الموقع غير موجود", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    return send_file(path, as_attachment=False, download_name=os.path.basename(path))
+
+
 @hr_bp.route("/api/driver/<driver_id>")
 @login_required
 def api_driver_info(driver_id):
@@ -3380,6 +3422,27 @@ def api_driver_info(driver_id):
         "id_type": driver.id_type or "",
         "id_number": driver.id_number or "",
     })
+
+
+@hr_bp.route("/api/driver/<driver_id>/contracts")
+@login_required
+def api_driver_contracts(driver_id):
+    session = get_web_session()
+    contracts = session.query(DriverContract).filter(
+        DriverContract.driver_id == driver_id,
+        DriverContract.status != "rejected",
+    ).order_by(DriverContract.created_at.desc()).all()
+    labels = {
+        "draft": "مسودة", "pending_executive": "بانتظار المدير التنفيذي",
+        "approved": "معتمد", "printed": "تم الإصدار", "signed": "موقّع", "active": "ساري",
+    }
+    return jsonify({"success": True, "contracts": [{
+        "id": c.id,
+        "number": c.contract_number or "بدون رقم",
+        "status": labels.get(c.status, c.status or "-"),
+        "start_date": c.start_date.strftime("%Y-%m-%d") if c.start_date else "-",
+        "end_date": c.end_date.strftime("%Y-%m-%d") if c.end_date else "مفتوح",
+    } for c in contracts]})
 
 
 @hr_bp.route("/driver-contract/<contract_id>/print")

@@ -1,87 +1,32 @@
 {% extends "layouts/base.html" %}
 {% block title %}عقود السائقين | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block extra_css %}
+<style>
+  .contracts-hero{position:relative;overflow:hidden;border-radius:24px;padding:26px 30px;background:linear-gradient(135deg,#0b3155 0%,#0f5670 56%,#168b83 100%);color:#fff;box-shadow:0 18px 40px rgba(9,48,79,.22);margin-bottom:22px}
+  .contracts-hero:before,.contracts-hero:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.14);border-radius:50%;pointer-events:none}.contracts-hero:before{width:280px;height:280px;left:-90px;top:-170px}.contracts-hero:after{width:340px;height:340px;right:-160px;bottom:-240px}
+  .hero-content{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}.hero-kicker{font-size:12px;letter-spacing:.5px;color:#a7f3d0;font-weight:800;margin-bottom:5px}.contracts-hero h2{font-size:25px;font-weight:800;margin:0 0 7px}.contracts-hero p{margin:0;color:rgba(255,255,255,.78);font-size:13px}.hero-actions{display:flex;gap:9px;flex-wrap:wrap}.hero-actions a{border-radius:12px;padding:10px 16px;font-weight:800;font-size:13px;text-decoration:none}.hero-actions .primary{background:#fff;color:#0b4f68}.hero-actions .soft{border:1px solid rgba(255,255,255,.35);color:#fff;background:rgba(255,255,255,.10)}
+  .contract-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:22px}.contract-kpi{background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:16px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-sm)}.contract-kpi .ico{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:18px}.contract-kpi .num{font-size:22px;font-weight:800;line-height:1;color:var(--text-primary)}.contract-kpi .label{font-size:11px;color:var(--text-muted);margin-top:5px}.k-blue .ico{background:#dbeafe;color:#2563eb}.k-orange .ico{background:#fef3c7;color:#d97706}.k-green .ico{background:#d1fae5;color:#059669}.k-red .ico{background:#fee2e2;color:#dc2626}
+  .contracts-panel{background:var(--bg-card);border:1px solid var(--border-color);border-radius:18px;box-shadow:var(--shadow-md);overflow:hidden}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 20px;border-bottom:1px solid var(--border-light);background:linear-gradient(180deg,rgba(var(--accent-rgb),.06),transparent)}.panel-title{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--text-primary)}.panel-title i{color:var(--accent)}.panel-count{font-size:12px;color:var(--text-muted)}
+  .contract-table{width:100%;border-collapse:collapse}.contract-table th{padding:11px 15px;color:var(--text-muted);font-size:11px;text-align:right;background:var(--bg-hover);white-space:nowrap}.contract-table td{padding:14px 15px;border-top:1px solid var(--border-light);vertical-align:middle;font-size:12.5px;color:var(--text-secondary)}.contract-table tr:hover td{background:rgba(var(--accent-rgb),.035)}
+  .contract-no{font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}.driver-cell{display:flex;align-items:center;gap:10px;min-width:185px}.driver-avatar{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#dbeafe,#ccfbf1);color:#0f5670;display:flex;align-items:center;justify-content:center;font-weight:800}.driver-name{font-weight:800;color:var(--text-primary);display:block}.driver-code{font-size:10px;color:var(--text-muted);direction:ltr;display:block;margin-top:2px}.type-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;background:rgba(var(--accent-rgb),.10);color:var(--accent);font-weight:800;font-size:11px}.service-label{font-size:11px;color:var(--text-secondary)}.date-cell{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}.money{font-weight:800;color:var(--text-primary);white-space:nowrap}.status-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap}.status-pill i{font-size:10px}.s-draft{background:#f1f5f9;color:#64748b}.s-pending{background:#fef3c7;color:#a16207}.s-approved{background:#dbeafe;color:#2563eb}.s-rejected{background:#fee2e2;color:#dc2626}.s-printed{background:#e0f2fe;color:#0369a1}.s-signed,.s-active{background:#d1fae5;color:#047857}.s-expired{background:#e2e8f0;color:#475569}.action-stack{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:155px}.icon-action{width:31px;height:31px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-input);color:var(--text-secondary);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}.icon-action:hover{color:var(--accent);border-color:var(--accent);background:rgba(var(--accent-rgb),.08)}.icon-action.approve{color:#059669;border-color:#a7f3d0;background:#ecfdf5}.icon-action.upload{color:#0369a1;border-color:#bae6fd;background:#f0f9ff}.signed-link{font-size:10px;color:#047857;text-decoration:none;white-space:nowrap}.upload-label{margin:0}.empty-state{text-align:center;padding:55px 20px;color:var(--text-muted)}.empty-state .empty-icon{width:64px;height:64px;border-radius:20px;background:var(--bg-hover);display:flex;align-items:center;justify-content:center;margin:0 auto 13px;font-size:28px;color:var(--accent)}
+  .duplicate-badge{display:inline-flex;align-items:center;gap:4px;margin-top:3px;padding:2px 6px;border-radius:6px;background:#fff1f2;color:#be123c;font-size:9px;font-weight:800;border:1px solid #fecdd3}
+  @media(max-width:1100px){.contract-kpis{grid-template-columns:repeat(2,1fr)}.contract-table{min-width:1000px}.table-wrap{overflow:auto}}
+  @media(max-width:600px){.contract-kpis{grid-template-columns:1fr}.contracts-hero{padding:22px 20px}.contracts-hero h2{font-size:21px}}
+</style>
+{% endblock %}
 {% block content %}
-<div class="page-header d-flex justify-content-between align-items-center mb-4">
-  <h4 class="page-title">عقود السائقين</h4>
-  <div class="d-flex gap-2">
-   <a href="{{ url_for('hr.driver_contracts_add') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> عقد جديد</a>
-   <a href="{{ url_for('hr.driver_contract_terms') }}" class="btn btn-outline-secondary"><i class="bi bi-list-check"></i> بنود العقود</a>
-   <a href="{{ url_for('hr.hr_dashboard') }}" class="back-btn-header">
-    <i class="bi bi-arrow-right"></i> لوحة التحكم
-   </a>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover mb-0">
-        <thead>
-          <tr>
-             <th>رقم العقد</th>
-            <th>السائق</th>
-            <th>النوع</th>
-            <th>نوع الخدمة</th>
-            <th>تاريخ البدء</th>
-            <th>تاريخ الانتهاء</th>
-            <th>الراتب</th>
-            <th>الحالة</th>
-             <th>الاعتماد والطباعة</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for contract in contracts %}
-          <tr>
-            <td>{{ contract.contract_number }}</td>
-            <td>
-              {{ contract.driver.full_name_ar if contract.driver else '-' }}
-              <small class="text-muted d-block">{{ contract.driver.driver_number if contract.driver else '' }}</small>
-            </td>
-            <td>
-              {% set ns = namespace(label=none) %}
-              {% for value, label in driver_contract_types %}{% if value == contract.contract_type %}{% set ns.label = label %}{% endif %}{% endfor %}
-              {{ ns.label or contract.contract_type or '-' }}
-            </td>
-            <td>
-              {% set ns2 = namespace(label=none) %}
-              {% for value, label in driver_activity_types %}{% if value == contract.activity_type %}{% set ns2.label = label %}{% endif %}{% endfor %}
-              {{ ns2.label or contract.activity_type or '-' }}
-            </td>
-            <td>{{ contract.start_date.strftime('%Y-%m-%d') if contract.start_date else '-' }}</td>
-            <td>{{ contract.end_date.strftime('%Y-%m-%d') if contract.end_date else '-' }}</td>
-            <td>{{ '{:,.2f}'.format(contract.salary) if contract.salary else '-' }}</td>
-            <td>
-               {% if contract.status == 'draft' %}<span class="badge bg-secondary">مسودة</span>
-               {% elif contract.status == 'pending_executive' %}<span class="badge bg-warning text-dark">بانتظار المدير التنفيذي</span>
-               {% elif contract.status == 'approved' %}<span class="badge bg-primary">معتمد وقابل للإصدار</span>
-               {% elif contract.status == 'rejected' %}<span class="badge bg-danger" title="{{ contract.rejection_reason or '' }}">مرفوض — يحتاج تعديل</span>
-               {% elif contract.status == 'printed' %}<span class="badge bg-info text-dark">تم إصدار العقد</span>
-               {% elif contract.status == 'signed' %}<span class="badge bg-success">موقّع</span>
-               {% elif contract.status == 'active' %}<span class="badge bg-success">ساري</span>
-               {% elif contract.status == 'expired' %}<span class="badge bg-secondary">منتهي</span>
-               {% elif contract.status in ['terminated', 'cancelled'] %}<span class="badge bg-danger">ملغي</span>
-              {% else %}<span class="badge bg-secondary">{{ contract.status }}</span>{% endif %}
-            </td>
-             <td>
-               {% if contract.status == 'draft' and not current_user.is_admin and current_user.department and (current_user.department.code == 'ADM' or 'الشؤون الادارية' in (current_user.department.name_ar or '')) %}
-               <form method="POST" action="{{ url_for('hr.driver_contract_approve_administrative', contract_id=contract.id) }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-success" title="اعتماد الشؤون الإدارية"><i class="bi bi-check2"></i></button></form>
-               {% elif contract.status in ['draft','pending_executive'] and current_user.is_admin %}
-                <a href="{{ url_for('hr.driver_contract_approval', contract_id=contract.id) }}" class="btn btn-sm btn-success" title="فتح صفحة اعتماد العقد"><i class="bi bi-shield-check"></i></a>
-               {% endif %}
-               {% if contract.status in ['approved','printed','signed','active'] %}<a href="{{ url_for('hr.driver_contract_print', contract_id=contract.id) }}" target="_blank" class="btn btn-sm btn-dark"><i class="bi bi-file-earmark-check me-1"></i>إصدار عقد</a>{% elif contract.status == 'rejected' %}<span class="badge bg-danger-subtle text-danger border" title="{{ contract.rejection_reason or '' }}"><i class="bi bi-chat-left-text me-1"></i>راجع السبب وأعد الإرسال</span>{% else %}<span class="badge bg-light text-secondary border" title="يظهر زر إصدار العقد بعد اكتمال الاعتمادين"><i class="bi bi-hourglass-split me-1"></i>بانتظار الاعتماد</span>{% endif %}
-               <a href="{{ url_for('hr.driver_contracts_edit', id=contract.id) }}" class="btn btn-sm btn-outline-primary" title="تعديل">
-                 <i class="bi bi-pencil"></i>
-               </a>
-               {% if contract.status in ['approved','printed','signed','active'] %}<form method="POST" enctype="multipart/form-data" action="{{ url_for('hr.driver_contract_signed_upload', contract_id=contract.id) }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="btn btn-sm btn-outline-info" title="رفع النسخة الموقعة"><i class="bi bi-cloud-arrow-up"></i><input type="file" name="signed_file" accept=".pdf,.png,.jpg,.jpeg" hidden onchange="this.form.submit()"></label></form>{% endif %}
-             </td>
-          </tr>
-          {% endfor %}
-          {% if not contracts %}
-           <tr><td colspan="9" class="text-center text-muted py-4">لا توجد عقود سائقين</td></tr>
-          {% endif %}
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
+{% set ns = namespace(total=contracts|length, pending=0, ready=0, rejected=0) %}
+{% for c in contracts %}{% if c.status in ['draft','pending_executive'] %}{% set ns.pending = ns.pending + 1 %}{% elif c.status in ['approved','printed','signed','active'] %}{% set ns.ready = ns.ready + 1 %}{% elif c.status == 'rejected' %}{% set ns.rejected = ns.rejected + 1 %}{% endif %}{% endfor %}
+<div class="contracts-hero"><div class="hero-content"><div><div class="hero-kicker"><i class="bi bi-file-earmark-check me-1"></i>إدارة عقود السائقين</div><h2>مركز العقود والنسخ الموقعة</h2><p>أنشئ العقد، راجع الاعتمادات، وأدر النسخة الرسمية الموقعة من مكان واحد.</p></div><div class="hero-actions"><a class="primary" href="{{ url_for('hr.driver_contracts_add') }}"><i class="bi bi-plus-lg me-1"></i>إنشاء عقد</a><a class="soft" href="{{ url_for('hr.driver_contract_terms') }}"><i class="bi bi-list-check me-1"></i>إدارة البنود</a><a class="soft" href="{{ url_for('hr.hr_dashboard') }}"><i class="bi bi-arrow-right me-1"></i>لوحة الشؤون</a></div></div></div>
+<div class="contract-kpis"><div class="contract-kpi k-blue"><div class="ico"><i class="bi bi-files"></i></div><div><div class="num">{{ ns.total }}</div><div class="label">إجمالي العقود</div></div></div><div class="contract-kpi k-orange"><div class="ico"><i class="bi bi-hourglass-split"></i></div><div><div class="num">{{ ns.pending }}</div><div class="label">بانتظار الاعتماد</div></div></div><div class="contract-kpi k-green"><div class="ico"><i class="bi bi-check2-circle"></i></div><div><div class="num">{{ ns.ready }}</div><div class="label">معتمدة أو سارية</div></div></div><div class="contract-kpi k-red"><div class="ico"><i class="bi bi-exclamation-octagon"></i></div><div><div class="num">{{ ns.rejected }}</div><div class="label">تحتاج مراجعة</div></div></div></div>
+<div class="contracts-panel"><div class="panel-head"><div class="panel-title"><i class="bi bi-table"></i>سجل العقود</div><div class="panel-count">{{ ns.total }} عقد</div></div><div class="table-wrap">
+{% if contracts %}<table class="contract-table"><thead><tr><th>العقد</th><th>السائق</th><th>التصنيف</th><th>الفترة</th><th>القيمة الشهرية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
+{% for contract in contracts %}<tr><td><span class="contract-no">{{ contract.contract_number }}</span><small class="d-block text-muted">{{ contract.created_at.strftime('%Y-%m-%d') if contract.created_at else '' }}</small></td>
+<td>{% set same_driver = contracts|selectattr('driver_id', 'equalto', contract.driver_id)|list %}<div class="driver-cell"><span class="driver-avatar">{{ (contract.driver.full_name_ar or 'س')[:1] if contract.driver else 'س' }}</span><span><span class="driver-name">{{ contract.driver.full_name_ar if contract.driver else '-' }}</span><span class="driver-code">{{ contract.driver.driver_number if contract.driver else '' }}</span>{% if same_driver|length > 1 %}<span class="duplicate-badge"><i class="bi bi-copy"></i> {{ same_driver|length }} عقود لهذا السائق</span>{% endif %}</span></div></td>
+<td>{% set t = namespace(label=contract.contract_type) %}{% for value,label in driver_contract_types %}{% if value == contract.contract_type %}{% set t.label=label %}{% endif %}{% endfor %}<span class="type-pill"><i class="bi bi-bookmark"></i>{{ t.label or '-' }}</span><small class="service-label d-block mt-1">{% set a=namespace(label=contract.activity_type) %}{% for value,label in driver_activity_types %}{% if value == contract.activity_type %}{% set a.label=label %}{% endif %}{% endfor %}{{ a.label or '-' }}</small></td>
+<td class="date-cell"><div>{{ contract.start_date.strftime('%Y-%m-%d') if contract.start_date else '-' }}</div><span class="text-muted">إلى {{ contract.end_date.strftime('%Y-%m-%d') if contract.end_date else 'مفتوح' }}</span></td>
+<td class="money">{{ '{:,.2f}'.format((contract.salary or 0)+(contract.allowances or 0)) }} <small class="text-muted">د.ل</small></td>
+<td>{% if contract.status == 'draft' %}<span class="status-pill s-draft"><i class="bi bi-pencil"></i>مسودة</span>{% elif contract.status == 'pending_executive' %}<span class="status-pill s-pending"><i class="bi bi-hourglass"></i>بانتظار المدير التنفيذي</span>{% elif contract.status == 'approved' %}<span class="status-pill s-approved"><i class="bi bi-check2"></i>معتمد — جاهز للإصدار</span>{% elif contract.status == 'rejected' %}<span class="status-pill s-rejected" title="{{ contract.rejection_reason or '' }}"><i class="bi bi-x-circle"></i>مرفوض — يحتاج مراجعة</span>{% elif contract.status == 'printed' %}<span class="status-pill s-printed"><i class="bi bi-printer"></i>تم الإصدار</span>{% elif contract.status == 'signed' %}<span class="status-pill s-signed"><i class="bi bi-pen"></i>موقّع</span>{% elif contract.status == 'active' %}<span class="status-pill s-active"><i class="bi bi-check-circle"></i>ساري</span>{% elif contract.status == 'expired' %}<span class="status-pill s-expired"><i class="bi bi-calendar-x"></i>منتهي</span>{% else %}<span class="status-pill s-draft">{{ contract.status or '-' }}</span>{% endif %}</td>
+<td><div class="action-stack"><a class="icon-action" href="{{ url_for('hr.driver_contracts_edit', id=contract.id) }}" title="تعديل العقد"><i class="bi bi-pencil"></i></a>{% if contract.status in ['draft','pending_executive'] and current_user.is_admin %}<a class="icon-action approve" href="{{ url_for('hr.driver_contract_approval', contract_id=contract.id) }}" title="اعتماد العقد"><i class="bi bi-shield-check"></i></a>{% endif %}{% if contract.status in ['approved','printed','signed','active'] %}<a class="icon-action" href="{{ url_for('hr.driver_contract_print', contract_id=contract.id) }}" target="_blank" title="عرض وطباعة العقد"><i class="bi bi-eye"></i></a>{% endif %}{% if contract.signed_attachment_path %}<a class="signed-link" href="{{ url_for('hr.driver_contract_signed_file', contract_id=contract.id) }}" target="_blank"><i class="bi bi-file-earmark-check me-1"></i>النسخة الموقعة</a>{% elif contract.status in ['approved','printed','signed','active'] %}<form method="POST" enctype="multipart/form-data" action="{{ url_for('hr.driver_contract_signed_upload', contract_id=contract.id) }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="icon-action upload upload-label" title="رفع النسخة الموقعة"><i class="bi bi-cloud-arrow-up"></i><input type="file" name="signed_file" accept=".pdf,.png,.jpg,.jpeg" hidden onchange="this.form.submit()"></label></form>{% endif %}{% if contract.status in ['draft','rejected'] %}<form method="POST" action="{{ url_for('hr.driver_contract_delete', contract_id=contract.id) }}" class="d-inline" onsubmit="return confirm('هل أنت متأكد من حذف هذا العقد؟ لا يمكن التراجع عن العملية.');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-action" style="color:#dc2626;border-color:#fecaca;background:#fff1f2" title="حذف العقد"><i class="bi bi-trash3"></i></button></form>{% endif %}</div></td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty-state"><div class="empty-icon"><i class="bi bi-file-earmark-x"></i></div><h5>لا توجد عقود بعد</h5><p>ابدأ بإنشاء أول عقد سائق لتظهر هنا دورة الاعتماد والإصدار.</p><a href="{{ url_for('hr.driver_contracts_add') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>إنشاء أول عقد</a></div>{% endif %}</div></div>
 {% endblock %}

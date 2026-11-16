@@ -3,6 +3,11 @@
 {% block extra_css %}
 <style>
   .contract-type-field .form-select { min-width: 280px; }
+  .contract-form-hero{background:linear-gradient(135deg,#0b3155,#147d78);color:#fff;border-radius:20px;padding:22px 26px;margin-bottom:18px;box-shadow:0 12px 28px rgba(9,48,79,.18)}
+  .contract-form-hero h2{font-size:21px;font-weight:800;margin:0 0 5px}.contract-form-hero p{margin:0;color:rgba(255,255,255,.78);font-size:12px}
+  .contract-form-card{border:1px solid var(--border-color);border-radius:18px;box-shadow:var(--shadow-md);overflow:hidden}.contract-form-card .card-body{padding:24px}
+  .form-section-title{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--accent);font-size:14px;border-bottom:1px solid var(--border-light);padding-bottom:9px;margin:4px 0 12px}.form-section-title i{font-size:17px}
+  .duplicate-alert{display:none;margin-top:12px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:12px;padding:13px;font-size:12px}.duplicate-alert.show{display:block}.duplicate-alert ul{margin:7px 0 0;padding-right:20px}.duplicate-alert label{display:flex;align-items:center;gap:7px;margin-top:10px;font-weight:800}
   @media (max-width: 767.98px) { .contract-type-field .form-select { min-width: 0; } }
 </style>
 {% endblock %}
@@ -14,7 +19,8 @@
   </a>
 </div>
 
-<div class="card">
+<div class="contract-form-hero"><h2><i class="bi bi-file-earmark-plus me-2"></i>{{ 'تعديل عقد السائق' if contract else 'إنشاء عقد سائق جديد' }}</h2><p>سجّل بيانات العقد بدقة؛ سيظهر العقد في دورة الاعتماد قبل الإصدار الرسمي.</p></div>
+<div class="contract-form-card card">
   <div class="card-body">
     <form method="POST">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -37,6 +43,7 @@
             </option>
             {% endfor %}
           </select>
+          {% if not contract %}<div id="duplicateAlert" class="duplicate-alert"><strong><i class="bi bi-exclamation-triangle-fill me-1"></i>تنبيه قبل إنشاء العقد</strong><div>يوجد عقد سابق لهذا السائق:</div><ul id="duplicateList"></ul><label><input type="checkbox" name="allow_duplicate" value="1"> أؤكد أن إنشاء العقد الجديد مقصود</label></div>{% endif %}
         </div>
         <div class="col-md-4">
           <label class="form-label">الاسم</label>
@@ -138,7 +145,7 @@
           <textarea name="notes" class="form-control" rows="2">{{ contract.notes if contract and contract.notes else '' }}</textarea>
         </div>
       </div>
-      <div class="mt-4 d-flex gap-2">
+       <div class="mt-4 d-flex gap-2 pt-3" style="border-top:1px solid var(--border-light)">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'حفظ التعديلات' if contract else 'إضافة العقد' }}</button>
         <a href="{{ url_for('hr.driver_contracts_list') }}" class="btn btn-outline-secondary">إلغاء</a>
       </div>
@@ -201,6 +208,7 @@
 <script>
 function onDriverChange(driverId) {
   if (!driverId) return;
+  checkExistingContracts(driverId);
   var selectedOption = document.querySelector('#driverSelect option[value="' + driverId + '"]');
   var optionJoinDate = selectedOption ? selectedOption.dataset.join : '';
   if (optionJoinDate) {
@@ -270,6 +278,19 @@ function onDriverChange(driverId) {
         }
       }
     });
+}
+
+function checkExistingContracts(driverId) {
+  var alertEl = document.getElementById('duplicateAlert');
+  var list = document.getElementById('duplicateList');
+  if (!alertEl || !list || !driverId) return;
+  fetch('{{ url_for("hr.api_driver_contracts", driver_id="DRIVER_ID") }}'.replace('DRIVER_ID', encodeURIComponent(driverId)))
+    .then(r => r.json()).then(data => {
+      list.innerHTML = '';
+      if (!data.success || !data.contracts.length) { alertEl.classList.remove('show'); return; }
+      data.contracts.forEach(function(c) { var li=document.createElement('li'); li.textContent=c.number+' — '+c.status+' ('+c.start_date+' إلى '+c.end_date+')'; list.appendChild(li); });
+      alertEl.classList.add('show');
+    }).catch(function(){ if (alertEl) alertEl.classList.remove('show'); });
 }
 
 function setStartDateValue(value) {
