@@ -52,7 +52,7 @@ def hr_dashboard():
         DriverContract.status == "draft"
     ).count()
     pending_driver_contract_executive = session.query(DriverContract).filter(
-        DriverContract.status == "pending_executive"
+        DriverContract.status.in_(["draft", "pending_executive"])
     ).count()
 
     # Unread notifications
