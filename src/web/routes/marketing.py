@@ -263,12 +263,33 @@ def dashboard():
 # CLIENTS
 # ============================================================
 
+def _client_duplicate_matches(session, name_ar, phone, address, exclude_id=None):
+    """إرجاع العملاء المتشابهين بالاسم أو الهاتف أو العنوان قبل الحفظ."""
+    values = [
+        (MarketingClient.name_ar, (name_ar or "").strip()),
+        (MarketingClient.phone, (phone or "").strip()),
+        (MarketingClient.address, (address or "").strip()),
+    ]
+    conditions = [
+        func.lower(func.trim(column)) == value.casefold()
+        for column, value in values if value
+    ]
+    if not conditions:
+        return []
+    query = session.query(MarketingClient).filter(
+        MarketingClient.is_active == True,
+        or_(*conditions),
+    )
+    if exclude_id:
+        query = query.filter(MarketingClient.id != exclude_id)
+    return query.order_by(cast(MarketingClient.client_number, Integer)).all()
+
 @marketing_bp.route("/clients")
 @login_required
 def clients_list():
     with get_web_session() as session:
         search = (request.args.get("search") or "").strip()
-        query = session.query(MarketingClient)
+        query = session.query(MarketingClient).filter(MarketingClient.is_active == True)
         if search:
             term = f"%{search}%"
             query = query.filter(or_(
@@ -299,13 +320,14 @@ def client_add():
             flash("اسم العميل مطلوب", "danger")
             return render_template("marketing/client_form.html", page_title="إضافة عميل", client=None)
         with get_web_session() as session:
-            from sqlalchemy import func
-            duplicate = session.query(MarketingClient).filter(
-                func.lower(func.trim(MarketingClient.name_ar)) == name_ar.casefold()
-            ).first()
-            if duplicate:
-                flash(f"العميل «{duplicate.name_ar}» موجود مسبقًا — لا يمكن تكراره", "danger")
-                return render_template("marketing/client_form.html", page_title="إضافة عميل", client=None)
+            duplicates = _client_duplicate_matches(
+                session, name_ar, request.form.get("phone"), request.form.get("address")
+            )
+            if duplicates and request.form.get("force_duplicate") != "1":
+                return render_template(
+                    "marketing/client_form.html", page_title="إضافة عميل", client=None,
+                    form_data=request.form, duplicate_clients=duplicates,
+                )
             existing_numbers = session.query(MarketingClient.client_number).all()
             numeric_numbers = []
             for (existing_number,) in existing_numbers:
@@ -342,14 +364,15 @@ def client_edit(client_id):
             return redirect(url_for("marketing.clients_list"))
         if request.method == "POST":
             name_ar = (request.form.get("name_ar") or "").strip()
-            from sqlalchemy import func
-            duplicate = session.query(MarketingClient).filter(
-                MarketingClient.id != client_id,
-                func.lower(func.trim(MarketingClient.name_ar)) == name_ar.casefold()
-            ).first()
-            if duplicate:
-                flash(f"العميل «{duplicate.name_ar}» موجود مسبقًا — لا يمكن تكراره", "danger")
-                return redirect(url_for("marketing.client_edit", client_id=client_id))
+            duplicates = _client_duplicate_matches(
+                session, name_ar, request.form.get("phone"), request.form.get("address"),
+                exclude_id=client_id,
+            )
+            if duplicates and request.form.get("force_duplicate") != "1":
+                return render_template(
+                    "marketing/client_form.html", page_title="تعديل العميل", client=client,
+                    form_data=request.form, duplicate_clients=duplicates,
+                )
             client.name_ar = name_ar or client.name_ar
             client.name_en = request.form.get("name_en")
             client.phone = request.form.get("phone")
@@ -361,6 +384,21 @@ def client_edit(client_id):
             flash("تم تعديل العميل بنجاح", "success")
             return redirect(url_for("marketing.clients_list"))
         return render_template("marketing/client_form.html", page_title="تعديل العميل", client=client)
+
+
+@marketing_bp.route("/clients/<client_id>/delete", methods=["POST"])
+@login_required
+def client_delete(client_id):
+    with get_web_session() as session:
+        client = session.query(MarketingClient).get(client_id)
+        if not client:
+            flash("العميل غير موجود", "danger")
+        else:
+            # حذف آمن: نبقي ارتباطات العقود وأوامر التشغيل ونخفي العميل من القوائم.
+            client.is_active = False
+            session.commit()
+            flash(f"تم حذف العميل {client.name_ar}", "success")
+    return redirect(url_for("marketing.clients_list"))
 
 
 # ============================================================

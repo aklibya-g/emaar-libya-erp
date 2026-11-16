@@ -69,19 +69,19 @@
       <div class="row g-3">
         <div class="col-md-6">
           <label class="form-label">اسم الجهة (عربي) <span class="text-danger">*</span></label>
-          <input type="text" class="form-control" name="name_ar" value="{{ client.name_ar if client else '' }}" required>
+          <input type="text" class="form-control" name="name_ar" value="{{ form_data.get('name_ar', client.name_ar if client else '') if form_data else (client.name_ar if client else '') }}" required>
         </div>
         <div class="col-md-6">
           <label class="form-label">اسم الجهة (انجليزي)</label>
-          <input type="text" class="form-control" name="name_en" value="{{ client.name_en if client else '' }}">
+          <input type="text" class="form-control" name="name_en" value="{{ form_data.get('name_en', client.name_en if client else '') if form_data else (client.name_en if client else '') }}">
         </div>
         <div class="col-md-4">
           <label class="form-label">التليفون</label>
-          <input type="text" class="form-control" name="phone" value="{{ client.phone if client else '' }}">
+          <input type="text" class="form-control" name="phone" value="{{ form_data.get('phone', client.phone if client else '') if form_data else (client.phone if client else '') }}">
         </div>
         <div class="col-md-4">
           <label class="form-label">العنوان</label>
-          <input type="text" class="form-control" name="address" value="{{ client.address if client else '' }}">
+          <input type="text" class="form-control" name="address" value="{{ form_data.get('address', client.address if client else '') if form_data else (client.address if client else '') }}">
         </div>
         <div class="col-md-4">
           <label class="form-label">تصنيف الجهة</label>
@@ -98,16 +98,29 @@
         </div>
         <div class="col-md-4">
           <label class="form-label">جهة الاتصال</label>
-          <input type="text" class="form-control" name="contact_person" value="{{ client.contact_person if client else '' }}">
+             <input type="text" class="form-control" name="contact_person" value="{{ form_data.get('contact_person', client.contact_person if client else '') if form_data else (client.contact_person if client else '') }}">
         </div>
         <div class="col-md-12">
           <label class="form-label">ملاحظات</label>
-          <textarea class="form-control" name="notes" rows="3">{{ client.notes if client else '' }}</textarea>
+           <textarea class="form-control" name="notes" rows="3">{{ form_data.get('notes', client.notes if client else '') if form_data else (client.notes if client else '') }}</textarea>
         </div>
       </div>
-      <div class="mt-4 d-flex justify-content-end gap-2">
+       {% if duplicate_clients %}
+       <div class="alert alert-warning mt-4 mb-0">
+         <div class="fw-bold mb-2"><i class="bi bi-exclamation-triangle me-1"></i>يوجد عميل مشابه</div>
+         <div>تم العثور على تطابق في الاسم أو رقم الهاتف أو العنوان:</div>
+         <ul class="mb-2">
+           {% for duplicate in duplicate_clients %}
+           <li>{{ duplicate.client_number }} — {{ duplicate.name_ar }}{% if duplicate.phone %} — {{ duplicate.phone }}{% endif %}</li>
+           {% endfor %}
+         </ul>
+         <div class="small">يمكنك العودة وتعديل البيانات أو المتابعة رغم التشابه.</div>
+       </div>
+       {% endif %}
+       <div class="mt-4 d-flex justify-content-end gap-2">
         <a href="{{ url_for('marketing.clients_list') }}" class="btn btn-outline-secondary">الغاء</a>
-        <button type="submit" class="btn btn-primary">
+         {% if duplicate_clients %}<button type="submit" name="force_duplicate" value="1" class="btn btn-warning">حفظ رغم التشابه</button>{% endif %}
+         <button type="submit" class="btn btn-primary">
           <i class="bi bi-check-lg"></i> حفظ
         </button>
       </div>
