@@ -3708,6 +3708,54 @@ def hr_drivers_list():
 @login_required
 def notifications_list():
     session = get_web_session()
+    from src.web.app import user_is_admin
+    if user_is_admin(current_user):
+        from src.core.models.base_models import Driver
+        from src.core.models.hr_models import DriverContract
+        existing_driver_refs = {
+            row[0] for row in session.query(Notification.reference_id).filter(
+                Notification.user_id == current_user.id,
+                Notification.notification_type == "driver_contract_required",
+                Notification.reference_id.isnot(None),
+            ).all()
+        }
+        contracted_driver_ids = {row[0] for row in session.query(DriverContract.driver_id).distinct().all()}
+        eligible_drivers = session.query(Driver).filter(
+            Driver.is_deleted == False,
+            Driver.status == "active",
+            Driver.approval_status == "approved",
+        ).all()
+        for driver in eligible_drivers:
+            if driver.id not in contracted_driver_ids and driver.id not in existing_driver_refs:
+                session.add(Notification(
+                    user_id=current_user.id,
+                    title="سائق بانتظار عقد العمل",
+                    message=f"السائق {driver.full_name_ar} ({driver.driver_number}) معتمد وينتظر إنشاء عقد العمل.",
+                    notification_type="driver_contract_required",
+                    reference_id=driver.id,
+                    reference_type="Driver",
+                ))
+        existing_contract_refs = {
+            row[0] for row in session.query(Notification.reference_id).filter(
+                Notification.user_id == current_user.id,
+                Notification.notification_type == "driver_contract_approval",
+                Notification.reference_id.isnot(None),
+            ).all()
+        }
+        pending_contracts = session.query(DriverContract).filter(
+            DriverContract.status.in_(["draft", "pending_executive"])
+        ).all()
+        for contract in pending_contracts:
+            if contract.id not in existing_contract_refs:
+                session.add(Notification(
+                    user_id=current_user.id,
+                    title="عقد سائق بانتظار اعتماد المدير التنفيذي",
+                    message=f"العقد {contract.contract_number} بانتظار اعتمادك.",
+                    notification_type="driver_contract_approval",
+                    reference_id=contract.id,
+                    reference_type="DriverContract",
+                ))
+        session.commit()
     notifications = session.query(Notification).filter(
         Notification.user_id == current_user.id
     ).order_by(Notification.created_at.desc()).limit(100).all()
