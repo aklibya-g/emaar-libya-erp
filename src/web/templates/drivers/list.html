@@ -40,17 +40,20 @@
 
   .license-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: rgba(var(--accent-rgb), 0.1); color: var(--accent); border: 1px solid rgba(var(--accent-rgb), 0.2); }
 
-  .table { table-layout: fixed; min-width: 1420px; }
-  .table th:nth-child(1), .table td:nth-child(1) { width:145px; }
-  .table th:nth-child(2), .table td:nth-child(2) { width:270px; }
-  .table th:nth-child(3), .table td:nth-child(3) { width:125px; }
-  .table th:nth-child(4), .table td:nth-child(4) { width:105px; }
-  .table th:nth-child(5), .table td:nth-child(5) { width:105px; }
-  .table th:nth-child(6), .table td:nth-child(6) { width:120px; }
-  .table th:nth-child(7), .table td:nth-child(7) { width:120px; }
-  .table th:nth-child(8), .table td:nth-child(8) { width:125px; }
-  .table th:nth-child(9), .table td:nth-child(9) { width:165px; }
-  .table th:nth-child(10), .table td:nth-child(10) { width:140px; }
+  /* الجدول يتمدد حسب المحتوى ولا يقص أي قيمة من اليمين أو اليسار */
+  .table-responsive { direction:rtl; overflow-x:auto; overflow-y:visible; scrollbar-gutter:stable; }
+  .table { table-layout:auto; width:max-content; min-width:100%; }
+  .table th, .table td { overflow:visible !important; white-space:nowrap; }
+  .table th:nth-child(1), .table td:nth-child(1) { min-width:145px; }
+  .table th:nth-child(2), .table td:nth-child(2) { min-width:270px; }
+  .table th:nth-child(3), .table td:nth-child(3) { min-width:125px; }
+  .table th:nth-child(4), .table td:nth-child(4) { min-width:105px; }
+  .table th:nth-child(5), .table td:nth-child(5) { min-width:105px; }
+  .table th:nth-child(6), .table td:nth-child(6) { min-width:120px; }
+  .table th:nth-child(7), .table td:nth-child(7) { min-width:120px; }
+  .table th:nth-child(8), .table td:nth-child(8) { min-width:125px; }
+  .table th:nth-child(9), .table td:nth-child(9) { min-width:165px; }
+  .table th:nth-child(10), .table td:nth-child(10) { min-width:140px; }
   .table thead th { background: var(--bg-hover); color: var(--text-secondary); font-size: 11px; font-weight: 800; border-bottom: 2px solid var(--border-color); padding: 11px 8px; white-space: nowrap; }
   .table tbody td { padding: 10px 8px; vertical-align: middle; border-color: var(--border-light); color: var(--text-secondary); font-size: 12px; overflow:hidden; }
   .table tbody tr { transition: var(--transition-fast); }
