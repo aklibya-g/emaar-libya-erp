@@ -54,6 +54,15 @@ def hr_dashboard():
     pending_driver_contract_executive = session.query(DriverContract).filter(
         DriverContract.status.in_(["draft", "pending_executive"])
     ).count()
+    from src.core.models.base_models import Driver
+    contracted_driver_ids = {row[0] for row in session.query(DriverContract.driver_id).distinct().all()}
+    drivers_waiting_contract = session.query(Driver).filter(
+        Driver.is_deleted == False,
+        Driver.status == "active",
+        Driver.approval_status == "approved",
+    ).filter(~Driver.id.in_(contracted_driver_ids)).count() if contracted_driver_ids else session.query(Driver).filter(
+        Driver.is_deleted == False, Driver.status == "active", Driver.approval_status == "approved"
+    ).count()
 
     # Unread notifications
     from src.core.models.base_models import Notification
@@ -95,6 +104,7 @@ def hr_dashboard():
         pending_executive=pending_executive,
         pending_driver_contract_admin=pending_driver_contract_admin,
         pending_driver_contract_executive=pending_driver_contract_executive,
+        drivers_waiting_contract=drivers_waiting_contract,
         unread_notifications=unread_notifications,
         expiring_docs=expiring_docs,
         expiring_contracts=expiring_contracts,
@@ -3722,7 +3732,7 @@ def notification_read(id):
         session.commit()
         if notif.notification_type == "leave_pending_executive" and notif.reference_id:
             return redirect(url_for("hr.leave_list", tab="pending_executive"))
-        if notif.notification_type in ("driver_contract_approval", "driver_contract_pending") and notif.reference_id:
+        if notif.notification_type in ("driver_contract_approval", "driver_contract_pending", "driver_contract_required") and notif.reference_id:
             return redirect(url_for("hr.driver_contracts_list"))
         if notif.notification_type == "finance_claim_pending" and notif.reference_id:
             return redirect(url_for("finance.claim_detail", claim_id=notif.reference_id))

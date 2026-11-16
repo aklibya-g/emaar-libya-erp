@@ -635,6 +635,22 @@ def drivers_approve(id):
         "driver_approved",
         driver.id,
     )
+    contracted_ids = {row[0] for row in session.query(DriverContract.driver_id).distinct().all()}
+    waiting_contract_count = session.query(Driver).filter(
+        Driver.is_deleted == False,
+        Driver.status == "active",
+        Driver.approval_status == "approved",
+    ).filter(~Driver.id.in_(contracted_ids)).count() if contracted_ids else session.query(Driver).filter(
+        Driver.is_deleted == False, Driver.status == "active", Driver.approval_status == "approved"
+    ).count()
+    _notify(
+        session,
+        _admin_user_ids(session),
+        "سائقون بانتظار عقود العمل",
+        f"تم اعتماد السائق {driver.full_name_ar}. يوجد حاليًا {waiting_contract_count} سائق بانتظار إنشاء عقد عمل.",
+        "driver_contract_required",
+        driver.id,
+    )
     session.commit()
     flash(f"تم اعتماد السائق {driver.full_name_ar} — حالته نشط", "success")
     return redirect(url_for("drivers.drivers_detail", id=id))
