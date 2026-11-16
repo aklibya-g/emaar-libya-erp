@@ -99,6 +99,7 @@ def driver_list():
         from datetime import timedelta
         search = request.args.get("search", "").strip()
         status_filter = request.args.get("status", "").strip()
+        contract_filter = request.args.get("contract", "").strip()
         q = session.query(Driver).filter(Driver.is_deleted == False, Driver.status != "rejected")
         if search:
             q = q.filter(
@@ -109,6 +110,13 @@ def driver_list():
             )
         if status_filter in ("active", "inactive"):
             q = q.filter(Driver.status == status_filter)
+        contract_driver_ids = {
+            row[0] for row in session.query(DriverContract.driver_id).distinct().all()
+        }
+        if contract_filter == "with":
+            q = q.filter(Driver.id.in_(contract_driver_ids)) if contract_driver_ids else q.filter(Driver.id == "__no_driver_contract__")
+        elif contract_filter == "without":
+            q = q.filter(~Driver.id.in_(contract_driver_ids)) if contract_driver_ids else q
         total_count = q.count()
         drivers = q.order_by(Driver.full_name_ar).all()
 
@@ -140,12 +148,15 @@ def driver_list():
                            if d.license_expiry_date and d.license_expiry_date < today),
             "expiring": sum(1 for d in all_rows
                             if d.license_expiry_date and today <= d.license_expiry_date <= today + timedelta(days=30)),
+            "with_contract": sum(1 for d in all_rows if d.id in contract_driver_ids),
+            "without_contract": sum(1 for d in all_rows if d.id not in contract_driver_ids),
         }
         return render_template(
             "driver_hr/list.html",
             drivers=drivers,
             search=search,
             status_filter=status_filter,
+            contract_filter=contract_filter,
             total_count=total_count,
             stats=stats,
             driver_contract_map=contract_map,

@@ -27,7 +27,7 @@
   .dh-btn.ghost:hover { color:var(--accent); border-color:rgba(var(--accent-rgb),.45); }
 
   /* شرائح مؤشرات */
-  .dh-kpis { position:relative; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; margin-top:18px; }
+  .dh-kpis { position:relative; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:10px; margin-top:18px; }
   .dh-kpi { display:flex; align-items:center; gap:11px; padding:11px 14px; border-radius:14px; background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.22); backdrop-filter:blur(8px); min-width:0; }
   .dh-kpi i.ic { font-size:20px; opacity:.9; }
   .dh-kpi .n { font-size:21px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
@@ -281,7 +281,8 @@
   <div class="ph-meta">
     <div class="m"><span class="k">تاريخ الإصدار</span><span class="v">{{ today.strftime('%Y-%m-%d') }}</span></div>
     <div class="m"><span class="k">عدد السائقين</span><span class="v">{{ drivers|length }}</span></div>
-    <div class="m"><span class="k">الحالة</span><span class="v">{{ 'نشط' if status_filter == 'active' else ('متوقف' if status_filter == 'inactive' else 'الكل') }}</span></div>
+     <div class="m"><span class="k">الحالة</span><span class="v">{{ 'نشط' if status_filter == 'active' else ('متوقف' if status_filter == 'inactive' else 'الكل') }}</span></div>
+     <div class="m"><span class="k">العقد</span><span class="v">{{ 'لديه عقد' if contract_filter == 'with' else ('بدون عقد' if contract_filter == 'without' else 'الكل') }}</span></div>
     <div class="m"><span class="k">كلمة البحث</span><span class="v">{{ search if search else '—' }}</span></div>
   </div>
 </div>
@@ -311,6 +312,8 @@
     <div class="dh-kpi mute"><i class="bi bi-person-slash ic"></i><div><div class="n">{{ stats.inactive }}</div><div class="l">سائق متوقف</div></div></div>
     <div class="dh-kpi danger"><i class="bi bi-card-image ic"></i><div><div class="n">{{ stats.expired }}</div><div class="l">رخص منتهية</div></div></div>
     <div class="dh-kpi warn"><i class="bi bi-hourglass-split ic"></i><div><div class="n">{{ stats.expiring }}</div><div class="l">تنتهي خلال 30 يوم</div></div></div>
+    <div class="dh-kpi ok"><i class="bi bi-file-earmark-check ic"></i><div><div class="n">{{ stats.with_contract }}</div><div class="l">لديه عقد</div></div></div>
+    <div class="dh-kpi mute"><i class="bi bi-file-earmark-x ic"></i><div><div class="n">{{ stats.without_contract }}</div><div class="l">بدون عقد</div></div></div>
   </div>
 </header>
 
@@ -329,9 +332,17 @@
       <input type="radio" name="status" id="dhStOff" value="inactive" {% if status_filter == 'inactive' %}checked{% endif %} onchange="this.form.submit()">
       <label for="dhStOff"><span class="dh-dot off"></span>متوقف</label>
     </div>
+    <div class="dh-seg" role="tablist" aria-label="فلتر العقود">
+      <input type="radio" name="contract" id="dhCtAll" value="" {% if not contract_filter %}checked{% endif %} onchange="this.form.submit()">
+      <label for="dhCtAll">كل العقود</label>
+      <input type="radio" name="contract" id="dhCtWith" value="with" {% if contract_filter == 'with' %}checked{% endif %} onchange="this.form.submit()">
+      <label for="dhCtWith"><span class="dh-dot ok"></span>لديه عقد</label>
+      <input type="radio" name="contract" id="dhCtWithout" value="without" {% if contract_filter == 'without' %}checked{% endif %} onchange="this.form.submit()">
+      <label for="dhCtWithout"><span class="dh-dot off"></span>بدون عقد</label>
+    </div>
     <button type="submit" class="dh-btn primary"><i class="bi bi-search"></i> بحث</button>
-    {% if search or status_filter %}
-    <a href="{{ url_for('driver_hr.driver_list') }}" class="dh-btn ghost"><i class="bi bi-x-lg"></i> مسح</a>
+    {% if search or status_filter or contract_filter %}
+      <a href="{{ url_for('driver_hr.driver_list') }}" class="dh-btn ghost"><i class="bi bi-x-lg"></i> مسح</a>
     {% endif %}
     <div class="dh-count"><i class="bi bi-collection-fill"></i> عرض <strong>{{ drivers|length }}</strong> من أصل <strong>{{ stats.total }}</strong> سائق</div>
   </div>
