@@ -198,6 +198,11 @@
 <script>
 function onDriverChange(driverId) {
   if (!driverId) return;
+  var selectedOption = document.querySelector('#driverSelect option[value="' + driverId + '"]');
+  var optionJoinDate = selectedOption ? selectedOption.dataset.join : '';
+  if (optionJoinDate) {
+    document.getElementById('startDate').value = optionJoinDate;
+  }
   fetch('{{ url_for("hr.api_driver_info", driver_id="") }}' + driverId)
     .then(r => r.json())
     .then(data => {
@@ -263,6 +268,11 @@ function onDriverChange(driverId) {
       }
     });
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+  var select = document.getElementById('driverSelect');
+  if (select && select.value) onDriverChange(select.value);
+});
 
 function onContractTypeChange(type) {
   const durationSelect = document.getElementById('contractDuration');
