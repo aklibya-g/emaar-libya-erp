@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>نموذج بنود عقود السائقين</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef2f7; color: #172033; font-family: Cairo, Tahoma, sans-serif; line-height: 1.95; }
+    .toolbar { text-align: center; padding: 14px; }
+    .toolbar button, .toolbar a { border: 0; border-radius: 6px; padding: 9px 22px; color: #fff; background: #0d3b66; text-decoration: none; cursor: pointer; font: inherit; margin: 0 4px; }
+    .toolbar a { background: #64748b; }
+    .document { width: 210mm; min-height: 297mm; margin: 0 auto 20px; padding: 16mm 18mm; background: #fff; border: 1px solid #cbd5e1; box-shadow: 0 5px 22px rgba(15, 23, 42, .12); }
+    .header { text-align: center; border-bottom: 3px double #0d3b66; padding-bottom: 12px; margin-bottom: 18px; }
+    .company { color: #0d3b66; font-size: 23px; font-weight: 800; }
+    .subtitle { color: #64748b; font-size: 12px; }
+    .title { display: inline-block; color: #0d3b66; border-bottom: 2px solid #0d3b66; padding: 2px 35px 4px; margin-top: 12px; font-size: 20px; font-weight: 800; }
+    .intro { text-align: justify; margin: 18px 0; font-size: 14px; }
+    .term { margin: 12px 0; text-align: justify; page-break-inside: avoid; }
+    .term-title { color: #0d3b66; font-weight: 800; font-size: 15px; }
+    .term-number { display: inline-block; min-width: 30px; margin-left: 7px; color: #fff; background: #0d3b66; border-radius: 4px; text-align: center; line-height: 1.6; }
+    .term-body { font-size: 14px; white-space: pre-wrap; }
+    .footer { border-top: 2px solid #0d3b66; margin-top: 28px; padding-top: 9px; display: flex; justify-content: space-between; color: #64748b; font-size: 10px; }
+    @media print { body { background: #fff; } .toolbar { display: none; } .document { width: auto; min-height: auto; margin: 0; padding: 0; border: 0; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar"><button onclick="window.print()"><i>🖨</i> طباعة البنود</button><a href="{{ url_for('hr.driver_contract_terms') }}">العودة للإدارة</a></div>
+  <main class="document">
+    <header class="header"><div class="company">شركة إعمار ليبيا لنقل الركاب</div><div class="subtitle">نموذج رسمي — بنود عقود السائقين</div><div class="title">بنود عقد عمل سائق</div></header>
+    <p class="intro">تُعتمد البنود التالية ضمن عقود السائقين، وتُقرأ مجتمعة مع بيانات العقد المعبأة من منظومة الشؤون الإدارية، ولا يُعتد بأي تعديل عليها إلا من خلال النظام وباعتماد الجهة المختصة.</p>
+    {% for term in terms %}<section class="term"><span class="term-number">{{ loop.index }}</span><span class="term-title">{{ term.title }}</span><div class="term-body">{{ term.body }}</div></section>{% else %}<p class="intro">لا توجد بنود فعالة حاليًا.</p>{% endfor %}
+    <footer class="footer"><span>الشؤون الإدارية — بنود عقود السائقين</span><span>نسخة عرض رسمية</span></footer>
+  </main>
+</body>
+</html>

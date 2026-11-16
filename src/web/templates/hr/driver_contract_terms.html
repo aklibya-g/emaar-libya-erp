@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center mb-4">
   <h4 class="page-title"><i class="bi bi-list-check me-2"></i>بنود عقود السائقين</h4>
-  <a href="{{ url_for('hr.driver_contracts_list') }}" class="back-btn-header"><i class="bi bi-arrow-right"></i> عقود السائقين</a>
+  <div class="d-flex gap-2"><a href="{{ url_for('hr.driver_contract_terms_preview') }}" target="_blank" class="btn btn-dark"><i class="bi bi-eye me-1"></i>عرض كل البنود</a><a href="{{ url_for('hr.driver_contracts_list') }}" class="back-btn-header"><i class="bi bi-arrow-right"></i> عقود السائقين</a></div>
 </div>
 <div class="row g-4">
  <div class="col-lg-7"><div class="card"><div class="card-header">البنود المعتمدة في الإصدار الجديد</div><div class="card-body p-0"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>الترتيب</th><th>العنوان</th><th>النص</th><th>الحالة</th><th></th></tr></thead><tbody>

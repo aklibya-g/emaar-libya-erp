@@ -2976,6 +2976,19 @@ def driver_contract_terms():
     return render_template("hr/driver_contract_terms.html", terms=terms, edit_term=edit_term)
 
 
+@hr_bp.route("/driver-contract-terms/preview")
+@login_required
+def driver_contract_terms_preview():
+    if not _is_administrative_user(current_user):
+        flash("هذه الصفحة مخصصة لموظفي الشؤون الإدارية", "danger")
+        return redirect(url_for("hr.hr_dashboard"))
+    session = get_web_session()
+    terms = session.query(DriverContractTerm).filter(
+        DriverContractTerm.is_active == True
+    ).order_by(DriverContractTerm.sort_order.asc(), DriverContractTerm.created_at.asc()).all()
+    return render_template("hr/driver_contract_terms_preview.html", terms=terms)
+
+
 @hr_bp.route("/driver-contract-terms/<term_id>/toggle", methods=["POST"])
 @login_required
 def driver_contract_term_toggle(term_id):
