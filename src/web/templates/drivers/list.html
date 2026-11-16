@@ -44,15 +44,13 @@
   .table-responsive { direction:rtl; overflow-x:auto; overflow-y:visible; scrollbar-gutter:stable; }
   .table { table-layout:auto; width:max-content; min-width:100%; }
   .table th, .table td { overflow:visible !important; white-space:nowrap; }
-  .table th:nth-child(1), .table td:nth-child(1) { min-width:270px; }
-  .table th:nth-child(2), .table td:nth-child(2) { min-width:125px; }
-  .table th:nth-child(3), .table td:nth-child(3) { min-width:105px; }
-  .table th:nth-child(4), .table td:nth-child(4) { min-width:105px; }
-  .table th:nth-child(5), .table td:nth-child(5) { min-width:120px; }
-  .table th:nth-child(6), .table td:nth-child(6) { min-width:120px; }
-  .table th:nth-child(7), .table td:nth-child(7) { min-width:125px; }
-  .table th:nth-child(8), .table td:nth-child(8) { min-width:165px; }
-  .table th:nth-child(9), .table td:nth-child(9) { min-width:140px; }
+  .table th:nth-child(1), .table td:nth-child(1) { min-width:290px; }
+  .table th:nth-child(2), .table td:nth-child(2) { min-width:105px; }
+  .table th:nth-child(3), .table td:nth-child(3) { min-width:120px; }
+  .table th:nth-child(4), .table td:nth-child(4) { min-width:120px; }
+  .table th:nth-child(5), .table td:nth-child(5) { min-width:125px; }
+  .table th:nth-child(6), .table td:nth-child(6) { min-width:165px; }
+  .table th:nth-child(7), .table td:nth-child(7) { min-width:140px; }
   .table thead th { background: var(--bg-hover); color: var(--text-secondary); font-size: 11px; font-weight: 800; border-bottom: 2px solid var(--border-color); padding: 11px 8px; white-space: nowrap; }
   .table tbody td { padding: 10px 8px; vertical-align: middle; border-color: var(--border-light); color: var(--text-secondary); font-size: 12px; overflow:hidden; }
   .table tbody tr { transition: var(--transition-fast); }
@@ -286,8 +284,6 @@
               <a class="sort-link" href="{{ url_for('drivers.drivers_list', search=search, status=status_filter, approval=approval_filter, sort_by=field, sort_dir=('asc' if sort_by != field or sort_dir == 'desc' else 'desc')) }}">{{ label }}{% if sort_by == field %}<i class="bi {{ 'bi-arrow-up' if sort_dir == 'asc' else 'bi-arrow-down' }} sort-arrow"></i>{% else %}<i class="bi bi-arrow-down-up sort-arrow" style="opacity:.35"></i>{% endif %}</a>
             {%- endmacro %}
             <th>{{ sort_header('full_name_ar', 'الاسم بالعربي') }}</th>
-            <th>{{ sort_header('phone', 'الهاتف') }}</th>
-            <th>{{ sort_header('license_number', 'رقم الرخصة') }}</th>
             <th>{{ sort_header('license_type', 'نوع الرخصة') }}</th>
             <th>{{ sort_header('contract_type', 'نوع العقد') }}</th>
             <th>{{ sort_header('activity_type', 'نوع الخدمة') }}</th>
@@ -307,13 +303,7 @@
                 </div>
               </div>
             </td>
-            <td>
-              {% if drv.phone %}
-              <a href="tel:{{ drv.phone }}" style="color:var(--text-secondary);text-decoration:none"><i class="bi bi-telephone me-1" style="color:var(--accent-green)"></i>{{ drv.phone }}</a>
-              {% else %}-{% endif %}
-            </td>
-            <td>{{ drv.license_number or '-' }}</td>
-            <td>{{ drv.license_type or '-' }}</td>
+             <td>{{ drv.license_type or '-' }}</td>
             <td>
               {% set ct_ns = namespace(label=none) %}
               {% for value, label in driver_contract_types %}{% if value == drv.contract_type %}{% set ct_ns.label = label %}{% endif %}{% endfor %}
