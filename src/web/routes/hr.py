@@ -3991,11 +3991,68 @@ def notifications_list():
     notifications = session.query(Notification).filter(
         Notification.user_id == current_user.id
     ).order_by(Notification.created_at.desc()).limit(100).all()
+    search = request.args.get("q", "").strip().lower()
+    department_filter = request.args.get("department", "").strip()
+    approval_filter = request.args.get("approval", "").strip()
+    sort = request.args.get("sort", "date_desc").strip()
+    from types import SimpleNamespace
+    from src.core.models.marketing_models import WorkOrder
+    approval_rows = []
+    for notice in notifications:
+        row = {
+            "id": notice.id, "notice": notice, "sender": "النظام", "department": "عام",
+            "subject": notice.title, "details": notice.message or "", "status": "notice",
+            "status_label": "تنبيه", "approved_by": "", "approved_at": None,
+            "action_url": None, "detail_url": None, "is_approval": False,
+        }
+        if notice.notification_type == "driver_contract_approval" and notice.reference_id:
+            contract = session.query(DriverContract).filter(DriverContract.id == notice.reference_id).first()
+            if contract:
+                approver = session.query(User).filter(User.id == contract.executive_approved_by).first() if contract.executive_approved_by else None
+                row.update(sender="الشؤون الإدارية", department="الشؤون الإدارية", subject="اعتماد عقد سائق",
+                           details=f"السائق: {contract.driver.full_name_ar if contract.driver else '-'} — رقم العقد: {contract.contract_number or '-'}",
+                           status="approved" if contract.executive_approved_at else "pending",
+                           status_label="تم الاعتماد" if contract.executive_approved_at else "بانتظار الاعتماد",
+                           approved_by=approver.full_name_ar if approver else (contract.approved_by or ""),
+                           approved_at=contract.executive_approved_at, is_approval=True,
+                           action_url=url_for("hr.driver_contract_approve_executive", contract_id=contract.id) if not contract.executive_approved_at else None,
+                           detail_url=url_for("hr.driver_contract_approval", contract_id=contract.id))
+        elif notice.notification_type == "work_order_awaiting_movement" and notice.reference_id:
+            order = session.query(WorkOrder).filter(WorkOrder.id == notice.reference_id).first()
+            if order:
+                row.update(sender="التسويق", department="الحركة", subject="اعتماد أمر تشغيل",
+                           details=f"رقم الأمر: {order.order_number or '-'} — العميل: {order.client.name_ar if order.client else '-'}",
+                           status="approved" if order.movement_approved else "pending",
+                           status_label="تم الاعتماد" if order.movement_approved else "بانتظار الاعتماد",
+                           approved_by=order.movement_approved_by or "", approved_at=order.movement_approved_at,
+                           is_approval=True,
+                           action_url=url_for("marketing.work_order_approve", order_id=order.id) if not order.movement_approved else None,
+                           detail_url=url_for("marketing.work_order_detail", order_id=order.id))
+        elif notice.notification_type.endswith("_rejected"):
+            row.update(status="rejected", status_label="مرفوض")
+        approval_rows.append(SimpleNamespace(**row))
+    if search:
+        approval_rows = [r for r in approval_rows if search in f"{r.sender} {r.subject} {r.details} {r.approved_by}".lower()]
+    if department_filter:
+        approval_rows = [r for r in approval_rows if r.department == department_filter]
+    if approval_filter == "pending":
+        approval_rows = [r for r in approval_rows if r.status == "pending"]
+    elif approval_filter == "approved":
+        approval_rows = [r for r in approval_rows if r.status == "approved"]
+    if sort == "date_asc":
+        approval_rows.sort(key=lambda r: r.notice.created_at or datetime.min)
+    elif sort == "department":
+        approval_rows.sort(key=lambda r: r.department)
+    elif sort == "approved_by":
+        approval_rows.sort(key=lambda r: r.approved_by or "")
     unread_count = session.query(Notification).filter(
         Notification.user_id == current_user.id,
         Notification.is_read == False,
     ).count()
-    return render_template("hr/notifications.html", notifications=notifications, unread_count=unread_count)
+    departments = sorted({r.department for r in approval_rows if r.department})
+    return render_template("hr/notifications.html", notifications=notifications, approval_rows=approval_rows,
+                           unread_count=unread_count, search=search, department_filter=department_filter,
+                           approval_filter=approval_filter, sort=sort, departments=departments)
 
 
 def _notification_backup(notif):
