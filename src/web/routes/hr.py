@@ -2320,6 +2320,9 @@ def leave_approve(id):
         return redirect(url_for("hr.leave_list"))
 
     if leave_request.status == "pending":
+        if not _is_administrative_user(current_user):
+            flash("الموافقة الأولية على الإجازات متاحة للشؤون الإدارية فقط", "danger")
+            return redirect(url_for("hr.leave_detail", id=id))
         leave_request.status = "pending_executive"
         leave_request.hr_approved = True
         leave_request.hr_notes = request.form.get("hr_notes", "").strip() or None
@@ -2345,6 +2348,10 @@ def leave_approve(id):
         session.commit()
         flash("تمت موافقة قسم الشؤون الادارية — في انتظار موافقة المدير التنفيذي", "success")
     elif leave_request.status == "pending_executive":
+        from src.web.app import user_is_admin
+        if not user_is_admin(current_user):
+            flash("الاعتماد النهائي للإجازات متاح للمدير التنفيذي فقط", "danger")
+            return redirect(url_for("hr.leave_detail", id=id))
         leave_request.status = "approved"
         leave_request.final_approved_by = current_user.id
         leave_request.final_approved_at = datetime.utcnow()
@@ -4003,7 +4010,7 @@ def notifications_list():
             "id": notice.id, "notice": notice, "sender": "النظام", "department": "عام",
             "subject": notice.title, "details": notice.message or "", "status": "notice",
             "status_label": "تنبيه", "approved_by": "", "approved_at": None,
-            "action_url": None, "detail_url": None, "is_approval": False,
+            "action_url": None, "detail_url": None, "is_approval": False, "can_approve": False,
         }
         if notice.notification_type == "driver_contract_approval" and notice.reference_id:
             contract = session.query(DriverContract).filter(DriverContract.id == notice.reference_id).first()
@@ -4014,7 +4021,8 @@ def notifications_list():
                            status="approved" if contract.executive_approved_at else "pending",
                            status_label="تم الاعتماد" if contract.executive_approved_at else "بانتظار الاعتماد",
                            approved_by=approver.full_name_ar if approver else (contract.approved_by or ""),
-                           approved_at=contract.executive_approved_at, is_approval=True,
+                            approved_at=contract.executive_approved_at, is_approval=True,
+                            can_approve=bool(current_user.is_admin),
                            action_url=url_for("hr.driver_contract_approve_executive", contract_id=contract.id) if not contract.executive_approved_at else None,
                            detail_url=url_for("hr.driver_contract_approval", contract_id=contract.id))
         elif notice.notification_type == "work_order_awaiting_movement" and notice.reference_id:
@@ -4025,9 +4033,36 @@ def notifications_list():
                            status="approved" if order.movement_approved else "pending",
                            status_label="تم الاعتماد" if order.movement_approved else "بانتظار الاعتماد",
                            approved_by=order.movement_approved_by or "", approved_at=order.movement_approved_at,
-                           is_approval=True,
-                           action_url=url_for("marketing.work_order_approve", order_id=order.id) if not order.movement_approved else None,
-                           detail_url=url_for("marketing.work_order_detail", order_id=order.id))
+                            is_approval=True,
+                            can_approve=bool(current_user.is_admin or getattr(getattr(current_user, "department", None), "code", None) == "OPS"),
+                            action_url=url_for("marketing.work_order_approve", order_id=order.id) if not order.movement_approved else None,
+                            detail_url=url_for("marketing.work_order_detail", order_id=order.id))
+        elif notice.notification_type in ("driver_pending_executive", "driver_approved", "driver_rejected") and notice.reference_id:
+            from src.core.models.base_models import Driver
+            driver = session.query(Driver).filter(Driver.id == notice.reference_id).first()
+            if driver:
+                is_pending = driver.approval_status == "pending"
+                is_rejected = driver.approval_status == "rejected"
+                row.update(sender="قسم الحركة", department="الحركة", subject="اعتماد سائق",
+                           details=f"السائق: {driver.full_name_ar} — الرقم: {driver.driver_number}",
+                           status="pending" if is_pending else ("rejected" if is_rejected else "approved"),
+                           status_label="بانتظار الاعتماد" if is_pending else ("مرفوض" if is_rejected else "تم الاعتماد"),
+                           is_approval=True, can_approve=bool(current_user.is_admin),
+                           action_url=url_for("drivers.drivers_approve", id=driver.id) if is_pending else None,
+                           detail_url=url_for("drivers.drivers_detail", id=driver.id))
+        elif notice.notification_type == "leave_pending_executive" and notice.reference_id:
+            leave_request = session.query(LeaveRequest).filter(LeaveRequest.id == notice.reference_id).first()
+            if leave_request:
+                employee = session.query(Employee).filter(Employee.id == leave_request.employee_id).first()
+                approver = session.query(User).filter(User.id == leave_request.final_approved_by).first() if leave_request.final_approved_by else None
+                row.update(sender="الشؤون الإدارية", department="الشؤون الإدارية", subject="اعتماد طلب إجازة",
+                           details=f"الموظف: {employee.full_name_ar if employee else '-'} — من {leave_request.start_date} إلى {leave_request.end_date}",
+                           status="approved" if leave_request.status == "approved" else "pending",
+                           status_label="تم الاعتماد" if leave_request.status == "approved" else "بانتظار الاعتماد",
+                           approved_by=approver.full_name_ar if approver else "", approved_at=leave_request.final_approved_at,
+                           is_approval=True, can_approve=bool(current_user.is_admin),
+                           action_url=url_for("hr.leave_approve", id=leave_request.id) if leave_request.status == "pending_executive" else None,
+                           detail_url=url_for("hr.leave_detail", id=leave_request.id))
         elif notice.notification_type.endswith("_rejected"):
             row.update(status="rejected", status_label="مرفوض")
         approval_rows.append(SimpleNamespace(**row))
