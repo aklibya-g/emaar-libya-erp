@@ -33,19 +33,32 @@
   .stat-card .stat-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
 
   .driver-avatar { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: #fff; background: var(--gradient-brand); flex-shrink: 0; }
-  .driver-cell { display: flex; align-items: center; gap: 12px; }
-  .driver-cell a { color: var(--text-primary); font-weight: 600; text-decoration: none; }
+  .driver-cell { display: flex; align-items: center; gap: 10px; min-width:0; white-space:nowrap; }
+  .driver-cell a { color: var(--text-primary); font-weight: 700; text-decoration: none; white-space:nowrap; }
   .driver-cell a:hover { color: var(--accent); }
   .driver-cell .sub { font-size: 12px; color: var(--text-muted); font-weight: 400; }
 
   .license-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: rgba(var(--accent-rgb), 0.1); color: var(--accent); border: 1px solid rgba(var(--accent-rgb), 0.2); }
 
-  .table { table-layout: fixed; }
+  .table { table-layout: fixed; min-width: 1420px; }
+  .table th:nth-child(1), .table td:nth-child(1) { width:145px; }
+  .table th:nth-child(2), .table td:nth-child(2) { width:270px; }
+  .table th:nth-child(3), .table td:nth-child(3) { width:125px; }
+  .table th:nth-child(4), .table td:nth-child(4) { width:105px; }
+  .table th:nth-child(5), .table td:nth-child(5) { width:105px; }
+  .table th:nth-child(6), .table td:nth-child(6) { width:120px; }
+  .table th:nth-child(7), .table td:nth-child(7) { width:120px; }
+  .table th:nth-child(8), .table td:nth-child(8) { width:125px; }
+  .table th:nth-child(9), .table td:nth-child(9) { width:165px; }
+  .table th:nth-child(10), .table td:nth-child(10) { width:140px; }
   .table thead th { background: var(--bg-hover); color: var(--text-secondary); font-size: 11px; font-weight: 800; border-bottom: 2px solid var(--border-color); padding: 11px 8px; white-space: nowrap; }
   .table tbody td { padding: 10px 8px; vertical-align: middle; border-color: var(--border-light); color: var(--text-secondary); font-size: 12px; overflow:hidden; }
   .table tbody tr { transition: var(--transition-fast); }
   .table tbody tr:hover { background: var(--bg-hover); }
   .table tbody tr:hover .driver-avatar { transform: scale(1.05); }
+  .sort-link { display:inline-flex; align-items:center; gap:4px; color:inherit; text-decoration:none; white-space:nowrap; }
+  .sort-link:hover { color:var(--accent); }
+  .sort-arrow { color:#dc2626; font-size:10px; font-weight:900; }
 
   .search-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px 24px; margin-bottom: 24px; box-shadow: var(--shadow-sm); }
   .search-card .form-control, .search-card .form-select { background: var(--bg-input); border: 1.5px solid var(--border-color); border-radius: 12px; color: var(--text-primary); padding: 12px 16px; font-size: 14px; transition: var(--transition-fast); }
@@ -267,15 +280,18 @@
       <table class="table table-hover mb-0">
         <thead>
           <tr>
-            <th>رقم السائق</th>
-            <th>الاسم بالعربي</th>
-            <th>الهاتف</th>
-            <th>رقم الرخصة</th>
-            <th>نوع الرخصة</th>
-            <th>نوع العقد</th>
-            <th>نوع الخدمة</th>
-            <th>تاريخ المباشرة</th>
-            <th>الحالة</th>
+            {% macro sort_header(field, label) -%}
+              <a class="sort-link" href="{{ url_for('drivers.drivers_list', search=search, status=status_filter, approval=approval_filter, sort_by=field, sort_dir=('asc' if sort_by != field or sort_dir == 'desc' else 'desc')) }}">{{ label }}{% if sort_by == field %}<i class="bi {{ 'bi-arrow-up' if sort_dir == 'asc' else 'bi-arrow-down' }} sort-arrow"></i>{% else %}<i class="bi bi-arrow-down-up sort-arrow" style="opacity:.35"></i>{% endif %}</a>
+            {%- endmacro %}
+            <th>{{ sort_header('driver_number', 'رقم السائق') }}</th>
+            <th>{{ sort_header('full_name_ar', 'الاسم بالعربي') }}</th>
+            <th>{{ sort_header('phone', 'الهاتف') }}</th>
+            <th>{{ sort_header('license_number', 'رقم الرخصة') }}</th>
+            <th>{{ sort_header('license_type', 'نوع الرخصة') }}</th>
+            <th>{{ sort_header('contract_type', 'نوع العقد') }}</th>
+            <th>{{ sort_header('activity_type', 'نوع الخدمة') }}</th>
+            <th>{{ sort_header('join_date', 'تاريخ المباشرة') }}</th>
+            <th>{{ sort_header('status', 'الحالة') }}</th>
             <th>إجراءات</th>
           </tr>
         </thead>

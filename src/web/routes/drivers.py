@@ -7,7 +7,7 @@ from src.core.repositories.base_repository import BaseRepository
 from src.core.utils.uploads import save_image_upload, validate_image_data, write_upload_bytes, resolve_upload, delete_upload
 from datetime import date, datetime
 import os
-from sqlalchemy import func
+from sqlalchemy import func, asc, desc
 from sqlalchemy import text
 
 drivers_bp = Blueprint("drivers", __name__, url_prefix="/drivers")
@@ -266,6 +266,8 @@ def drivers_list():
     search = request.args.get("search", "").strip()
     status_filter = request.args.get("status", "").strip()
     approval_filter = request.args.get("approval", "").strip()
+    sort_by = request.args.get("sort_by", "created_at").strip()
+    sort_dir = request.args.get("sort_dir", "desc").strip().lower()
     session = get_web_session()
     _ensure_driver_nationalities(session)
     q = session.query(Driver).filter(Driver.is_deleted == False)
@@ -280,7 +282,19 @@ def drivers_list():
         q = q.filter(Driver.status == status_filter)
     if approval_filter in ("pending", "approved", "rejected"):
         q = q.filter(Driver.approval_status == approval_filter)
-    drivers = q.order_by(Driver.created_at.desc()).all()
+    sort_columns = {
+        "driver_number": Driver.driver_number, "full_name_ar": Driver.full_name_ar,
+        "phone": Driver.phone, "license_number": Driver.license_number,
+        "license_type": Driver.license_type, "contract_type": Driver.contract_type,
+        "activity_type": Driver.activity_type, "join_date": Driver.join_date,
+        "status": Driver.status, "created_at": Driver.created_at,
+    }
+    if sort_by not in sort_columns:
+        sort_by = "created_at"
+    if sort_dir not in ("asc", "desc"):
+        sort_dir = "desc"
+    sort_column = sort_columns[sort_by]
+    drivers = q.order_by(desc(sort_column) if sort_dir == "desc" else asc(sort_column)).all()
     total = session.query(Driver).filter(Driver.is_deleted == False).count()
     active = session.query(Driver).filter(Driver.is_deleted == False, Driver.status == "active").count()
     inactive = session.query(Driver).filter(Driver.is_deleted == False, Driver.status == "inactive").count()
@@ -296,6 +310,8 @@ def drivers_list():
         search=search,
         status_filter=status_filter,
         approval_filter=approval_filter,
+        sort_by=sort_by,
+        sort_dir=sort_dir,
         total_count=total,
         active_count=active,
         inactive_count=inactive,
