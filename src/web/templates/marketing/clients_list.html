@@ -28,6 +28,17 @@
 </div>
 
 <div class="card">
+  <div class="card-body">
+    <form method="GET" class="row g-2 mb-3">
+      <div class="col-md-10">
+        <input type="search" name="search" class="form-control" value="{{ search or '' }}" placeholder="ابحث بالرقم أو اسم الجهة أو الهاتف أو العنوان...">
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-fill"><i class="bi bi-search me-1"></i>بحث</button>
+        {% if search %}<a href="{{ url_for('marketing.clients_list') }}" class="btn btn-outline-secondary" title="مسح البحث"><i class="bi bi-x-lg"></i></a>{% endif %}
+      </div>
+    </form>
+  </div>
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover mb-0">

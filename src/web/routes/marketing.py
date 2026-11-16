@@ -267,11 +267,25 @@ def dashboard():
 @login_required
 def clients_list():
     with get_web_session() as session:
-        clients = session.query(MarketingClient).order_by(MarketingClient.client_number.desc()).all()
+        search = (request.args.get("search") or "").strip()
+        query = session.query(MarketingClient)
+        if search:
+            term = f"%{search}%"
+            query = query.filter(or_(
+                MarketingClient.client_number.ilike(term),
+                MarketingClient.name_ar.ilike(term),
+                MarketingClient.name_en.ilike(term),
+                MarketingClient.phone.ilike(term),
+                MarketingClient.address.ilike(term),
+                MarketingClient.contact_person.ilike(term),
+                MarketingClient.scope.ilike(term),
+            ))
+        clients = query.order_by(MarketingClient.client_number.desc()).all()
         return render_template(
             "marketing/clients_list.html",
             page_title="قسم العملاء",
             clients=clients,
+            search=search,
         )
 
 
@@ -286,6 +300,12 @@ def client_add():
             return render_template("marketing/client_form.html", page_title="إضافة عميل", client=None)
         with get_web_session() as session:
             from sqlalchemy import func
+            duplicate = session.query(MarketingClient).filter(
+                func.lower(func.trim(MarketingClient.name_ar)) == name_ar.casefold()
+            ).first()
+            if duplicate:
+                flash(f"العميل «{duplicate.name_ar}» موجود مسبقًا — لا يمكن تكراره", "danger")
+                return render_template("marketing/client_form.html", page_title="إضافة عميل", client=None)
             max_num = session.query(func.max(MarketingClient.client_number)).scalar()
             if max_num and max_num.startswith("C"):
                 try:
@@ -321,7 +341,16 @@ def client_edit(client_id):
             flash("العميل غير موجود", "danger")
             return redirect(url_for("marketing.clients_list"))
         if request.method == "POST":
-            client.name_ar = request.form.get("name_ar", client.name_ar)
+            name_ar = (request.form.get("name_ar") or "").strip()
+            from sqlalchemy import func
+            duplicate = session.query(MarketingClient).filter(
+                MarketingClient.id != client_id,
+                func.lower(func.trim(MarketingClient.name_ar)) == name_ar.casefold()
+            ).first()
+            if duplicate:
+                flash(f"العميل «{duplicate.name_ar}» موجود مسبقًا — لا يمكن تكراره", "danger")
+                return redirect(url_for("marketing.client_edit", client_id=client_id))
+            client.name_ar = name_ar or client.name_ar
             client.name_en = request.form.get("name_en")
             client.phone = request.form.get("phone")
             client.address = request.form.get("address")
