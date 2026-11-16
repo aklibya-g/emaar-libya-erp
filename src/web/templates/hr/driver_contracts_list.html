@@ -55,9 +55,11 @@
                {% elif contract.status == 'pending_executive' %}<span class="badge bg-warning text-dark">بانتظار المدير التنفيذي</span>
                {% elif contract.status == 'approved' %}<span class="badge bg-primary">معتمد وقابل للإصدار</span>
                {% elif contract.status == 'rejected' %}<span class="badge bg-danger" title="{{ contract.rejection_reason or '' }}">مرفوض — يحتاج تعديل</span>
+               {% elif contract.status == 'printed' %}<span class="badge bg-info text-dark">تم إصدار العقد</span>
+               {% elif contract.status == 'signed' %}<span class="badge bg-success">موقّع</span>
                {% elif contract.status == 'active' %}<span class="badge bg-success">ساري</span>
-              {% elif contract.status == 'expired' %}<span class="badge bg-secondary">منتهي</span>
-              {% elif contract.status == 'terminated' %}<span class="badge bg-danger">ملغي</span>
+               {% elif contract.status == 'expired' %}<span class="badge bg-secondary">منتهي</span>
+               {% elif contract.status in ['terminated', 'cancelled'] %}<span class="badge bg-danger">ملغي</span>
               {% else %}<span class="badge bg-secondary">{{ contract.status }}</span>{% endif %}
             </td>
              <td>
