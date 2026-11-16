@@ -2887,6 +2887,9 @@ from src.core.models.hr_models import DriverContract, DriverContractTerm, Driver
 
 
 def _is_administrative_user(user):
+    from src.web.app import user_is_admin
+    if user_is_admin(user):
+        return True
     department = getattr(user, "department", None)
     code = (getattr(department, "code", "") or "").upper()
     name = f"{getattr(department, 'name_ar', '') or ''} {getattr(department, 'name_en', '') or ''}"
