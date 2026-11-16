@@ -123,10 +123,7 @@
     <div class="section">
       <div class="section-header">بنود العقد</div>
       <div class="section-body">
-        <div class="article"><span class="article-num">1</span><span class="article-title">مدة العقد:</span> <span class="article-text">يستمر هذا العقد وفقاً لنوعه ومدته المتفق عليها اعلاه</span></div>
-        <div class="article"><span class="article-num">2</span><span class="article-title">الراتب:</span> <span class="article-text">يكون الراتب الشهري {{ '{:,.0f}'.format(contract.salary) if contract.salary else '...' }} د.ل {{ '+ ' ~ '{:,.0f}'.format(contract.allowances) if contract.allowances else '' }}{{ ' د.ل بدلات' if contract.allowances else '' }}</span></div>
-        <div class="article"><span class="article-num">3</span><span class="article-title">اوقات العمل:</span> <span class="article-text">يعمل السائق وفقاً للجداول والورديات المحددة من الشركة</span></div>
-        <div class="article"><span class="article-num">4</span><span class="article-title">الاجازات:</span> <span class="article-text">يستحق السائق الاجازات وفقاً للوائح والأنظمة المعمول بها</span></div>
+        {% for term in terms %}<div class="article"><span class="article-num">{{ term.number }}</span><span class="article-title">{{ term.title }}:</span> <span class="article-text">{{ term.body }}</span></div>{% endfor %}
       </div>
     </div>
 
@@ -145,9 +142,9 @@
 
     <div class="sig-section">
       <div class="sig-label">توقيعات الاطراف المعنية</div>
-      <div class="sig-row">
-        <div class="sig-box">{{ marks_inline(label='مدير الشؤون الادارية') }}<div class="sig-line"></div><div class="sig-title">مدير الشؤون الادارية</div></div>
-        <div class="sig-box">{{ marks_inline(label='المدير التنفيذي') }}<div class="sig-line"></div><div class="sig-title">المدير التنفيذي</div></div>
+        <div class="sig-row">
+        <div class="sig-box">{{ marks_inline(label='ختم وتوقيع الشؤون الادارية') }}<div class="sig-line"></div><div class="sig-title">الشؤون الادارية</div></div>
+        <div class="sig-box"><div class="sig-stamp">توقيع السائق</div><div class="sig-line"></div><div class="sig-title">السائق: {{ driver.full_name_ar if driver else '-' }}</div></div>
       </div>
     </div>
 

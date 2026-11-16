@@ -1,5 +1,6 @@
 from datetime import date, datetime, time
 
+import json
 from flask import Blueprint, render_template, redirect, url_for, request, flash, make_response, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy import text
@@ -2882,7 +2883,24 @@ def contract_print(contract_id):
 # DRIVER CONTRACTS (عقود السائقين)
 # ============================================================
 
-from src.core.models.hr_models import DriverContract
+from src.core.models.hr_models import DriverContract, DriverContractTerm
+
+
+def _is_administrative_user(user):
+    department = getattr(user, "department", None)
+    code = (getattr(department, "code", "") or "").upper()
+    name = f"{getattr(department, 'name_ar', '') or ''} {getattr(department, 'name_en', '') or ''}"
+    return code == "ADM" or "الشؤون الادارية" in name or "administrative" in name.lower()
+
+
+def _driver_contract_terms_snapshot(session):
+    terms = session.query(DriverContractTerm).filter(
+        DriverContractTerm.is_active == True
+    ).order_by(DriverContractTerm.sort_order.asc(), DriverContractTerm.created_at.asc()).all()
+    return json.dumps([
+        {"number": index, "title": term.title, "body": term.body}
+        for index, term in enumerate(terms, 1)
+    ], ensure_ascii=False)
 
 @hr_bp.route("/driver-contracts")
 @login_required
@@ -2893,6 +2911,53 @@ def driver_contracts_list():
         Driver, DriverContract.driver_id == Driver.id
     ).order_by(DriverContract.created_at.desc()).all()
     return render_template("hr/driver_contracts_list.html", contracts=contracts)
+
+
+@hr_bp.route("/driver-contract-terms", methods=["GET", "POST"])
+@login_required
+def driver_contract_terms():
+    session = get_web_session()
+    if not _is_administrative_user(current_user):
+        flash("هذه الصفحة مخصصة لموظفي الشؤون الإدارية", "danger")
+        return redirect(url_for("hr.hr_dashboard"))
+    if request.method == "POST":
+        term_id = request.form.get("term_id", "").strip()
+        title = request.form.get("title", "").strip()
+        body = request.form.get("body", "").strip()
+        if not title or not body:
+            flash("عنوان البند ونصه مطلوبان", "danger")
+        else:
+            try:
+                sort_order = int(request.form.get("sort_order") or 1)
+            except ValueError:
+                sort_order = 1
+            term = session.query(DriverContractTerm).filter(DriverContractTerm.id == term_id).first() if term_id else None
+            if term is None:
+                term = DriverContractTerm(created_by=current_user.id)
+                session.add(term)
+            term.title, term.body, term.sort_order = title, body, sort_order
+            term.is_active = request.form.get("is_active") == "1"
+            session.commit()
+            flash("تم حفظ بند العقد", "success")
+            return redirect(url_for("hr.driver_contract_terms"))
+    terms = session.query(DriverContractTerm).order_by(DriverContractTerm.sort_order.asc(), DriverContractTerm.created_at.asc()).all()
+    edit_id = request.args.get("edit", "")
+    edit_term = session.query(DriverContractTerm).filter(DriverContractTerm.id == edit_id).first() if edit_id else None
+    return render_template("hr/driver_contract_terms.html", terms=terms, edit_term=edit_term)
+
+
+@hr_bp.route("/driver-contract-terms/<term_id>/toggle", methods=["POST"])
+@login_required
+def driver_contract_term_toggle(term_id):
+    if not _is_administrative_user(current_user):
+        flash("لا تملك صلاحية تعديل بنود العقود", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    session = get_web_session()
+    term = session.query(DriverContractTerm).filter(DriverContractTerm.id == term_id).first()
+    if term:
+        term.is_active = not term.is_active
+        session.commit()
+    return redirect(url_for("hr.driver_contract_terms"))
 
 
 @hr_bp.route("/driver-contracts/add", methods=["GET", "POST"])
@@ -2949,9 +3014,10 @@ def driver_contracts_add():
             salary=float(request.form.get("salary") or 0),
             allowances=float(request.form.get("allowances") or 0),
             terms_and_conditions=request.form.get("terms_and_conditions", "").strip() or None,
+            terms_snapshot=_driver_contract_terms_snapshot(session),
             approved_by=request.form.get("approved_by", "").strip() or None,
             notes=request.form.get("notes", "").strip() or None,
-            status="active",
+            status="draft",
             created_by=current_user.id,
         )
         session.add(contract)
@@ -2975,6 +3041,9 @@ def driver_contracts_edit(id):
     drivers = session.query(Driver).filter(Driver.is_deleted == False).order_by(Driver.created_at.desc()).all()
 
     if request.method == "POST":
+        if contract.status not in ("draft", "rejected"):
+            flash("لا يمكن تعديل العقد بعد دخوله دورة الاعتماد", "warning")
+            return redirect(url_for("hr.driver_contracts_list"))
         contract.driver_id = request.form.get("driver_id", contract.driver_id).strip()
         contract.contract_type = request.form.get("contract_type", contract.contract_type).strip()
         contract.activity_type = request.form.get("activity_type", "").strip() or None
@@ -2988,12 +3057,101 @@ def driver_contracts_edit(id):
         contract.terms_and_conditions = request.form.get("terms_and_conditions", "").strip() or None
         contract.approved_by = request.form.get("approved_by", "").strip() or None
         contract.notes = request.form.get("notes", "").strip() or None
-        contract.status = request.form.get("status", contract.status)
+        contract.status = "draft"
         session.commit()
         flash("تم تعديل العقد بنجاح", "success")
         return redirect(url_for("hr.driver_contracts_list"))
 
     return render_template("hr/driver_contract_form.html", drivers=drivers, contract=contract)
+
+
+@hr_bp.route("/driver-contracts/<contract_id>/approve-administrative", methods=["POST"])
+@login_required
+def driver_contract_approve_administrative(contract_id):
+    if not _is_administrative_user(current_user):
+        flash("اعتماد هذه المرحلة متاح للشؤون الإدارية فقط", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    session = get_web_session()
+    contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
+    if not contract:
+        flash("العقد غير موجود", "danger")
+    elif contract.status != "draft":
+        flash("العقد ليس في حالة مسودة قابلة للاعتماد", "warning")
+    else:
+        contract.administrative_approved_by = current_user.id
+        contract.administrative_approved_at = datetime.utcnow()
+        contract.status = "pending_executive"
+        from src.core.models.base_models import User, Notification
+        from src.web.app import user_is_admin
+        for user in session.query(User).filter(User.is_deleted == False, User.is_active == True).all():
+            if user_is_admin(user):
+                session.add(Notification(
+                    user_id=user.id,
+                    title="عقد سائق بانتظار اعتماد المدير التنفيذي",
+                    message=f"العقد {contract.contract_number} جاهز للاعتماد النهائي.",
+                    notification_type="driver_contract_approval",
+                    reference_id=contract.id,
+                    reference_type="DriverContract",
+                ))
+        session.commit()
+        flash("تم اعتماد العقد إداريًا وإرساله إلى مدير النظام للاعتماد النهائي", "success")
+    return redirect(url_for("hr.driver_contracts_list"))
+
+
+@hr_bp.route("/driver-contracts/<contract_id>/approve-executive", methods=["POST"])
+@login_required
+def driver_contract_approve_executive(contract_id):
+    from src.web.app import user_is_admin
+    if not user_is_admin(current_user):
+        flash("اعتماد هذه المرحلة متاح لمدير النظام بصفته المدير التنفيذي فقط", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    session = get_web_session()
+    contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
+    if not contract:
+        flash("العقد غير موجود", "danger")
+    elif contract.status != "pending_executive" or not contract.administrative_approved_at:
+        flash("يجب اعتماد العقد إداريًا أولًا", "warning")
+    else:
+        contract.executive_approved_by = current_user.id
+        contract.executive_approved_at = datetime.utcnow()
+        contract.approved_by = current_user.full_name_ar or current_user.username
+        contract.approval_date = date.today()
+        contract.status = "approved"
+        session.commit()
+        flash("تم اعتماد العقد نهائيًا، وأصبح جاهزًا للطباعة", "success")
+    return redirect(url_for("hr.driver_contracts_list"))
+
+
+@hr_bp.route("/driver-contracts/<contract_id>/signed-upload", methods=["POST"])
+@login_required
+def driver_contract_signed_upload(contract_id):
+    from werkzeug.utils import secure_filename
+    import os
+    session = get_web_session()
+    contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
+    uploaded = request.files.get("signed_file")
+    if not contract or not uploaded or not uploaded.filename:
+        flash("اختر ملف العقد الموقع أولًا", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    if not contract.executive_approved_at:
+        flash("لا يمكن رفع النسخة الموقعة قبل اكتمال الاعتمادين", "warning")
+        return redirect(url_for("hr.driver_contracts_list"))
+    filename = secure_filename(uploaded.filename)
+    if not filename.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
+        flash("يسمح برفع PDF أو صور JPG وPNG فقط", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    folder = os.path.join("data", "uploads", "driver_contracts")
+    os.makedirs(folder, exist_ok=True)
+    stored = f"{contract.contract_number}_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{filename}"
+    path = os.path.join(folder, stored)
+    uploaded.save(path)
+    contract.signed_attachment_path = path.replace("\\", "/")
+    contract.signed_uploaded_by = current_user.id
+    contract.signed_uploaded_at = datetime.utcnow()
+    contract.status = "active"
+    session.commit()
+    flash("تم حفظ النسخة الإلكترونية الموقعة وأصبح العقد ساريًا", "success")
+    return redirect(url_for("hr.driver_contracts_list"))
 
 
 @hr_bp.route("/api/driver/<driver_id>")
@@ -3032,11 +3190,15 @@ def driver_contract_print(contract_id):
     contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
     if not contract:
         flash("العقد غير موجود", "danger")
-        return redirect(url_for("hr.contracts_list"))
+        return redirect(url_for("hr.driver_contracts_list"))
+    if contract.status not in ("approved", "printed", "signed", "active") or not contract.administrative_approved_at or not contract.executive_approved_at:
+        flash("لا يمكن طباعة العقد قبل اعتماد الشؤون الإدارية ومدير النظام", "warning")
+        return redirect(url_for("hr.driver_contracts_list"))
     driver = contract.driver
     from datetime import datetime
     now_date = datetime.now().strftime('%d/%m/%Y')
-    return render_template("hr/driver_contract_print.html", contract=contract, driver=driver, now_date=now_date)
+    terms = json.loads(contract.terms_snapshot or "[]")
+    return render_template("hr/driver_contract_print.html", contract=contract, driver=driver, now_date=now_date, terms=terms, print_contract_id=contract.id)
 
 
 # ============================================================

@@ -69,7 +69,7 @@ def _module_of(url: str) -> str:
     return path.split("/", 1)[0] if path else ""
 
 
-def _record(session, *, title, url, kind, user) -> bool:
+def _record(session, *, title, url, kind, user, contract_id=None, document_type=None, department_name=None, document_version=None) -> bool:
     """إدراج صف في السجل مع منع التكرار خلال 5 ثوانٍ لنفس الرابط/الحساب."""
     url = _strip_autoprint(str(url or "").strip())[:1000]
     title = str(title or "").strip()[:300] or url
@@ -90,6 +90,10 @@ def _record(session, *, title, url, kind, user) -> bool:
         module=_module_of(url) or None,
         user_id=user.get_id(),
         username=getattr(user, "username", None),
+        contract_id=contract_id,
+        document_type=document_type,
+        department_name=department_name,
+        document_version=document_version,
     ))
     session.commit()
     return True
@@ -159,7 +163,11 @@ def record():
                      title=str(data.get("title") or ""),
                      url=str(data.get("url") or ""),
                      kind=kind,
-                     user=current_user)
+                     user=current_user,
+                     contract_id=data.get("contract_id"),
+                     document_type=data.get("document_type"),
+                     department_name=data.get("department_name"),
+                     document_version=data.get("document_version"))
     except Exception:
         try:
             if session is not None:

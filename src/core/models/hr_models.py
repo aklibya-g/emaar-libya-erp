@@ -497,12 +497,34 @@ class DriverContract(Base):
     renewal_of: Mapped[Optional[str]] = mapped_column(String(36), default=None)
     approved_by: Mapped[Optional[str]] = mapped_column(String(200), default=None)
     approval_date: Mapped[Optional[date]] = mapped_column(Date, default=None)
+    administrative_approved_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    administrative_approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    executive_approved_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    executive_approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    terms_snapshot: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    signed_attachment_path: Mapped[Optional[str]] = mapped_column(String(500), default=None)
+    signed_uploaded_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    signed_uploaded_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
     notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
     created_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None, onupdate=datetime.utcnow)
 
     driver = relationship("Driver", backref="contracts")
+
+
+class DriverContractTerm(Base):
+    """قالب بنود عقود السائقين — تحفظ لقطة منه داخل العقد عند إنشائه."""
+    __tablename__ = "driver_contract_terms"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None, onupdate=datetime.utcnow)
 
 
 # ============================================================

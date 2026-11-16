@@ -18,7 +18,11 @@
         body: JSON.stringify({
           title: stripSuffix(document.title || ""),
           url: location.pathname + location.search,
-          kind: kind || "page"
+          kind: kind || "page",
+          contract_id: {{ print_contract_id|default('', true)|tojson }},
+          document_type: {{ print_document_type|default('نسخة إصدار عقد سائق', true)|tojson }},
+          department_name: "الشؤون الإدارية",
+          document_version: "{{ print_document_version|default('1', true) }}"
         }),
         keepalive: true
       }).catch(function () {});

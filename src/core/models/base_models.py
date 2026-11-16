@@ -1186,6 +1186,10 @@ class PrintLog(Base):
         String(36), ForeignKey("users.id"), default=None, index=True
     )
     username: Mapped[Optional[str]] = mapped_column(String(50), default=None)
+    contract_id: Mapped[Optional[str]] = mapped_column(String(36), default=None, index=True)
+    document_type: Mapped[Optional[str]] = mapped_column(String(80), default=None)
+    department_name: Mapped[Optional[str]] = mapped_column(String(120), default=None)
+    document_version: Mapped[Optional[str]] = mapped_column(String(30), default=None)
     printed_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, nullable=False, index=True
     )
