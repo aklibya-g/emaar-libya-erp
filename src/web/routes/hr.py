@@ -2970,8 +2970,8 @@ def driver_contract_delete(contract_id):
     contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
     if not contract:
         flash("العقد غير موجود", "danger")
-    elif contract.status not in ("draft", "rejected"):
-        flash("لا يمكن حذف عقد دخل دورة الاعتماد أو تم إصداره؛ استخدم التعديل أو التجديد", "warning")
+    elif contract.status not in ("draft", "rejected", "pending_executive"):
+        flash("لا يمكن حذف عقد تم اعتماده أو إصداره؛ حفاظًا على السجل استخدم التعديل أو التجديد", "warning")
     else:
         session.delete(contract)
         session.commit()
