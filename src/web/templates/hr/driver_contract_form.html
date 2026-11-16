@@ -118,9 +118,8 @@
           <div class="input-group">
             <input type="date" name="start_date" class="form-control" id="startDate"
                    value="{{ contract.start_date.strftime('%Y-%m-%d') if contract and contract.start_date else '' }}" required>
-            <button type="button" class="btn btn-outline-primary" onclick="onDriverChange(document.getElementById('driverSelect').value)" title="جلب تاريخ المباشرة من سجل السائق"><i class="bi bi-arrow-repeat"></i></button>
           </div>
-          <div class="form-text">يُعبأ تلقائيًا من سجل السائق ويمكن إعادة جلبه بالزر.</div>
+          <div class="form-text">يُعبأ تلقائيًا من سجل السائق.</div>
         </div>
         <div class="col-md-4">
           <label class="form-label">تاريخ الانتهاء</label>
@@ -205,7 +204,7 @@ function onDriverChange(driverId) {
   var selectedOption = document.querySelector('#driverSelect option[value="' + driverId + '"]');
   var optionJoinDate = selectedOption ? selectedOption.dataset.join : '';
   if (optionJoinDate) {
-    document.getElementById('startDate').value = optionJoinDate;
+    setStartDateValue(optionJoinDate);
   }
   fetch('{{ url_for("hr.api_driver_info", driver_id="") }}' + driverId)
     .then(r => r.json())
@@ -219,7 +218,7 @@ function onDriverChange(driverId) {
         document.getElementById('driverNationalId').value = data.national_id || '';
         document.getElementById('driverNationality').value = data.nationality || (data.national_id ? 'ليبيا' : 'سوري');
         if (data.join_date) {
-          document.getElementById('startDate').value = data.join_date;
+          setStartDateValue(data.join_date);
         }
         if (data.status) {
           document.getElementById('contractStatus').value = data.status;
@@ -273,6 +272,21 @@ function onDriverChange(driverId) {
     });
 }
 
+function setStartDateValue(value) {
+  var native = document.getElementById('startDate');
+  if (!native || !value) return;
+  native.value = value;
+  var wrapper = native.closest('.date-segmented');
+  if (!wrapper) return;
+  var parts = String(value).split('-');
+  var year = wrapper.querySelector('.date-year');
+  var month = wrapper.querySelector('.date-month');
+  var day = wrapper.querySelector('.date-day');
+  if (year) year.value = parts[0] || '';
+  if (month) month.value = parts[1] || '';
+  if (day) day.value = parts[2] || '';
+}
+
 document.addEventListener('DOMContentLoaded', function() {
   var select = document.getElementById('driverSelect');
   if (select && select.value) onDriverChange(select.value);
@@ -280,7 +294,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var syncStartDate = function() {
       var option = select.options[select.selectedIndex];
       var start = document.getElementById('startDate');
-      if (option && option.dataset.join && start && !start.value) start.value = option.dataset.join;
+      if (option && option.dataset.join && start && !start.value) setStartDateValue(option.dataset.join);
     };
     select.addEventListener('input', syncStartDate);
     select.addEventListener('change', syncStartDate);
