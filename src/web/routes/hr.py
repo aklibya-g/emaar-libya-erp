@@ -3137,12 +3137,13 @@ def driver_contracts_add():
             Notification.notification_type == "driver_contract_required",
         ).update({"is_read": True, "read_at": datetime.utcnow()})
         from src.web.app import user_is_admin
+        driver_name = drv_check.full_name_ar if drv_check else "السائق"
         for user in session.query(User).filter(User.is_deleted == False, User.is_active == True).all():
             if user_is_admin(user):
                 session.add(Notification(
                     user_id=user.id,
-                    title="عقد سائق بانتظار اعتماد المدير التنفيذي",
-                    message=f"تم إصدار عقد السائق {contract_number} من الشؤون الإدارية، وهو بانتظار اعتمادك.",
+                    title=f"عقد السائق بانتظار اعتماد المدير التنفيذي: {driver_name}",
+                    message=f"تم إصدار العقد {contract_number} للسائق {driver_name} من الشؤون الإدارية، وهو بانتظار اعتمادك.",
                     notification_type="driver_contract_approval",
                     reference_id=contract.id,
                     reference_type="DriverContract",
@@ -3194,12 +3195,13 @@ def driver_contracts_edit(id):
         session.flush()
         from src.core.models.base_models import User, Notification
         from src.web.app import user_is_admin
+        driver_name = contract.driver.full_name_ar if contract.driver else "السائق"
         for user in session.query(User).filter(User.is_deleted == False, User.is_active == True).all():
             if user_is_admin(user):
                 session.add(Notification(
                     user_id=user.id,
-                    title="عقد سائق بانتظار اعتماد المدير التنفيذي",
-                    message=f"تمت إعادة إرسال العقد {contract.contract_number} بعد التعديل.",
+                    title=f"عقد السائق بانتظار اعتماد المدير التنفيذي: {driver_name}",
+                    message=f"تمت إعادة إرسال العقد {contract.contract_number} للسائق {driver_name} بعد التعديل.",
                     notification_type="driver_contract_approval",
                     reference_id=contract.id,
                     reference_type="DriverContract",
@@ -3229,12 +3231,13 @@ def driver_contract_approve_administrative(contract_id):
         contract.status = "pending_executive"
         from src.core.models.base_models import User, Notification
         from src.web.app import user_is_admin
+        driver_name = contract.driver.full_name_ar if contract.driver else "السائق"
         for user in session.query(User).filter(User.is_deleted == False, User.is_active == True).all():
             if user_is_admin(user):
                 session.add(Notification(
                     user_id=user.id,
-                    title="عقد سائق بانتظار اعتماد المدير التنفيذي",
-                    message=f"العقد {contract.contract_number} جاهز للاعتماد النهائي.",
+                    title=f"عقد السائق بانتظار اعتماد المدير التنفيذي: {driver_name}",
+                    message=f"العقد {contract.contract_number} الخاص بالسائق {driver_name} جاهز للاعتماد النهائي.",
                     notification_type="driver_contract_approval",
                     reference_id=contract.id,
                     reference_type="DriverContract",
@@ -3271,10 +3274,11 @@ def driver_contract_approve_executive(contract_id):
         contract.rejected_at = None
         from src.core.models.base_models import Notification
         if contract.administrative_approved_by:
+            driver_name = contract.driver.full_name_ar if contract.driver else "السائق"
             session.add(Notification(
                 user_id=contract.administrative_approved_by,
-                title="تم اعتماد عقد السائق",
-                message=f"تم اعتماد العقد {contract.contract_number} من المدير التنفيذي، وأصبح جاهزًا للإصدار والطباعة.",
+                title=f"تم اعتماد عقد السائق: {driver_name}",
+                message=f"تم اعتماد العقد {contract.contract_number} للسائق {driver_name} من المدير التنفيذي، وأصبح جاهزًا للإصدار والطباعة.",
                 notification_type="driver_contract_approved",
                 reference_id=contract.id,
                 reference_type="DriverContract",
@@ -3306,10 +3310,11 @@ def driver_contract_reject_executive(contract_id):
     contract.rejected_at = datetime.utcnow()
     from src.core.models.base_models import Notification
     if contract.administrative_approved_by:
+        driver_name = contract.driver.full_name_ar if contract.driver else "السائق"
         session.add(Notification(
             user_id=contract.administrative_approved_by,
-            title="تم رفض عقد السائق",
-            message=f"تم رفض العقد {contract.contract_number}. السبب: {reason}",
+            title=f"تم رفض عقد السائق: {driver_name}",
+            message=f"تم رفض العقد {contract.contract_number} للسائق {driver_name}. السبب: {reason}",
             notification_type="driver_contract_rejected",
             reference_id=contract.id,
             reference_type="DriverContract",
@@ -3888,6 +3893,26 @@ def notifications_list():
     if user_is_admin(current_user):
         from src.core.models.base_models import Driver
         from src.core.models.hr_models import DriverContract
+        driver_notification_types = (
+            "driver_pending_executive", "driver_approved", "driver_rejected",
+            "driver_contract_required", "driver_contract_approval",
+            "driver_contract_approved", "driver_contract_rejected",
+        )
+        old_driver_notifications = session.query(Notification).filter(
+            Notification.user_id == current_user.id,
+            Notification.notification_type.in_(driver_notification_types),
+        ).all()
+        for notice in old_driver_notifications:
+            driver = None
+            if notice.reference_type == "Driver" and notice.reference_id:
+                driver = session.query(Driver).filter(Driver.id == notice.reference_id).first()
+            elif notice.reference_type == "DriverContract" and notice.reference_id:
+                linked_contract = session.query(DriverContract).filter(DriverContract.id == notice.reference_id).first()
+                driver = linked_contract.driver if linked_contract else None
+            if driver and driver.full_name_ar not in (notice.title or ""):
+                notice.title = f"{notice.title}: {driver.full_name_ar}"
+            if driver and driver.full_name_ar not in (notice.message or ""):
+                notice.message = f"السائق: {driver.full_name_ar} ({driver.driver_number}) — {notice.message or ''}".strip(" —")
         existing_driver_refs = {
             row[0] for row in session.query(Notification.reference_id).filter(
                 Notification.user_id == current_user.id,
@@ -3905,7 +3930,7 @@ def notifications_list():
             if driver.id not in contracted_driver_ids and driver.id not in existing_driver_refs:
                 session.add(Notification(
                     user_id=current_user.id,
-                    title="سائق بانتظار عقد العمل",
+                    title=f"سائق بانتظار عقد العمل: {driver.full_name_ar}",
                     message=f"السائق {driver.full_name_ar} ({driver.driver_number}) معتمد وينتظر إنشاء عقد العمل.",
                     notification_type="driver_contract_required",
                     reference_id=driver.id,
@@ -3925,8 +3950,8 @@ def notifications_list():
             if contract.id not in existing_contract_refs:
                 session.add(Notification(
                     user_id=current_user.id,
-                    title="عقد سائق بانتظار اعتماد المدير التنفيذي",
-                    message=f"العقد {contract.contract_number} بانتظار اعتمادك.",
+                    title=f"عقد السائق بانتظار اعتماد المدير التنفيذي: {contract.driver.full_name_ar if contract.driver else 'السائق'}",
+                    message=f"العقد {contract.contract_number} الخاص بالسائق {contract.driver.full_name_ar if contract.driver else 'السائق'} بانتظار اعتمادك.",
                     notification_type="driver_contract_approval",
                     reference_id=contract.id,
                     reference_type="DriverContract",

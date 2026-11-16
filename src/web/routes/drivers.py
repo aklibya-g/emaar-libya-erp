@@ -426,7 +426,7 @@ def drivers_add():
             _notify(
                 session,
                 _admin_user_ids(session),
-                "سائق جديد بانتظار الاعتماد",
+                f"سائق جديد بانتظار الاعتماد: {full_name_ar}",
                 f"تمت إضافة السائق: {full_name_ar} ({driver_number}) — برجاء الموافقة عليه",
                 "driver_pending_executive",
                 driver.id,
@@ -630,7 +630,7 @@ def drivers_approve(id):
     _notify(
         session,
         _movement_user_ids(session),
-        "تم اعتماد السائق",
+        f"تم اعتماد السائق: {driver.full_name_ar}",
         f"تم اعتماد السائق: {driver.full_name_ar} ({driver.driver_number}) من قبل المدير التنفيذي",
         "driver_approved",
         driver.id,
@@ -646,7 +646,7 @@ def drivers_approve(id):
     _notify(
         session,
         _admin_user_ids(session),
-        "سائقون بانتظار عقود العمل",
+        f"سائق بانتظار عقد العمل: {driver.full_name_ar}",
         f"تم اعتماد السائق {driver.full_name_ar}. يوجد حاليًا {waiting_contract_count} سائق بانتظار إنشاء عقد عمل.",
         "driver_contract_required",
         driver.id,
@@ -685,7 +685,7 @@ def drivers_reject(id):
     _notify(
         session,
         _movement_user_ids(session),
-        "تم رفض سائق من قبل المدير التنفيذي",
+        f"تم رفض السائق: {driver.full_name_ar}",
         f"تم رفض السائق: {driver.full_name_ar} ({driver.driver_number}) — السبب: {reason}",
         "driver_rejected",
         driver.id,
@@ -733,7 +733,7 @@ def drivers_resend(id):
     _notify(
         session,
         _admin_user_ids(session),
-        "تمت إعادة إرسال سائق للمراجعة",
+        f"تمت إعادة إرسال السائق للمراجعة: {driver.full_name_ar}",
         f"السائق: {driver.full_name_ar} ({driver.driver_number}) — بانتظار الموافقة",
         "driver_pending_executive",
         driver.id,
