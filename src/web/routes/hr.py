@@ -3136,7 +3136,25 @@ def driver_contracts_edit(id):
         contract.terms_and_conditions = request.form.get("terms_and_conditions", "").strip() or None
         contract.approved_by = request.form.get("approved_by", "").strip() or None
         contract.notes = request.form.get("notes", "").strip() or None
-        contract.status = "draft"
+        contract.status = "pending_executive"
+        contract.administrative_approved_by = current_user.id
+        contract.administrative_approved_at = datetime.utcnow()
+        contract.rejection_reason = None
+        contract.rejected_by = None
+        contract.rejected_at = None
+        session.flush()
+        from src.core.models.base_models import User, Notification
+        from src.web.app import user_is_admin
+        for user in session.query(User).filter(User.is_deleted == False, User.is_active == True).all():
+            if user_is_admin(user):
+                session.add(Notification(
+                    user_id=user.id,
+                    title="عقد سائق بانتظار اعتماد المدير التنفيذي",
+                    message=f"تمت إعادة إرسال العقد {contract.contract_number} بعد التعديل.",
+                    notification_type="driver_contract_approval",
+                    reference_id=contract.id,
+                    reference_type="DriverContract",
+                ))
         session.commit()
         flash("تم تعديل العقد بنجاح", "success")
         return redirect(url_for("hr.driver_contracts_list"))
@@ -3188,17 +3206,84 @@ def driver_contract_approve_executive(contract_id):
     contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
     if not contract:
         flash("العقد غير موجود", "danger")
-    elif contract.status != "pending_executive" or not contract.administrative_approved_at:
+    elif contract.status not in ("draft", "pending_executive"):
         flash("يجب اعتماد العقد إداريًا أولًا", "warning")
     else:
+        if not contract.administrative_approved_at:
+            contract.administrative_approved_by = contract.created_by
+            contract.administrative_approved_at = contract.created_at or datetime.utcnow()
         contract.executive_approved_by = current_user.id
         contract.executive_approved_at = datetime.utcnow()
         contract.approved_by = current_user.full_name_ar or current_user.username
         contract.approval_date = date.today()
         contract.status = "approved"
+        contract.rejection_reason = None
+        contract.rejected_by = None
+        contract.rejected_at = None
+        from src.core.models.base_models import Notification
+        if contract.administrative_approved_by:
+            session.add(Notification(
+                user_id=contract.administrative_approved_by,
+                title="تم اعتماد عقد السائق",
+                message=f"تم اعتماد العقد {contract.contract_number} من المدير التنفيذي، وأصبح جاهزًا للإصدار والطباعة.",
+                notification_type="driver_contract_approved",
+                reference_id=contract.id,
+                reference_type="DriverContract",
+            ))
         session.commit()
         flash("تم اعتماد العقد نهائيًا، وأصبح جاهزًا للطباعة", "success")
     return redirect(url_for("hr.driver_contracts_list"))
+
+
+@hr_bp.route("/driver-contracts/<contract_id>/reject-executive", methods=["POST"])
+@login_required
+def driver_contract_reject_executive(contract_id):
+    from src.web.app import user_is_admin
+    if not user_is_admin(current_user):
+        flash("رفض العقد متاح لمدير النظام بصفته المدير التنفيذي فقط", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    reason = request.form.get("rejection_reason", "").strip()
+    if not reason:
+        flash("سبب رفض العقد مطلوب", "danger")
+        return redirect(url_for("hr.driver_contract_approval", contract_id=contract_id))
+    session = get_web_session()
+    contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
+    if not contract or contract.status not in ("draft", "pending_executive"):
+        flash("العقد غير موجود أو لا ينتظر اعتماد المدير التنفيذي", "warning")
+        return redirect(url_for("hr.driver_contracts_list"))
+    contract.status = "rejected"
+    contract.rejection_reason = reason
+    contract.rejected_by = current_user.id
+    contract.rejected_at = datetime.utcnow()
+    from src.core.models.base_models import Notification
+    if contract.administrative_approved_by:
+        session.add(Notification(
+            user_id=contract.administrative_approved_by,
+            title="تم رفض عقد السائق",
+            message=f"تم رفض العقد {contract.contract_number}. السبب: {reason}",
+            notification_type="driver_contract_rejected",
+            reference_id=contract.id,
+            reference_type="DriverContract",
+        ))
+    session.commit()
+    flash("تم رفض العقد وإبلاغ الشؤون الإدارية بالسبب", "warning")
+    return redirect(url_for("hr.driver_contracts_list"))
+
+
+@hr_bp.route("/driver-contracts/<contract_id>/approval")
+@login_required
+def driver_contract_approval(contract_id):
+    from src.web.app import user_is_admin
+    session = get_web_session()
+    contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
+    if not contract:
+        flash("العقد غير موجود", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    if not user_is_admin(current_user):
+        flash("صفحة اعتماد العقود مخصصة لمدير النظام", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    terms = json.loads(contract.terms_snapshot or "[]")
+    return render_template("hr/driver_contract_approval.html", contract=contract, driver=contract.driver, terms=terms)
 
 
 @hr_bp.route("/driver-contracts/<contract_id>/signed-upload", methods=["POST"])
@@ -3779,7 +3864,9 @@ def notification_read(id):
         session.commit()
         if notif.notification_type == "leave_pending_executive" and notif.reference_id:
             return redirect(url_for("hr.leave_list", tab="pending_executive"))
-        if notif.notification_type in ("driver_contract_approval", "driver_contract_pending", "driver_contract_required") and notif.reference_id:
+        if notif.notification_type == "driver_contract_approval" and notif.reference_id:
+            return redirect(url_for("hr.driver_contract_approval", contract_id=notif.reference_id))
+        if notif.notification_type in ("driver_contract_pending", "driver_contract_required", "driver_contract_approved", "driver_contract_rejected") and notif.reference_id:
             return redirect(url_for("hr.driver_contracts_list"))
         if notif.notification_type == "finance_claim_pending" and notif.reference_id:
             return redirect(url_for("finance.claim_detail", claim_id=notif.reference_id))

@@ -39,7 +39,13 @@
                 {% elif n.notification_type == 'driver_approved' %}
                 <i class="bi bi-patch-check text-success me-2" style="font-size:18px"></i>
                 {% elif n.notification_type == 'driver_rejected' %}
-                <i class="bi bi-x-octagon text-danger me-2" style="font-size:18px"></i>
+                 <i class="bi bi-x-octagon text-danger me-2" style="font-size:18px"></i>
+                {% elif n.notification_type == 'driver_contract_approval' %}
+                 <i class="bi bi-file-earmark-check text-primary me-2" style="font-size:18px"></i>
+                {% elif n.notification_type == 'driver_contract_approved' %}
+                 <i class="bi bi-check-circle text-success me-2" style="font-size:18px"></i>
+                {% elif n.notification_type == 'driver_contract_rejected' %}
+                 <i class="bi bi-file-earmark-x text-danger me-2" style="font-size:18px"></i>
 {% elif n.notification_type == 'driver_comment' %}
 <i class="bi bi-chat-dots text-info me-2" style="font-size:18px"></i>
 {% elif n.notification_type == 'points_deduction' %}

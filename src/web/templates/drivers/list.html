@@ -310,6 +310,8 @@
                 <span class="badge" style="background:rgba(245,158,11,0.14);color:#b45309;font-weight:600;padding:6px 12px;border-radius:8px"><i class="bi bi-file-earmark-lock me-1"></i>اعتماد المدير التنفيذي</span>
               {% elif driver_contract and driver_contract.status == 'approved' %}
                 <span class="badge" style="background:rgba(13,110,253,0.12);color:#0d6efd;font-weight:600;padding:6px 12px;border-radius:8px"><i class="bi bi-file-earmark-check me-1"></i>معتمد — بانتظار إصدار العقد</span>
+              {% elif driver_contract and driver_contract.status == 'rejected' %}
+                <span class="badge" style="background:rgba(239,68,68,0.12);color:#dc2626;font-weight:600;padding:6px 12px;border-radius:8px" title="{{ driver_contract.rejection_reason or '' }}"><i class="bi bi-x-circle me-1"></i>عقد مرفوض — يحتاج تعديل</span>
               {% elif drv.status == 'active' %}
                 <span class="badge" style="background:rgba(72,187,120,0.12);color:var(--accent-green);font-weight:600;padding:6px 12px;border-radius:8px">نشط</span>
               {% elif drv.status == 'pending' %}
