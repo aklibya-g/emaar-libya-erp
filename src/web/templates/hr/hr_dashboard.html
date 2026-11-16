@@ -363,24 +363,45 @@
     </div>
   </div>
 
-  <!-- العقود -->
+  <!-- إدارة العقود -->
   <div class="col-lg-4 col-md-6">
     <div class="card h-100">
       <div class="card-header bg-transparent d-flex align-items-center gap-2">
         <div class="stat-icon" style="background:rgba(118,228,247,0.12);color:var(--accent-cyan);width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center">
           <i class="bi bi-file-earmark-text"></i>
         </div>
-        <h6 class="mb-0">العقود</h6>
+        <h6 class="mb-0">إدارة العقود</h6>
       </div>
       <div class="card-body">
-        <p class="text-muted small mb-3">إدارة عقود العمل والتجديدات</p>
+        <p class="text-muted small mb-3">مركز موحد لعقود الموظفين والسائقين والتجديدات</p>
         <div class="d-grid gap-2">
           <a href="{{ url_for('hr.contracts_list') }}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-list-ul me-1"></i>قائمة العقود
+            <i class="bi bi-grid-1x2 me-1"></i>مركز إدارة كل العقود
           </a>
-          <a href="{{ url_for('hr.driver_contracts_add') }}" class="btn btn-outline-success btn-sm">
-            <i class="bi bi-plus-circle me-1"></i>عقد جديد سائقين
-          </a>
+          <div class="row g-2">
+            <div class="col-6">
+              <a href="{{ url_for('hr.contracts_list', contract_type='employee') }}" class="btn btn-outline-info btn-sm w-100">
+                <i class="bi bi-person-badge me-1"></i>عقود الموظفين
+              </a>
+            </div>
+            <div class="col-6">
+              <a href="{{ url_for('hr.contracts_list', contract_type='driver') }}" class="btn btn-outline-success btn-sm w-100">
+                <i class="bi bi-bus-front me-1"></i>عقود السائقين
+              </a>
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <a href="{{ url_for('hr.contracts_add') }}" class="btn btn-outline-primary btn-sm w-100">
+                <i class="bi bi-person-plus me-1"></i>عقد موظف جديد
+              </a>
+            </div>
+            <div class="col-6">
+              <a href="{{ url_for('hr.driver_contracts_add') }}" class="btn btn-outline-success btn-sm w-100">
+                <i class="bi bi-person-plus me-1"></i>عقد سائق جديد
+              </a>
+            </div>
+          </div>
           <a href="{{ url_for('hr.contract_types_page') }}" class="btn btn-outline-warning btn-sm">
             <i class="bi bi-tags me-1"></i>أنواع وتصنيفات العقود
           </a>
