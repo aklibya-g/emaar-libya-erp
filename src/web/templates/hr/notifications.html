@@ -1,82 +1,10 @@
 {% extends "layouts/base.html" %}
 {% block title %}الإشعارات | شركة اعمار ليبيا لنقل الركاب{% endblock %}
-{% block content %}
-<div class="page-header d-flex justify-content-between align-items-center mb-4">
-  <h4 class="page-title"><i class="bi bi-bell me-2"></i>الإشعارات</h4>
-  <a href="{{ url_for('dashboard.dashboard_view') }}" class="back-btn-header">
-    <i class="bi bi-arrow-right"></i> لوحة التحكم
-  </a>
-</div>
-
-<div class="card">
-  <div class="card-body p-0">
-    {% if notifications %}
-    <div class="list-group list-group-flush">
-      {% for n in notifications %}
-      <form method="POST" action="{{ url_for('hr.notification_read', id=n.id) }}" class="list-group-item list-group-item-action {{ 'bg-primary bg-opacity-10 border-primary' if not n.is_read else '' }}" style="cursor:pointer;">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="btn btn-link text-decoration-none text-start w-100 p-0" style="background:none;border:none;">
-          <div class="d-flex justify-content-between align-items-start">
-            <div class="flex-grow-1">
-              <div class="d-flex align-items-center mb-1">
-                {% if not n.is_read %}
-                <span class="badge bg-primary rounded-pill me-2" style="font-size:8px;padding:3px 6px;">جديد</span>
-                {% endif %}
-                {% if n.notification_type == 'leave_pending_executive' %}
-                <i class="bi bi-calendar2-check text-success me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'leave_approved' %}
-                <i class="bi bi-check-circle text-success me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'leave_rejected' %}
-                <i class="bi bi-x-circle text-danger me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'work_order_awaiting_movement' %}
-                <i class="bi bi-truck text-primary me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'finance_claim_pending' %}
-                <i class="bi bi-wallet2 text-warning me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'finance_claim_fully_collected' %}
-                <i class="bi bi-cash-coin text-success me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'driver_pending_executive' %}
-                <i class="bi bi-person-badge text-warning me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'driver_approved' %}
-                <i class="bi bi-patch-check text-success me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'driver_rejected' %}
-                 <i class="bi bi-x-octagon text-danger me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'driver_contract_approval' %}
-                 <i class="bi bi-file-earmark-check text-primary me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'driver_contract_approved' %}
-                 <i class="bi bi-check-circle text-success me-2" style="font-size:18px"></i>
-                {% elif n.notification_type == 'driver_contract_rejected' %}
-                 <i class="bi bi-file-earmark-x text-danger me-2" style="font-size:18px"></i>
-{% elif n.notification_type == 'driver_comment' %}
-<i class="bi bi-chat-dots text-info me-2" style="font-size:18px"></i>
-{% elif n.notification_type == 'points_deduction' %}
-<i class="bi bi-dash-circle-fill text-danger me-2" style="font-size:18px"></i>
-{% elif n.notification_type == 'points_reward' %}
-<i class="bi bi-gift text-success me-2" style="font-size:18px"></i>
-                {% else %}
-                <i class="bi bi-info-circle text-info me-2" style="font-size:18px"></i>
-                {% endif %}
-                <span class="fw-bold {{ 'text-primary' if not n.is_read else 'text-dark' }}">{{ n.title }}</span>
-              </div>
-              {% if n.message %}
-              <p class="mb-1 text-muted small" style="line-height:1.6">{{ n.message }}</p>
-              {% endif %}
-            </div>
-            <small class="text-muted text-nowrap me-3" style="white-space:nowrap">
-              {% if n.created_at %}
-                {{ n.created_at.strftime('%Y-%m-%d %H:%M') }}
-              {% endif %}
-            </small>
-          </div>
-        </button>
-      </form>
-      {% endfor %}
-    </div>
-    {% else %}
-    <div class="text-center py-5">
-      <i class="bi bi-bell-slash text-muted" style="font-size:48px"></i>
-      <p class="text-muted mt-3">لا توجد إشعارات</p>
-    </div>
-    {% endif %}
-  </div>
-</div>
-{% endblock %}
+{% block extra_css %}<style>
+.notifications-page{max-width:1180px;margin:auto}.notice-hero{background:linear-gradient(135deg,#092f53,#146c94);color:#fff;border-radius:24px;padding:25px 28px;box-shadow:0 14px 35px #0b315533}.notice-hero h3{font-weight:800;margin:0}.notice-hero p{color:#c8e6f5;margin:6px 0 0}.notice-stat{background:#ffffff1c;border:1px solid #ffffff30;border-radius:15px;padding:12px 18px;text-align:center;min-width:100px}.notice-stat strong{display:block;font-size:24px}.notice-tools{background:#fff;border:1px solid #e3eaf2;border-radius:18px;padding:14px;margin-top:16px;box-shadow:0 5px 18px #0f172a0b}.notice-search{border:1px solid #d7e0ea;border-radius:11px;padding:10px 13px;width:100%;outline:0}.notice-tabs{display:flex;gap:8px;margin-top:12px}.notice-tab{border:0;background:#f1f5f9;color:#64748b;border-radius:10px;padding:8px 15px;font-weight:700}.notice-tab.active{background:#0b5670;color:#fff}.notice-card{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid #e3eaf2;border-radius:16px;padding:15px;margin-top:10px;transition:.2s}.notice-card.unread{border-right:4px solid #168aad;background:#f5fbff}.notice-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#e0f2fe;color:#0369a1;font-size:19px;flex:none}.notice-content{flex:1;min-width:0}.notice-content h6{font-weight:800;margin:1px 0 5px;color:#172033}.notice-content p{font-size:12px;color:#64748b;margin:0;line-height:1.8}.notice-meta{font-size:11px;color:#94a3b8;white-space:nowrap}.notice-actions{display:flex;gap:5px;align-items:center}.notice-actions button{border:0;background:#f8fafc;color:#64748b;border-radius:9px;padding:7px 9px}.notice-actions .delete{color:#dc2626}.notice-empty{text-align:center;padding:55px;color:#94a3b8;background:#fff;border-radius:18px;margin-top:14px}
+</style>{% endblock %}
+{% block content %}<div class="notifications-page">
+<div class="notice-hero d-flex justify-content-between align-items-center gap-3"><div><h3><i class="bi bi-bell-fill me-2"></i>مركز الإشعارات</h3><p>متابعة التنبيهات الإدارية والمهام التي تحتاج إلى إجراء.</p></div><div class="notice-stat"><strong>{{ unread_count }}</strong><span>غير مقروء</span></div></div>
+<div class="notice-tools"><div class="d-flex gap-2 align-items-center"><i class="bi bi-search text-muted"></i><input id="noticeSearch" class="notice-search" placeholder="ابحث في العنوان أو التفاصيل..."><form method="POST" action="{{ url_for('hr.notifications_read_all') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-primary text-nowrap"><i class="bi bi-check2-all"></i> تحديد الكل مقروء</button></form></div><div class="d-flex justify-content-between align-items-center"><div class="notice-tabs"><button class="notice-tab active" data-filter="all">الكل <span>{{ notifications|length }}</span></button><button class="notice-tab" data-filter="unread">الجديدة <span>{{ unread_count }}</span></button><button class="notice-tab" data-filter="read">المكتملة</button></div><form method="POST" action="{{ url_for('hr.notifications_delete_completed') }}" onsubmit="return confirm('نقل كل الإشعارات المكتملة إلى السلة؟')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash3"></i> مسح المكتملة</button></form></div></div>
+<div id="noticeList">{% for n in notifications %}<div class="notice-card {{ 'unread' if not n.is_read else '' }}" data-state="{{ 'unread' if not n.is_read else 'read' }}" data-search="{{ (n.title ~ ' ' ~ (n.message or ''))|lower }}"><div class="notice-icon"><i class="bi bi-{{ 'bell' if not n.is_read else 'check2-circle' }}"></i></div><div class="notice-content"><div class="d-flex justify-content-between gap-2"><h6>{% if not n.is_read %}<span class="badge bg-primary me-1">جديد</span>{% endif %}{{ n.title }}</h6><span class="notice-meta">{{ n.created_at.strftime('%Y-%m-%d %H:%M') if n.created_at else '' }}</span></div><p>{{ n.message or 'لا توجد تفاصيل إضافية.' }}</p></div><div class="notice-actions">{% if not n.is_read %}<form method="POST" action="{{ url_for('hr.notification_read', id=n.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button title="فتح وتحديد كمقروء"><i class="bi bi-box-arrow-up-left"></i></button></form>{% else %}<form method="POST" action="{{ url_for('hr.notification_delete', id=n.id) }}" onsubmit="return confirm('نقل الإشعار إلى سلة المحذوفات؟')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="delete" title="نقل إلى السلة"><i class="bi bi-trash3"></i></button></form>{% endif %}</div></div>{% else %}<div class="notice-empty"><i class="bi bi-bell-slash fs-1"></i><p class="mt-2">لا توجد إشعارات حاليًا</p></div>{% endfor %}</div></div>
+<script>const search=document.getElementById('noticeSearch'), cards=[...document.querySelectorAll('.notice-card')]; function apply(){const q=(search.value||'').toLowerCase().trim(), f=document.querySelector('.notice-tab.active').dataset.filter; cards.forEach(c=>c.style.display=((!q||c.dataset.search.includes(q))&&(f==='all'||c.dataset.state===f))?'flex':'none')} search.addEventListener('input',apply); document.querySelectorAll('.notice-tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.notice-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');apply()}));</script>{% endblock %}

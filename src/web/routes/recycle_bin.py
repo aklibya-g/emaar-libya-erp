@@ -12,7 +12,7 @@ from src.core.models.marketing_models import WorkOrder, WorkOrderBus
 recycle_bp = Blueprint("recycle", __name__, url_prefix="/recycle-bin")
 
 
-def add_to_recycle_bin(session, item_type, item_id, item_number=None, item_title=None):
+def add_to_recycle_bin(session, item_type, item_id, item_number=None, item_title=None, original_data=None):
     """اضافة عنصر الى سلة المحذوفات"""
     deleted = DeletedItem(
         item_type=item_type,
@@ -21,6 +21,7 @@ def add_to_recycle_bin(session, item_type, item_id, item_number=None, item_title
         item_title=item_title,
         deleted_by=current_user.full_name_ar if current_user.is_authenticated else None,
         deleted_by_user_id=current_user.id if current_user.is_authenticated else None,
+        original_data=json.dumps(original_data, ensure_ascii=False) if original_data is not None else None,
     )
     session.add(deleted)
 
@@ -99,6 +100,30 @@ def restore_item(item_id):
                 flash(f"تمت استعادة الجهة {client.name_ar}", "success")
             else:
                 flash("الجهة غير موجودة في قاعدة البيانات", "danger")
+
+        elif deleted.item_type == "notification":
+            from src.core.models.base_models import Notification
+            data = json.loads(deleted.original_data or "{}")
+            if data.get("user_id") != current_user.id:
+                flash("لا يمكن استعادة إشعار مستخدم آخر", "danger")
+            elif session.query(Notification).filter(Notification.id == data.get("id")).first():
+                flash("الإشعار موجود مسبقًا", "warning")
+            else:
+                created_at = None
+                if data.get("created_at"):
+                    created_at = datetime.fromisoformat(data["created_at"])
+                notification = Notification(
+                    id=data.get("id"), user_id=data["user_id"], title=data.get("title") or "إشعار",
+                    message=data.get("message"), notification_type=data.get("notification_type") or "general",
+                    reference_id=data.get("reference_id"), reference_type=data.get("reference_type"),
+                    is_read=bool(data.get("is_read", True)), read_at=datetime.fromisoformat(data["read_at"]) if data.get("read_at") else None,
+                )
+                if created_at:
+                    notification.created_at = created_at
+                session.add(notification)
+                session.delete(deleted)
+                session.commit()
+                flash("تمت استعادة الإشعار", "success")
 
         else:
             # حذف نهائي من سلة المحذوفات فقط

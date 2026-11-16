@@ -33,5 +33,6 @@
     {% for term in terms %}<section class="term"><span class="term-number">{{ loop.index }}</span><span class="term-title">{{ term.title }}</span><div class="term-body">{{ term.body }}</div></section>{% else %}<p class="intro">لا توجد بنود فعالة حاليًا.</p>{% endfor %}
     <footer class="footer"><span>الشؤون الإدارية — بنود عقود السائقين</span><span>نسخة عرض رسمية</span></footer>
   </main>
+{% include "layouts/print_hook.html" %}
 </body>
 </html>

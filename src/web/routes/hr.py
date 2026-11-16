@@ -3998,6 +3998,52 @@ def notifications_list():
     return render_template("hr/notifications.html", notifications=notifications, unread_count=unread_count)
 
 
+def _notification_backup(notif):
+    return {
+        "id": notif.id, "user_id": notif.user_id, "title": notif.title, "message": notif.message,
+        "notification_type": notif.notification_type, "reference_id": notif.reference_id,
+        "reference_type": notif.reference_type, "is_read": notif.is_read,
+        "read_at": notif.read_at.isoformat() if notif.read_at else None,
+        "created_at": notif.created_at.isoformat() if notif.created_at else None,
+    }
+
+
+@hr_bp.route("/notifications/delete/<id>", methods=["POST"])
+@login_required
+def notification_delete(id):
+    session = get_web_session()
+    notif = session.query(Notification).filter(Notification.id == id, Notification.user_id == current_user.id).first()
+    if not notif:
+        flash("الإشعار غير موجود", "danger")
+    elif not notif.is_read:
+        flash("لا يمكن حذف الإشعار إلا بعد قراءته", "warning")
+    else:
+        from src.web.routes.recycle_bin import add_to_recycle_bin
+        add_to_recycle_bin(session, "notification", notif.id, item_title=notif.title, original_data=_notification_backup(notif))
+        session.delete(notif)
+        session.commit()
+        flash("تم نقل الإشعار إلى سلة المحذوفات", "success")
+    return redirect(url_for("hr.notifications_list"))
+
+
+@hr_bp.route("/notifications/delete-completed", methods=["POST"])
+@login_required
+def notifications_delete_completed():
+    session = get_web_session()
+    ids = request.form.getlist("notification_ids")
+    query = session.query(Notification).filter(Notification.user_id == current_user.id, Notification.is_read == True)
+    if ids:
+        query = query.filter(Notification.id.in_(ids))
+    notifications = query.all()
+    from src.web.routes.recycle_bin import add_to_recycle_bin
+    for notif in notifications:
+        add_to_recycle_bin(session, "notification", notif.id, item_title=notif.title, original_data=_notification_backup(notif))
+        session.delete(notif)
+    session.commit()
+    flash(f"تم نقل {len(notifications)} إشعار مكتمل إلى سلة المحذوفات", "success")
+    return redirect(url_for("hr.notifications_list"))
+
+
 @hr_bp.route("/notifications/read/<id>", methods=["POST"])
 @login_required
 def notification_read(id):
