@@ -114,9 +114,9 @@ def driver_list():
 
         # إحصاءات البانر (على جميع السائقين بغض النظر عن الفلاتر)
         all_rows = session.query(Driver).filter(Driver.is_deleted == False, Driver.status != "rejected").all()
-        active_contracts = session.query(DriverContract).filter(
-            DriverContract.status == "active"
-        ).order_by(DriverContract.start_date.desc()).all()
+        active_contracts = session.query(DriverContract).order_by(
+            DriverContract.created_at.desc()
+        ).all()
         contract_map = {}
         for contract in active_contracts:
             contract_map.setdefault(contract.driver_id, contract)
