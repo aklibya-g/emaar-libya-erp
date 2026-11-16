@@ -2,6 +2,26 @@
 {% block title %}{{ page_title }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 
 {% block content %}
+<style>
+  #clientsTable th[data-sort] {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    position: relative;
+  }
+  #clientsTable th[data-sort]::after {
+    content: '↕';
+    color: #dc3545;
+    font-size: 12px;
+    margin-right: 5px;
+    opacity: .75;
+  }
+  #clientsTable th[data-sort].sorted-asc::after { content: '↑'; }
+  #clientsTable th[data-sort].sorted-desc::after { content: '↓'; }
+  #clientsTable th[data-sort]:hover { background: #e9f2ff; }
+  #clientsTable th[data-sort] { border-left: 2px solid transparent; }
+  #clientsTable th[data-sort]:hover { border-left-color: #94a3b8; }
+</style>
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
     <div class="d-flex align-items-center gap-4">
@@ -41,17 +61,17 @@
   </div>
   <div class="card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover mb-0">
-        <thead>
+       <table class="table table-hover mb-0" id="clientsTable">
+         <thead>
            <tr>
-            <th>رقم العميل</th>
-            <th>اسم الجهة</th>
-            <th>التليفون</th>
-            <th>العنوان</th>
-            <th>التصنيف</th>
-            <th>جهة الاتصال</th>
-            <th>الحالة</th>
-            <th>الاعمال</th>
+             <th data-sort="number" title="نقر: ترتيب — نقر مزدوج: ضبط العرض">رقم العميل</th>
+             <th data-sort="name" title="نقر: ترتيب — نقر مزدوج: ضبط العرض">اسم الجهة</th>
+             <th data-sort="phone" title="نقر: ترتيب — نقر مزدوج: ضبط العرض">التليفون</th>
+             <th data-sort="address" title="نقر: ترتيب — نقر مزدوج: ضبط العرض">العنوان</th>
+             <th data-sort="scope" title="نقر: ترتيب — نقر مزدوج: ضبط العرض">التصنيف</th>
+             <th data-sort="contact" title="نقر: ترتيب — نقر مزدوج: ضبط العرض">جهة الاتصال</th>
+             <th data-sort="status" title="نقر: ترتيب — نقر مزدوج: ضبط العرض">الحالة</th>
+             <th>الاعمال</th>
           </tr>
         </thead>
         <tbody>
@@ -134,5 +154,58 @@ function showClientDetails(row) {
   });
   new bootstrap.Modal(document.getElementById('clientDetailsModal')).show();
 }
+
+function clientSortValue(row, key) {
+  if (key === 'number') return parseInt(row.dataset.number || '0', 10) || 0;
+  if (key === 'status') return row.cells[6].innerText.trim();
+  return (row.dataset[key] || '').toLocaleLowerCase('ar');
+}
+
+function sortClients(key) {
+  const table = document.getElementById('clientsTable');
+  const body = table.querySelector('tbody');
+  const rows = [...body.querySelectorAll('tr.client-row')];
+  const header = table.querySelector('th[data-sort="' + key + '"]');
+  const ascending = !header.classList.contains('sorted-asc');
+  table.querySelectorAll('th[data-sort]').forEach(function(th) {
+    th.classList.remove('sorted-asc', 'sorted-desc');
+  });
+  header.classList.add(ascending ? 'sorted-asc' : 'sorted-desc');
+  rows.sort(function(a, b) {
+    const av = clientSortValue(a, key);
+    const bv = clientSortValue(b, key);
+    let result;
+    if (typeof av === 'number' && typeof bv === 'number') result = av - bv;
+    else result = String(av).localeCompare(String(bv), 'ar', {numeric: true, sensitivity: 'base'});
+    return ascending ? result : -result;
+  });
+  rows.forEach(function(row) { body.appendChild(row); });
+}
+
+function autoFitClientColumn(header) {
+  const table = document.getElementById('clientsTable');
+  const index = header.cellIndex;
+  const cells = [header].concat([...table.querySelectorAll('tbody tr.client-row')].map(function(row) { return row.cells[index]; }));
+  const width = Math.min(420, Math.max(70, cells.reduce(function(max, cell) {
+    if (!cell) return max;
+    const clone = cell.cloneNode(true);
+    clone.style.cssText = 'position:absolute;visibility:hidden;width:max-content;white-space:nowrap;display:block;';
+    document.body.appendChild(clone);
+    const measured = clone.getBoundingClientRect().width + 28;
+    clone.remove();
+    return Math.max(max, measured);
+  }, 70)));
+  cells.forEach(function(cell) { if (cell) cell.style.width = width + 'px'; });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('#clientsTable th[data-sort]').forEach(function(header) {
+    header.addEventListener('click', function() { sortClients(header.dataset.sort); });
+    header.addEventListener('dblclick', function(event) {
+      event.preventDefault();
+      autoFitClientColumn(header);
+    });
+  });
+});
 </script>
 {% endblock %}
