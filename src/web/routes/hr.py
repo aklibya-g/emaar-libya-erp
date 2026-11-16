@@ -2572,6 +2572,16 @@ def contracts_list():
     session = get_web_session()
     contract_type_filter = request.args.get("contract_type", "").strip()
     search = request.args.get("search", "").strip()
+    employee_contract_type_labels = {
+        "permanent": "دائم", "temporary": "مؤقت", "part_time": "دوام جزئي",
+        "probation": "تحت التجربة", "renewed": "مجدد",
+    }
+    status_labels = {
+        "active": "ساري", "inactive": "متوقف", "expired": "منتهي",
+        "terminated": "منتهٍ", "renewed": "مجدد", "draft": "مسودة",
+        "pending_executive": "بانتظار الاعتماد", "approved": "معتمد",
+        "printed": "تم الإصدار", "signed": "موقّع", "rejected": "مرفوض",
+    }
     
     results = []
     
@@ -2591,13 +2601,16 @@ def contracts_list():
                 "person_name": name,
                 "person_number": num,
                 "contract_type": c.contract_type or "",
+                "contract_type_label": employee_contract_type_labels.get(c.contract_type, c.contract_type or "غير محدد"),
                 "start_date": c.start_date,
                 "end_date": c.end_date,
                 "status": c.status or "",
+                "status_label": status_labels.get(c.status, c.status or "غير محدد"),
                 "type_label": "موظف",
                 "print_url": url_for("hr.contract_print", contract_id=c.id),
                 "detail_url": url_for("hr.contracts_edit", id=c.id),
                 "edit_url": url_for("hr.contracts_edit", id=c.id),
+                "delete_url": url_for("hr.contract_delete", id=c.id),
             })
     
     # Driver contracts
@@ -2619,18 +2632,25 @@ def contracts_list():
                 "person_name": name,
                 "person_number": num,
                 "contract_type": type_map.get(c.contract_type, c.contract_type or ""),
+                "contract_type_label": type_map.get(c.contract_type, c.contract_type or "غير محدد"),
                 "start_date": c.start_date,
                 "end_date": c.end_date,
                 "status": c.status or "",
+                "status_label": status_labels.get(c.status, c.status or "غير محدد"),
                 "type_label": "سائق",
                 "print_url": url_for("hr.driver_contract_print", contract_id=c.id),
                 "detail_url": url_for("hr.driver_contracts_edit", id=c.id),
                 "edit_url": url_for("hr.driver_contracts_edit", id=c.id),
+                "delete_url": url_for("hr.driver_contract_delete", contract_id=c.id),
             })
     
     results.sort(key=lambda x: x["start_date"] or "", reverse=True)
     
-    return render_template("hr/contracts_list.html", contracts=results, search=search, contract_type_filter=contract_type_filter)
+    return render_template(
+        "hr/contracts_list.html", contracts=results, search=search,
+        contract_type_filter=contract_type_filter,
+        can_delete_contracts=_is_administrative_user(current_user),
+    )
 
 
 @hr_bp.route("/contracts/add", methods=["GET", "POST"])
@@ -2894,11 +2914,14 @@ def contract_detail(id):
 @hr_bp.route("/contract/<id>/delete", methods=["POST"])
 @login_required
 def contract_delete(id):
+    if not _is_administrative_user(current_user):
+        flash("حذف العقود متاح للشؤون الإدارية ومدير النظام فقط", "danger")
+        return redirect(url_for("hr.contracts_list"))
     session = get_web_session()
     contract = session.query(Contract).filter(Contract.id == id).first()
     if contract:
         from src.web.routes.recycle_bin import add_to_recycle_bin
-        add_to_recycle_bin(session, "hr_contract", contract.id, item_number=contract.contract_number if hasattr(contract, 'contract_number') else str(id), item_title=contract.title if hasattr(contract, 'title') else str(id))
+        add_to_recycle_bin(session, "hr_contract", contract.id, item_number=contract.contract_number or str(id), item_title=contract.employee.full_name_ar if contract.employee else str(id))
         session.delete(contract)
         session.commit()
         flash("تم حذف العقد بنجاح", "success")
@@ -2984,9 +3007,13 @@ def driver_contract_delete(contract_id):
     contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
     if not contract:
         flash("العقد غير موجود", "danger")
-    elif contract.status not in ("draft", "rejected", "pending_executive"):
-        flash("لا يمكن حذف عقد تم اعتماده أو إصداره؛ حفاظًا على السجل استخدم التعديل أو التجديد", "warning")
     else:
+        from src.web.routes.recycle_bin import add_to_recycle_bin
+        add_to_recycle_bin(
+            session, "hr_driver_contract", contract.id,
+            item_number=contract.contract_number or str(contract.id),
+            item_title=contract.driver.full_name_ar if contract.driver else str(contract.id),
+        )
         session.delete(contract)
         session.commit()
         flash(f"تم حذف العقد {contract.contract_number or ''} بنجاح", "success")

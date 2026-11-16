@@ -1,146 +1,50 @@
 {% extends "layouts/base.html" %}
-{% block title %}العقود | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block title %}مركز إدارة العقود | شركة إعمار ليبيا لنقل الركاب{% endblock %}
+
+{% block extra_css %}
+<style>
+  .contracts-page { max-width: 1380px; margin: 0 auto; }
+  .contracts-hero { position:relative; overflow:hidden; border-radius:22px; padding:25px 28px; margin-bottom:20px; color:#fff; background:linear-gradient(135deg,#1d4ed8,#0e7490 58%,#0891b2); box-shadow:0 14px 34px rgba(14,116,144,.2); }
+  .contracts-hero:before,.contracts-hero:after { content:""; position:absolute; border-radius:50%; background:rgba(255,255,255,.10); pointer-events:none; }
+  .contracts-hero:before { width:280px; height:280px; left:-110px; top:-160px; }.contracts-hero:after { width:170px; height:170px; right:-45px; bottom:-95px; }
+  .contracts-hero-content { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+  .contracts-kicker { font-size:12px; font-weight:700; opacity:.84; margin-bottom:7px; }.contracts-title { margin:0 0 7px; font-size:25px; font-weight:900; }.contracts-subtitle { margin:0; font-size:13px; opacity:.88; }
+  .contracts-hero-icon { width:68px; height:68px; display:flex; align-items:center; justify-content:center; border-radius:19px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); font-size:32px; }
+  .contracts-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; position:relative; z-index:1; }.contracts-actions a { border-radius:9px; padding:8px 12px; font-size:12px; font-weight:800; text-decoration:none; }.contracts-actions .employee { color:#1e40af; background:#fff; }.contracts-actions .driver { color:#065f46; background:#bbf7d0; }.contracts-actions .back { color:#fff; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); }
+  .contracts-filter { padding:15px; margin-bottom:18px; border:1px solid var(--border-color); border-radius:15px; background:var(--bg-card); box-shadow:var(--shadow-sm); }.contracts-filter .form-control,.contracts-filter .form-select { min-height:42px; border-radius:10px; }.contracts-filter .btn { min-height:42px; border-radius:10px; font-weight:700; }
+  .contracts-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:18px; }.contract-stat { display:flex; align-items:center; gap:12px; padding:15px; border:1px solid var(--border-color); border-radius:15px; background:var(--bg-card); box-shadow:var(--shadow-sm); }.contract-stat .ico { width:42px; height:42px; display:flex; align-items:center; justify-content:center; border-radius:12px; font-size:21px; }.contract-stat .num { color:var(--text-primary); font-size:24px; font-weight:900; line-height:1; }.contract-stat .label { margin-top:5px; color:var(--text-muted); font-size:11px; }.ico-blue { color:#2563eb; background:rgba(37,99,235,.10); }.ico-purple { color:#7c3aed; background:rgba(124,58,237,.10); }.ico-teal { color:#0f766e; background:rgba(15,118,110,.10); }.ico-green { color:#16a34a; background:rgba(22,163,74,.10); }
+  .contracts-panel { overflow:hidden; border:1px solid var(--border-color); border-radius:18px; background:var(--bg-card); box-shadow:var(--shadow-sm); }.contracts-panel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 19px; border-bottom:1px solid var(--border-color); }.contracts-panel-title { color:var(--text-primary); font-weight:900; }.contracts-panel-count { color:var(--text-muted); font-size:12px; }.contracts-table-wrap { overflow-x:auto; }.contracts-table { width:100%; min-width:920px; border-collapse:collapse; }.contracts-table th { padding:12px 10px; color:var(--text-secondary); background:var(--bg-hover); border-bottom:1px solid var(--border-color); font-size:11px; font-weight:800; white-space:nowrap; }.contracts-table td { padding:11px 10px; color:var(--text-secondary); border-bottom:1px solid var(--border-light); font-size:12px; vertical-align:middle; }.contracts-table tbody tr:hover { background:var(--bg-hover); }.contracts-table tbody tr:last-child td { border-bottom:0; }
+  .contract-number { display:inline-flex; padding:4px 8px; border-radius:7px; color:var(--text-primary); background:var(--bg-hover); font-weight:800; font-size:11px; }.person-name { color:var(--text-primary); font-weight:800; }.person-number { display:block; margin-top:3px; color:var(--text-muted); font-size:10px; }.kind-pill,.status-pill { display:inline-flex; align-items:center; gap:4px; padding:5px 8px; border-radius:8px; font-size:10.5px; font-weight:800; white-space:nowrap; }.kind-employee { color:#1d4ed8; background:rgba(37,99,235,.11); }.kind-driver { color:#047857; background:rgba(5,150,105,.11); }.status-active,.status-approved,.status-signed { color:#166534; background:#dcfce7; }.status-printed { color:#475569; background:#e2e8f0; }.status-pending,.status-draft { color:#92400e; background:#fef3c7; }.status-expired,.status-terminated,.status-inactive,.status-rejected { color:#b91c1c; background:#fee2e2; }.status-renewed { color:#6d28d9; background:#ede9fe; }.date-cell { white-space:nowrap; font-variant-numeric:tabular-nums; }.date-cell small { display:block; margin-top:3px; color:var(--text-muted); }.contract-actions { display:flex; justify-content:center; align-items:center; gap:5px; }.contract-action { width:29px; height:29px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--border-color); border-radius:7px; color:var(--text-muted); background:var(--bg-input); text-decoration:none; }.contract-action:hover { color:#fff; background:var(--accent); border-color:var(--accent); }.contract-action.delete { color:#dc2626; border-color:rgba(220,38,38,.2); background:rgba(220,38,38,.06); }.contract-action.delete:hover { color:#fff; background:#dc2626; border-color:#dc2626; }.contracts-empty { padding:55px 20px; text-align:center; color:var(--text-muted); }.contracts-empty i { display:block; margin-bottom:10px; font-size:38px; opacity:.55; }
+  @media (max-width: 850px) { .contracts-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }. @media (max-width: 575px) { .contracts-hero { padding:21px 18px; }.contracts-title { font-size:21px; }.contracts-stats { gap:8px; }.contract-stat { padding:11px; }.contract-stat .num { font-size:20px; } }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="page-header d-flex justify-content-between align-items-center mb-4">
-  <h4 class="page-title"><i class="bi bi-file-earmark-text me-2"></i>العقود</h4>
-  <div class="d-flex gap-2">
-    <a href="{{ url_for('hr.contracts_add') }}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>عقد موظف جديد</a>
-    <a href="{{ url_for('hr.driver_contracts_add') }}" class="btn btn-success btn-sm"><i class="bi bi-person-plus me-1"></i>عقد سائق جديد</a>
-    <a href="{{ url_for('hr.hr_dashboard') }}" class="back-btn-header"><i class="bi bi-arrow-right"></i> لوحة الشؤون</a>
-  </div>
-</div>
+<div class="contracts-page">
+  <section class="contracts-hero">
+    <div class="contracts-hero-content">
+      <div><div class="contracts-kicker"><i class="bi bi-shield-check me-1"></i>الشؤون الإدارية</div><h1 class="contracts-title">مركز إدارة العقود</h1><p class="contracts-subtitle">إدارة عقود الموظفين والسائقين من شاشة واحدة — عرض، تعديل، طباعة أو حذف.</p></div>
+      <div class="contracts-hero-icon"><i class="bi bi-files"></i></div>
+    </div>
+    <div class="contracts-actions"><a class="employee" href="{{ url_for('hr.contracts_add') }}"><i class="bi bi-person-plus me-1"></i>إضافة عقد موظف</a><a class="driver" href="{{ url_for('hr.driver_contracts_add') }}"><i class="bi bi-person-plus me-1"></i>إضافة عقد سائق</a><a class="back" href="{{ url_for('hr.hr_dashboard') }}"><i class="bi bi-arrow-right me-1"></i>لوحة الشؤون</a></div>
+  </section>
 
-<!-- Search & Filter -->
-<div class="card mb-4">
-  <div class="card-body">
-    <form method="GET" class="row g-3">
-      <div class="col-md-6">
-        <input type="text" name="search" class="form-control" placeholder="بحث باسم الشخص أو رقم العقد أو الرقم..." value="{{ search }}">
-      </div>
-      <div class="col-md-4">
-        <select name="contract_type" class="form-select">
-          <option value="">جميع العقود</option>
-          <option value="employee" {% if contract_type_filter == 'employee' %}selected{% endif %}>عقود موظفين</option>
-          <option value="driver" {% if contract_type_filter == 'driver' %}selected{% endif %}>عقود سائقين</option>
-        </select>
-      </div>
-      <div class="col-md-2">
-        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>بحث</button>
-      </div>
-    </form>
-  </div>
-</div>
+  <form method="GET" class="contracts-filter">
+    <div class="row g-2 align-items-center"><div class="col-lg-6"><input type="text" name="search" class="form-control" placeholder="ابحث باسم الموظف أو السائق أو رقم العقد..." value="{{ search }}"></div><div class="col-lg-4"><select name="contract_type" class="form-select"><option value="">كل العقود</option><option value="employee" {% if contract_type_filter == 'employee' %}selected{% endif %}>عقود الموظفين</option><option value="driver" {% if contract_type_filter == 'driver' %}selected{% endif %}>عقود السائقين</option></select></div><div class="col-lg-2"><button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>بحث</button></div></div>
+  </form>
 
-<!-- Stats -->
-<div class="row g-3 mb-4">
-  <div class="col-md-3">
-    <div class="stat-card stat-blue">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <div class="stat-value">{{ contracts|length }}</div>
-          <div class="stat-label">اجمالي العقود</div>
-        </div>
-        <div class="stat-icon"><i class="bi bi-file-earmark-text"></i></div>
-      </div>
-    </div>
+  <div class="contracts-stats">
+    <div class="contract-stat"><span class="ico ico-blue"><i class="bi bi-files"></i></span><div><div class="num">{{ contracts|length }}</div><div class="label">إجمالي النتائج</div></div></div>
+    <div class="contract-stat"><span class="ico ico-purple"><i class="bi bi-person-badge"></i></span><div><div class="num">{{ contracts|selectattr('type_label','equalto','موظف')|list|length }}</div><div class="label">عقود الموظفين</div></div></div>
+    <div class="contract-stat"><span class="ico ico-teal"><i class="bi bi-bus-front"></i></span><div><div class="num">{{ contracts|selectattr('type_label','equalto','سائق')|list|length }}</div><div class="label">عقود السائقين</div></div></div>
+    <div class="contract-stat"><span class="ico ico-green"><i class="bi bi-check-circle"></i></span><div><div class="num">{{ contracts|selectattr('status','in',['active','approved','printed','signed'])|list|length }}</div><div class="label">عقود سارية أو معتمدة</div></div></div>
   </div>
-  <div class="col-md-3">
-    <div class="stat-card stat-primary">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <div class="stat-value">{{ contracts|selectattr('type_label','equalto','موظف')|list|length }}</div>
-          <div class="stat-label">عقود موظفين</div>
-        </div>
-        <div class="stat-icon"><i class="bi bi-person-badge"></i></div>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-3">
-    <div class="stat-card stat-teal">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <div class="stat-value">{{ contracts|selectattr('type_label','equalto','سائق')|list|length }}</div>
-          <div class="stat-label">عقود سائقين</div>
-        </div>
-        <div class="stat-icon"><i class="bi bi-bus-front-fill"></i></div>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-3">
-    <div class="stat-card stat-green">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <div class="stat-value">{{ contracts|selectattr('status','equalto','active')|list|length }}</div>
-          <div class="stat-label">عقود نشطة</div>
-        </div>
-        <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
-      </div>
-    </div>
-  </div>
-</div>
 
-<!-- Contracts Table -->
-<div class="card">
-  <div class="card-body">
-    {% if contracts %}
-    <div class="table-responsive">
-      <table class="table table-hover align-middle">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>رقم العقد</th>
-            <th>النوع</th>
-            <th>الاسم</th>
-            <th>الرقم</th>
-            <th>نوع العقد</th>
-            <th>تاريخ البدء</th>
-            <th>تاريخ الانتهاء</th>
-            <th>الحالة</th>
-            <th>إجراءات</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for c in contracts %}
-          <tr>
-            <td>{{ loop.index }}</td>
-            <td><span class="badge bg-secondary">{{ c.contract_number }}</span></td>
-            <td>
-              {% if c.type_label == 'موظف' %}
-                <span class="badge bg-primary"><i class="bi bi-person-badge me-1"></i>موظف</span>
-              {% else %}
-                <span class="badge bg-success"><i class="bi bi-bus-front me-1"></i>سائق</span>
-              {% endif %}
-            </td>
-            <td class="fw-medium">{{ c.person_name }}</td>
-            <td>{{ c.person_number }}</td>
-            <td>{{ c.contract_type }}</td>
-            <td>{{ c.start_date.strftime('%Y-%m-%d') if c.start_date else '-' }}</td>
-            <td>{{ c.end_date.strftime('%Y-%m-%d') if c.end_date else '-' }}</td>
-            <td>
-              {% if c.status == 'active' %}<span class="badge bg-success">نشط</span>
-              {% elif c.status == 'inactive' %}<span class="badge bg-danger">متوقف</span>
-              {% elif c.status == 'expired' %}<span class="badge bg-secondary">منتهي</span>
-              {% elif c.status == 'terminated' %}<span class="badge bg-danger">ملغي</span>
-              {% else %}<span class="badge bg-secondary">{{ c.status }}</span>{% endif %}
-            </td>
-            <td>
-              <div class="btn-group btn-group-sm">
-                <a href="{{ c.print_url }}" class="btn btn-outline-info" title="معاينة" target="_blank"><i class="bi bi-eye"></i></a>
-                <a href="{{ c.edit_url }}" class="btn btn-outline-primary" title="تعديل"><i class="bi bi-pencil"></i></a>
-                <a href="{{ c.print_url }}" class="btn btn-outline-success" title="طباعة" target="_blank"><i class="bi bi-printer"></i></a>
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}
-    <div class="text-center py-5">
-      <i class="bi bi-file-earmark-text fs-1 d-block mb-3" style="color:var(--text-muted)"></i>
-      <h6 class="text-muted">لا توجد عقود</h6>
-    </div>
-    {% endif %}
-  </div>
+  <section class="contracts-panel">
+    <div class="contracts-panel-head"><div class="contracts-panel-title"><i class="bi bi-list-check me-2"></i>سجل العقود</div><div class="contracts-panel-count">{{ contracts|length }} عقد</div></div>
+    {% if contracts %}<div class="contracts-table-wrap"><table class="contracts-table"><thead><tr><th>#</th><th>رقم العقد</th><th>الفئة</th><th>المستفيد</th><th>نوع العقد</th><th>الفترة</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
+      {% for c in contracts %}<tr><td>{{ loop.index }}</td><td><span class="contract-number">{{ c.contract_number or 'بدون رقم' }}</span></td><td>{% if c.type_label == 'موظف' %}<span class="kind-pill kind-employee"><i class="bi bi-person-badge"></i>موظف</span>{% else %}<span class="kind-pill kind-driver"><i class="bi bi-bus-front"></i>سائق</span>{% endif %}</td><td><span class="person-name">{{ c.person_name or 'غير محدد' }}</span><span class="person-number">{{ c.person_number or 'بدون رقم تعريف' }}</span></td><td>{{ c.contract_type_label or 'غير محدد' }}</td><td class="date-cell">{{ c.start_date.strftime('%Y-%m-%d') if c.start_date else '-' }}<small>إلى {{ c.end_date.strftime('%Y-%m-%d') if c.end_date else 'مفتوح' }}</small></td><td><span class="status-pill status-{{ c.status|replace('_','-') }}">{% if c.status in ['active','approved','signed'] %}<i class="bi bi-check-circle"></i>{% elif c.status in ['draft','pending_executive'] %}<i class="bi bi-hourglass-split"></i>{% elif c.status in ['expired','terminated','rejected','inactive'] %}<i class="bi bi-x-circle"></i>{% else %}<i class="bi bi-info-circle"></i>{% endif %}{{ c.status_label }}</span></td><td><div class="contract-actions"><a class="contract-action" href="{{ c.detail_url }}" title="عرض وتعديل"><i class="bi bi-pencil"></i></a><a class="contract-action" href="{{ c.print_url }}" target="_blank" title="عرض وطباعة"><i class="bi bi-printer"></i></a>{% if can_delete_contracts %}<form method="POST" action="{{ c.delete_url }}" class="d-inline" onsubmit="return confirm('سيتم حذف هذا العقد ونقله إلى سلة المحذوفات. هل تريد المتابعة؟');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="contract-action delete" title="حذف العقد"><i class="bi bi-trash3"></i></button></form>{% endif %}</div></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="contracts-empty"><i class="bi bi-file-earmark-x"></i><h6>لا توجد عقود مطابقة</h6><p>جرّب تغيير البحث أو أضف عقدًا جديدًا.</p></div>{% endif %}
+  </section>
 </div>
 {% endblock %}
