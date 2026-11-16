@@ -46,7 +46,7 @@
 
     .sig-section { margin-top: 10px; page-break-inside: avoid; }
     .sig-label { text-align: center; font-size: 12px; font-weight: 700; color: #0d3b66; margin-bottom: 8px; }
-    .sig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+     .sig-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
     .sig-box { text-align: center; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px; background: #f7fafc; }
     .sig-stamp { width: 55px; height: 55px; border: 2px dashed #cbd5e0; border-radius: 50%; margin: 4px auto 6px; display: flex; align-items: center; justify-content: center; color: #a0aec0; font-size: 9px; background: #fff; }
     .sig-line { width: 80%; margin: 0 auto 4px; border-top: 1.5px solid #2d3748; }
@@ -143,7 +143,8 @@
     <div class="sig-section">
       <div class="sig-label">توقيعات الاطراف المعنية</div>
         <div class="sig-row">
-        <div class="sig-box">{{ marks_inline(label='ختم وتوقيع الشؤون الادارية') }}<div class="sig-line"></div><div class="sig-title">الشؤون الادارية</div></div>
+        <div class="sig-box">{{ marks_inline(owner=administrative_approver, label='ختم وتوقيع الشؤون الادارية', name=administrative_approver.full_name_ar if administrative_approver else 'غير محدد', date=contract.administrative_approved_at.strftime('%d/%m/%Y') if contract.administrative_approved_at else none) }}<div class="sig-line"></div><div class="sig-title">الشؤون الادارية</div></div>
+        <div class="sig-box">{{ marks_inline(owner=executive_approver, label='اعتماد المدير التنفيذي', name=executive_approver.full_name_ar if executive_approver else 'غير محدد', date=contract.executive_approved_at.strftime('%d/%m/%Y') if contract.executive_approved_at else none) }}<div class="sig-line"></div><div class="sig-title">المدير التنفيذي</div></div>
         <div class="sig-box"><div class="sig-stamp">توقيع السائق</div><div class="sig-line"></div><div class="sig-title">السائق: {{ driver.full_name_ar if driver else '-' }}</div></div>
       </div>
     </div>

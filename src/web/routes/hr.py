@@ -47,6 +47,13 @@ def hr_dashboard():
 
     # Pending executive approval
     pending_executive = session.query(LeaveRequest).filter(LeaveRequest.status == "pending_executive").count()
+    from src.core.models.hr_models import DriverContract
+    pending_driver_contract_admin = session.query(DriverContract).filter(
+        DriverContract.status == "draft"
+    ).count()
+    pending_driver_contract_executive = session.query(DriverContract).filter(
+        DriverContract.status == "pending_executive"
+    ).count()
 
     # Unread notifications
     from src.core.models.base_models import Notification
@@ -86,6 +93,8 @@ def hr_dashboard():
         on_leave_today=on_leave_today,
         pending_leaves=pending_leaves,
         pending_executive=pending_executive,
+        pending_driver_contract_admin=pending_driver_contract_admin,
+        pending_driver_contract_executive=pending_driver_contract_executive,
         unread_notifications=unread_notifications,
         expiring_docs=expiring_docs,
         expiring_contracts=expiring_contracts,
@@ -3210,10 +3219,17 @@ def driver_contract_print(contract_id):
         flash("لا يمكن طباعة العقد قبل اعتماد الشؤون الإدارية ومدير النظام", "warning")
         return redirect(url_for("hr.driver_contracts_list"))
     driver = contract.driver
+    administrative_approver = session.query(User).filter(User.id == contract.administrative_approved_by).first() if contract.administrative_approved_by else None
+    executive_approver = session.query(User).filter(User.id == contract.executive_approved_by).first() if contract.executive_approved_by else None
     from datetime import datetime
     now_date = datetime.now().strftime('%d/%m/%Y')
     terms = json.loads(contract.terms_snapshot or "[]")
-    return render_template("hr/driver_contract_print.html", contract=contract, driver=driver, now_date=now_date, terms=terms, print_contract_id=contract.id)
+    return render_template(
+        "hr/driver_contract_print.html", contract=contract, driver=driver,
+        now_date=now_date, terms=terms, print_contract_id=contract.id,
+        administrative_approver=administrative_approver,
+        executive_approver=executive_approver,
+    )
 
 
 # ============================================================
@@ -3624,6 +3640,8 @@ def notification_read(id):
         session.commit()
         if notif.notification_type == "leave_pending_executive" and notif.reference_id:
             return redirect(url_for("hr.leave_list", tab="pending_executive"))
+        if notif.notification_type in ("driver_contract_approval", "driver_contract_pending") and notif.reference_id:
+            return redirect(url_for("hr.driver_contracts_list"))
         if notif.notification_type == "finance_claim_pending" and notif.reference_id:
             return redirect(url_for("finance.claim_detail", claim_id=notif.reference_id))
         if notif.notification_type == "finance_claim_fully_collected" and notif.reference_id:
