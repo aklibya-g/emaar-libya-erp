@@ -125,7 +125,7 @@
           <div>
             <div class="data-row"><span class="data-label">تاريخ المباشرة:</span><span class="data-value">{{ contract.start_date.strftime('%d/%m/%Y') if contract.start_date else '-' }}</span></div>
             <div class="data-row"><span class="data-label">تاريخ الانتهاء:</span><span class="data-value">{{ contract.end_date.strftime('%d/%m/%Y') if contract.end_date else '-' }}</span></div>
-            <div class="data-row"><span class="data-label">الحالة:</span><span class="data-value">{% if contract.status == 'active' %}نشط{% elif contract.status == 'expired' %}منتهي{% elif contract.status == 'terminated' %}ملغي{% else %}{{ contract.status or '-' }}{% endif %}</span></div>
+             <div class="data-row"><span class="data-label">الحالة:</span><span class="data-value">{% if contract.status == 'draft' %}مسودة{% elif contract.status == 'pending_executive' %}بانتظار المدير التنفيذي{% elif contract.status == 'approved' %}معتمد وقابل للإصدار{% elif contract.status == 'printed' %}تم إصدار العقد{% elif contract.status == 'signed' %}موقّع{% elif contract.status == 'active' %}ساري{% elif contract.status == 'expired' %}منتهي{% elif contract.status in ['terminated', 'cancelled'] %}ملغي{% elif contract.status == 'rejected' %}مرفوض{% else %}-{% endif %}</span></div>
           </div>
         </div>
       </div>
