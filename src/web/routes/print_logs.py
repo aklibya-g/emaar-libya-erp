@@ -216,10 +216,14 @@ def index():
 
     user_ids = {e.user_id for e in entries if e.user_id}
     names = {}
+    usernames = {}
+    roles = {}
     if user_ids:
         from src.core.models import User
         for u in session.query(User).filter(User.id.in_(user_ids)).all():
             names[u.id] = u.full_name_ar or u.username
+            usernames[u.id] = u.username
+            roles[u.id] = u.job_title or (u.role.name_ar if u.role else None) or "مستخدم النظام"
 
     from src.core.models import User
     users = session.query(User).filter(User.is_deleted == False).order_by(User.full_name_ar).all()
@@ -233,6 +237,8 @@ def index():
         "print_logs.html",
         entries=entries,
         names=names,
+        usernames=usernames,
+        roles=roles,
         users=users,
         user_filter=user_filter,
         days=str(days_n),

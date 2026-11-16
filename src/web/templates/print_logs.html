@@ -109,7 +109,7 @@
             {% endif %}
           </td>
           <td>{{ module_ar.get(e.module, e.module or '-') }}</td>
-          <td>{{ names.get(e.user_id, e.username or '-') }}</td>
+           <td><div>{{ names.get(e.user_id, e.username or '-') }}</div><div class="muted-sm">الحساب: {{ usernames.get(e.user_id, e.username or '-') }} — {{ roles.get(e.user_id, 'مستخدم النظام') }}</div></td>
           <td class="muted-sm">{{ e.printed_at.strftime('%Y-%m-%d %H:%M:%S') if e.printed_at else '-' }}</td>
           <td class="text-center" style="white-space:nowrap;">
             {% if can_open %}

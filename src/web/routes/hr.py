@@ -3407,6 +3407,8 @@ def driver_contract_print(contract_id):
         now_date=now_date, terms=terms, print_contract_id=contract.id,
         administrative_approver=administrative_approver,
         executive_approver=executive_approver,
+        printed_by=current_user,
+        printed_by_title=current_user.job_title or (current_user.role.name_ar if current_user.role else None) or "مستخدم النظام",
         printable=True,
     )
 
@@ -3427,7 +3429,9 @@ def driver_contract_preview(contract_id):
         "hr/driver_contract_print.html", contract=contract, driver=driver,
         now_date=datetime.now().strftime('%d/%m/%Y'), terms=terms,
         print_contract_id=None, administrative_approver=administrative_approver,
-        executive_approver=executive_approver, printable=False,
+        executive_approver=executive_approver, printed_by=current_user,
+        printed_by_title=current_user.job_title or (current_user.role.name_ar if current_user.role else None) or "مستخدم النظام",
+        printable=False,
     )
 
 

@@ -8,7 +8,7 @@
     @page { size: A4 portrait; margin: 0; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Cairo', 'Tahoma', sans-serif; font-size: 13px; color: #1a202c; line-height: 1.8; background: #fff; }
-    .page { width: 210mm; height: 297mm; padding: 10mm 14mm; position: relative; overflow: hidden; }
+     .page { width: 210mm; min-height: 297mm; height: auto; padding: 10mm 14mm; position: relative; overflow: visible; }
 
     .header { text-align: center; border-bottom: 2.5px solid #0d3b66; padding-bottom: 6px; margin-bottom: 4px; }
     .company-name { font-size: 22px; font-weight: 800; color: #0d3b66; letter-spacing: 1px; }
@@ -44,17 +44,21 @@
     .article-title { font-weight: 700; color: #0d3b66; font-size: 12px; }
     .article-text { display: inline; font-size: 12px; color: #2d3748; }
 
-    .sig-section { margin-top: 10px; page-break-inside: avoid; }
+     .sig-section { margin-top: 10px; page-break-inside: avoid; break-inside: avoid; }
     .sig-label { text-align: center; font-size: 12px; font-weight: 700; color: #0d3b66; margin-bottom: 8px; }
      .sig-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
     .sig-box { text-align: center; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px; background: #f7fafc; }
     .sig-stamp { width: 55px; height: 55px; border: 2px dashed #cbd5e0; border-radius: 50%; margin: 4px auto 6px; display: flex; align-items: center; justify-content: center; color: #a0aec0; font-size: 9px; background: #fff; }
     .sig-line { width: 80%; margin: 0 auto 4px; border-top: 1.5px solid #2d3748; }
-    .sig-title { font-weight: 700; font-size: 12px; color: #0d3b66; }
-    .sig-name { font-size: 10px; color: #718096; margin-top: 2px; }
+     .sig-title { font-weight: 700; font-size: 12px; color: #0d3b66; }
+     .sig-name { font-size: 10px; color: #718096; margin-top: 2px; }
+     .driver-signature { min-height: 55px; display:flex; align-items:center; justify-content:center; gap:10px; margin:4px auto 6px; }
+     .driver-signature .signature-placeholder { width:105px; height:34px; border:1px dashed #a0aec0; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#718096; font-size:9px; }
+     .driver-signature .stamp-placeholder { width:54px; height:54px; border:2px dashed #cbd5e0; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#a0aec0; font-size:8px; text-align:center; line-height:1.2; }
 
     .footer { margin-top: 8px; padding-top: 5px; border-top: 2px solid #0d3b66; text-align: center; }
-    .footer-line { display: flex; justify-content: space-between; font-size: 10px; color: #718096; }
+     .footer-line { display: flex; justify-content: space-between; font-size: 10px; color: #718096; }
+     .print-audit { margin-top: 3px; text-align: center; font-size: 8px; color: #a0aec0; font-weight: 400; }
 
      .print-toolbar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: center; gap: 8px; padding: 10px; margin: 0 auto 10px; background: rgba(255,255,255,.96); border-bottom: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(15,23,42,.10); }
      .print-toolbar button, .print-toolbar a { border: 0; border-radius: 7px; padding: 8px 20px; color: #fff; text-decoration: none; cursor: pointer; font-family: 'Cairo'; font-weight: 700; font-size: 13px; }
@@ -150,14 +154,15 @@
     <div class="sig-section">
       <div class="sig-label">توقيعات الاطراف المعنية</div>
         <div class="sig-row">
-        <div class="sig-box">{{ marks_inline(owner=administrative_approver, label='ختم وتوقيع الشؤون الادارية', name=administrative_approver.full_name_ar if administrative_approver else 'غير محدد', date=contract.administrative_approved_at.strftime('%d/%m/%Y') if contract.administrative_approved_at else none) }}<div class="sig-line"></div><div class="sig-title">الشؤون الادارية</div></div>
-        <div class="sig-box">{{ marks_inline(owner=executive_approver, label='اعتماد المدير التنفيذي', name=executive_approver.full_name_ar if executive_approver else 'غير محدد', date=contract.executive_approved_at.strftime('%d/%m/%Y') if contract.executive_approved_at else none) }}<div class="sig-line"></div><div class="sig-title">المدير التنفيذي</div></div>
-        <div class="sig-box"><div class="sig-stamp">توقيع السائق</div><div class="sig-line"></div><div class="sig-title">السائق: {{ driver.full_name_ar if driver else '-' }}</div></div>
+         <div class="sig-box">{{ marks_inline(owner=administrative_approver, label='ختم وتوقيع الشؤون الادارية', name=administrative_approver.full_name_ar if administrative_approver else 'غير محدد', date=contract.administrative_approved_at.strftime('%d/%m/%Y') if contract.administrative_approved_at else none, sig_h=34, stamp_sz=64) }}<div class="sig-line"></div><div class="sig-title">الشؤون الادارية</div></div>
+         <div class="sig-box">{{ marks_inline(owner=executive_approver, label='اعتماد المدير التنفيذي', name=executive_approver.full_name_ar if executive_approver else 'غير محدد', date=contract.executive_approved_at.strftime('%d/%m/%Y') if contract.executive_approved_at else none, sig_h=34, stamp_sz=64) }}<div class="sig-line"></div><div class="sig-title">المدير التنفيذي</div></div>
+         <div class="sig-box"><div class="driver-signature"><div class="signature-placeholder">توقيع السائق</div><div class="stamp-placeholder">ختم السائق<br>إن وجد</div></div><div class="sig-line"></div><div class="sig-title">السائق: {{ driver.full_name_ar if driver else '-' }}</div></div>
       </div>
     </div>
 
     <div class="footer">
       <div class="footer-line"><span>عقد عمل سائق رقم: {{ contract.contract_number }}</span><span>تاريخ الطباعة: {{ now_date }}</span></div>
+      <div class="print-audit">للتوثيق: طُبع بواسطة الحساب {{ printed_by.full_name_ar if printed_by else current_user.full_name_ar }} ({{ printed_by.username if printed_by else current_user.username }}) — {{ printed_by_title or 'مستخدم النظام' }}</div>
     </div>
   </div>
 {% if printable %}{% include "layouts/print_hook.html" %}{% endif %}
