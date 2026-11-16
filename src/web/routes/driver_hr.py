@@ -121,6 +121,17 @@ def driver_list():
         for contract in active_contracts:
             contract_map.setdefault(contract.driver_id, contract)
         today = date.today()
+        contract_alert_settings = {s.key: s.value for s in session.query(Setting).filter(
+            Setting.key.in_(["driver_contract_alert_30_days", "driver_contract_alert_7_days"])
+        ).all()}
+        try:
+            driver_contract_alert_30_days = max(0, min(int(contract_alert_settings.get("driver_contract_alert_30_days", "30")), 3650))
+        except (TypeError, ValueError):
+            driver_contract_alert_30_days = 30
+        try:
+            driver_contract_alert_7_days = max(0, min(int(contract_alert_settings.get("driver_contract_alert_7_days", "7")), 3650))
+        except (TypeError, ValueError):
+            driver_contract_alert_7_days = 7
         stats = {
             "total": len(all_rows),
             "active": sum(1 for d in all_rows if d.status == "active"),
@@ -139,6 +150,7 @@ def driver_list():
             stats=stats,
             driver_contract_map=contract_map,
             today=today,
+            driver_contract_alert_limit_days=max(driver_contract_alert_30_days, driver_contract_alert_7_days),
         )
 
 

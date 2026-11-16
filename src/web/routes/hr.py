@@ -3143,7 +3143,7 @@ def driver_contracts_edit(id):
     drivers = session.query(Driver).filter(Driver.is_deleted == False).order_by(Driver.created_at.desc()).all()
 
     if request.method == "POST":
-        if contract.status not in ("draft", "rejected"):
+        if contract.status not in ("draft", "rejected", "pending_executive", "approved", "printed", "signed", "active"):
             flash("لا يمكن تعديل العقد بعد دخوله دورة الاعتماد", "warning")
             return redirect(url_for("hr.driver_contracts_list"))
         contract.driver_id = request.form.get("driver_id", contract.driver_id).strip()
@@ -3162,6 +3162,8 @@ def driver_contracts_edit(id):
         contract.status = "pending_executive"
         contract.administrative_approved_by = current_user.id
         contract.administrative_approved_at = datetime.utcnow()
+        contract.executive_approved_by = None
+        contract.executive_approved_at = None
         contract.rejection_reason = None
         contract.rejected_by = None
         contract.rejected_at = None
