@@ -65,7 +65,7 @@
                {% elif contract.status == 'pending_executive' and current_user.is_admin %}
                <form method="POST" action="{{ url_for('hr.driver_contract_approve_executive', contract_id=contract.id) }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-success" title="اعتماد المدير التنفيذي"><i class="bi bi-shield-check"></i></button></form>
                {% endif %}
-               {% if contract.status in ['approved','printed','signed','active'] %}<a href="{{ url_for('hr.driver_contract_print', contract_id=contract.id) }}" target="_blank" class="btn btn-sm btn-outline-dark" title="طباعة"><i class="bi bi-printer"></i></a>{% endif %}
+               {% if contract.status in ['approved','printed','signed','active'] %}<a href="{{ url_for('hr.driver_contract_print', contract_id=contract.id) }}" target="_blank" class="btn btn-sm btn-dark"><i class="bi bi-file-earmark-check me-1"></i>إصدار عقد</a>{% else %}<span class="badge bg-light text-secondary border" title="يظهر زر إصدار العقد بعد اكتمال الاعتمادين"><i class="bi bi-hourglass-split me-1"></i>بانتظار الاعتماد</span>{% endif %}
                <a href="{{ url_for('hr.driver_contracts_edit', id=contract.id) }}" class="btn btn-sm btn-outline-primary" title="تعديل">
                  <i class="bi bi-pencil"></i>
                </a>

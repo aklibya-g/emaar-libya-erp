@@ -2914,6 +2914,20 @@ def _driver_contract_terms_snapshot(session):
         for index, term in enumerate(terms, 1)
     ], ensure_ascii=False)
 
+
+DEFAULT_DRIVER_CONTRACT_TERMS = [
+    ("توفير الحافلة والسائق", "يلتزم الطرف الأول بتوفير حافلة مناسبة وسائق مؤهل ومرخص، وفق البيانات المسجلة في عقد السائق وخطة العمل المعتمدة."),
+    ("أداء العمل", "يلتزم السائق بأداء العمل المكلف به بدقة وأمانة، والالتزام بمواعيد وخطوط السير والتعليمات المعتمدة من الشركة."),
+    ("الإخطار بالأعطال", "يلتزم الطرف الأول بإخطار الطرف الثاني بأي تغيير أو عطل يؤثر في وسيلة النقل، وفي حال تعطل وسيلة النقل يتم توفير بديل مناسب فورًا."),
+    ("الصيانة والسلامة", "يلتزم الطرف الأول بالمحافظة على صلاحية المركبة وإجراء الصيانة اللازمة، كما يلتزم السائق بقواعد السلامة والمرور والمحافظة على المركبة."),
+    ("المقابل المالي", "اتفق الطرفان على أن تكون القيمة المالية الشهرية وفق الراتب والبدلات المسجلة في بيانات العقد، وتدفع في الموعد المتفق عليه."),
+    ("خط السير", "يلتزم الطرف الثاني بالعمل وفق خط السير المحدد من الطرف الأول أو من ينوب عنه، ولا يجوز تغيير خط السير إلا بموافقة كتابية مسبقة."),
+    ("التعليمات", "يلتزم الطرف الثاني بكافة التعليمات الصادرة عن الطرف الأول والخاصة بتنظيم العمل ونقل الركاب، والمتفق عليها مسبقًا لكل مهمة."),
+    ("المراسلات", "تكون المراسلات والإخطارات المتعلقة بهذا العقد كتابية، وتوجه إلى البيانات المسجلة في المنظومة أو إلى العنوان المعتمد لكل طرف."),
+    ("القانون والاختصاص", "يخضع هذا العقد فيما يتعلق بتطبيقه وتفسيره لأحكام القوانين واللوائح النافذة في ليبيا."),
+    ("النسخ والتوقيع", "حرر هذا العقد من نسختين أصليتين، تسلم كل طرف نسخة للعمل بموجبها، ولا يكون أي تعديل نافذًا إلا بموجب ملحق مكتوب ومعتمد."),
+]
+
 @hr_bp.route("/driver-contracts")
 @login_required
 def driver_contracts_list():
@@ -2932,6 +2946,10 @@ def driver_contract_terms():
     if not _is_administrative_user(current_user):
         flash("هذه الصفحة مخصصة لموظفي الشؤون الإدارية", "danger")
         return redirect(url_for("hr.hr_dashboard"))
+    if request.method == "GET" and session.query(DriverContractTerm).count() == 0:
+        for index, (title, body) in enumerate(DEFAULT_DRIVER_CONTRACT_TERMS, 1):
+            session.add(DriverContractTerm(title=title, body=body, sort_order=index, is_active=True, created_by=current_user.id))
+        session.commit()
     if request.method == "POST":
         term_id = request.form.get("term_id", "").strip()
         title = request.form.get("title", "").strip()
@@ -2969,6 +2987,21 @@ def driver_contract_term_toggle(term_id):
     if term:
         term.is_active = not term.is_active
         session.commit()
+    return redirect(url_for("hr.driver_contract_terms"))
+
+
+@hr_bp.route("/driver-contract-terms/<term_id>/delete", methods=["POST"])
+@login_required
+def driver_contract_term_delete(term_id):
+    if not _is_administrative_user(current_user):
+        flash("لا تملك صلاحية حذف بنود العقود", "danger")
+        return redirect(url_for("hr.driver_contracts_list"))
+    session = get_web_session()
+    term = session.query(DriverContractTerm).filter(DriverContractTerm.id == term_id).first()
+    if term:
+        session.delete(term)
+        session.commit()
+        flash("تم حذف بند العقد", "success")
     return redirect(url_for("hr.driver_contract_terms"))
 
 
