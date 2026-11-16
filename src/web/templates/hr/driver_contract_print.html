@@ -73,9 +73,9 @@
 </head>
 <body>
     <div class="print-toolbar no-print">
-      <button type="button" class="close-btn" onclick="closeContractPage()"><i>✕</i> إغلاق</button>
+      <a class="close-btn" href="{{ url_for('hr.driver_contracts_list') }}"><i>✕</i> إغلاق</a>
       <a class="back-btn" href="{{ url_for('hr.driver_contracts_list') }}">↩ العودة للعقود</a>
-      {% if printable %}<button type="button" class="print-btn" onclick="window.print()">🖨️ طباعة العقد</button>{% else %}<span style="padding:8px 20px;background:#fef3c7;color:#92400e;border-radius:7px;font-weight:700">نسخة إلكترونية — بانتظار الاعتماد</span>{% endif %}
+      {% if printable %}<button type="button" class="print-btn" onclick="printContractPage(event)">🖨️ طباعة العقد</button>{% else %}<span style="padding:8px 20px;background:#fef3c7;color:#92400e;border-radius:7px;font-weight:700">نسخة إلكترونية — بانتظار الاعتماد</span>{% endif %}
     </div>
 
   <div class="page">
@@ -165,13 +165,14 @@
       <div class="print-audit">للتوثيق: طُبع بواسطة الحساب {{ printed_by.full_name_ar if printed_by else current_user.full_name_ar }} ({{ printed_by.username if printed_by else current_user.username }}) — {{ printed_by_title or 'مستخدم النظام' }}</div>
     </div>
   </div>
-{% if printable %}{% include "layouts/print_hook.html" %}{% endif %}
 <script>
-  function closeContractPage(){
-    if(window.opener && !window.opener.closed){ window.close(); }
-    else { window.location.href = "{{ url_for('hr.driver_contracts_list') }}"; }
+  function printContractPage(event){
+    if (event) event.preventDefault();
+    window.focus();
+    window.print();
   }
   window.addEventListener('load', function(){ window.scrollTo(0, 0); });
 </script>
+{% if printable %}{% include "layouts/print_hook.html" %}{% endif %}
 </body>
 </html>
