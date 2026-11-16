@@ -63,9 +63,9 @@
   </style>
 </head>
 <body>
-  <div class="no-print" style="text-align:center;margin-bottom:10px">
-    <button onclick="window.print()" style="padding:8px 30px;background:#0d3b66;color:#fff;border:none;border-radius:5px;font-size:14px;cursor:pointer;font-family:'Cairo';font-weight:600">🖨️ طباعة العقد</button>
-  </div>
+    {% if printable %}<div class="no-print" style="text-align:center;margin-bottom:10px">
+      <button onclick="window.print()" style="padding:8px 30px;background:#0d3b66;color:#fff;border:none;border-radius:5px;font-size:14px;cursor:pointer;font-family:'Cairo';font-weight:600">🖨️ طباعة العقد</button>
+    </div>{% else %}<div class="no-print" style="text-align:center;margin-bottom:10px"><span style="display:inline-block;padding:8px 30px;background:#fef3c7;color:#92400e;border-radius:5px;font-weight:700">نسخة إلكترونية — بانتظار اعتماد المدير التنفيذي</span></div>{% endif %}
 
   <div class="page">
     <div class="header">
@@ -153,6 +153,6 @@
       <div class="footer-line"><span>عقد عمل سائق رقم: {{ contract.contract_number }}</span><span>تاريخ الطباعة: {{ now_date }}</span></div>
     </div>
   </div>
-{% include "layouts/print_hook.html" %}
+{% if printable %}{% include "layouts/print_hook.html" %}{% endif %}
 </body>
 </html>

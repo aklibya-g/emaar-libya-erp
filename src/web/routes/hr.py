@@ -3075,10 +3075,25 @@ def driver_contracts_add():
             terms_snapshot=_driver_contract_terms_snapshot(session),
             approved_by=request.form.get("approved_by", "").strip() or None,
             notes=request.form.get("notes", "").strip() or None,
-            status="draft",
+            status="pending_executive",
+            administrative_approved_by=current_user.id,
+            administrative_approved_at=datetime.utcnow(),
             created_by=current_user.id,
         )
         session.add(contract)
+        session.flush()
+        from src.core.models.base_models import User, Notification
+        from src.web.app import user_is_admin
+        for user in session.query(User).filter(User.is_deleted == False, User.is_active == True).all():
+            if user_is_admin(user):
+                session.add(Notification(
+                    user_id=user.id,
+                    title="عقد سائق بانتظار اعتماد المدير التنفيذي",
+                    message=f"تم إصدار عقد السائق {contract_number} من الشؤون الإدارية، وهو بانتظار اعتمادك.",
+                    notification_type="driver_contract_approval",
+                    reference_id=contract.id,
+                    reference_type="DriverContract",
+                ))
         session.commit()
         flash(f"تم إضافة عقد السائق بنجاح - رقم {contract_number}", "success")
         return redirect(url_for("hr.driver_contracts_list"))
@@ -3275,6 +3290,27 @@ def driver_contract_print(contract_id):
         now_date=now_date, terms=terms, print_contract_id=contract.id,
         administrative_approver=administrative_approver,
         executive_approver=executive_approver,
+        printable=True,
+    )
+
+
+@hr_bp.route("/driver-contract/<contract_id>/preview")
+@login_required
+def driver_contract_preview(contract_id):
+    session = get_web_session()
+    contract = session.query(DriverContract).filter(DriverContract.id == contract_id).first()
+    if not contract:
+        flash("العقد غير موجود", "danger")
+        return redirect(url_for("drivers.drivers_list"))
+    driver = contract.driver
+    administrative_approver = session.query(User).filter(User.id == contract.administrative_approved_by).first() if contract.administrative_approved_by else None
+    executive_approver = session.query(User).filter(User.id == contract.executive_approved_by).first() if contract.executive_approved_by else None
+    terms = json.loads(contract.terms_snapshot or "[]")
+    return render_template(
+        "hr/driver_contract_print.html", contract=contract, driver=driver,
+        now_date=datetime.now().strftime('%d/%m/%Y'), terms=terms,
+        print_contract_id=None, administrative_approver=administrative_approver,
+        executive_approver=executive_approver, printable=False,
     )
 
 

@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, request, flash,
 from flask_login import login_required, current_user
 from src.core.database.connection import get_web_session
 from src.core.models.base_models import Driver, DriverApprovalMessage, DriverDocument, Notification, User, UserSidebarPermission, Setting
+from src.core.models.hr_models import DriverContract
 from src.core.repositories.base_repository import BaseRepository
 from src.core.utils.uploads import save_image_upload, validate_image_data, write_upload_bytes, resolve_upload, delete_upload
 from datetime import date, datetime
@@ -286,6 +287,9 @@ def drivers_list():
     pending_count = session.query(Driver).filter(
         Driver.is_deleted == False, Driver.approval_status == "pending"
     ).count()
+    latest_contracts = {}
+    for contract in session.query(DriverContract).order_by(DriverContract.created_at.desc()).all():
+        latest_contracts.setdefault(contract.driver_id, contract)
     return render_template(
         "drivers/list.html",
         drivers=drivers,
@@ -296,6 +300,7 @@ def drivers_list():
         active_count=active,
         inactive_count=inactive,
         pending_count=pending_count,
+        driver_contracts=latest_contracts,
     )
 
 
