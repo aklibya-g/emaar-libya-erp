@@ -409,11 +409,37 @@ def client_delete(client_id):
 @login_required
 def contracts_list():
     with get_web_session() as session:
-        contracts = session.query(MarketingContract).order_by(MarketingContract.created_at.desc()).all()
+        search = (request.args.get("search") or "").strip()
+        status = (request.args.get("status") or "").strip()
+        client_id = (request.args.get("client_id") or "").strip()
+        query = session.query(MarketingContract).join(MarketingClient)
+        if search:
+            term = f"%{search}%"
+            query = query.filter(or_(
+                MarketingContract.contract_number.ilike(term),
+                MarketingContract.title.ilike(term),
+                MarketingContract.entity_address.ilike(term),
+                MarketingClient.name_ar.ilike(term),
+            ))
+        if status:
+            query = query.filter(MarketingContract.status == status)
+        if client_id:
+            query = query.filter(MarketingContract.client_id == client_id)
+        contracts = query.order_by(MarketingContract.created_at.desc()).all()
+        clients = session.query(MarketingClient).filter(
+            MarketingClient.is_active == True
+        ).order_by(cast(MarketingClient.client_number, Integer)).all()
+        total_value = sum(float(contract.total_value or 0) for contract in contracts)
         return render_template(
             "marketing/contracts_list.html",
             page_title="قسم العقود",
             contracts=contracts,
+            clients=clients,
+            search=search,
+            selected_status=status,
+            selected_client=client_id,
+            total_count=len(contracts),
+            total_value=total_value,
         )
 
 
