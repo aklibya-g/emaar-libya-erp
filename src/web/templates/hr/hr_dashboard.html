@@ -144,6 +144,20 @@
     </a>
   </div>
   <div class="col-xl-3 col-md-6">
+    <a href="{{ url_for('driver_hr.driver_list') }}" class="text-decoration-none">
+      <div class="stat-card stat-red" style="cursor:pointer">
+        <div class="d-flex justify-content-between align-items-start"><div><div class="stat-value">{{ driver_contracts_alert_30 }}</div><div class="stat-label">عقود سائقين تنتهي خلال {{ driver_contract_alert_30_days }} يوم</div></div><div class="stat-icon"><i class="bi bi-calendar2-x"></i></div></div>
+      </div>
+    </a>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <a href="{{ url_for('driver_hr.driver_list') }}" class="text-decoration-none">
+      <div class="stat-card stat-red" style="cursor:pointer">
+        <div class="d-flex justify-content-between align-items-start"><div><div class="stat-value">{{ driver_contracts_alert_7 }}</div><div class="stat-label">عقود سائقين تنتهي خلال {{ driver_contract_alert_7_days }} يوم</div></div><div class="stat-icon"><i class="bi bi-alarm"></i></div></div>
+      </div>
+    </a>
+  </div>
+  <div class="col-xl-3 col-md-6">
     <a href="{{ url_for('hr.driver_contracts_list') }}" class="text-decoration-none">
       <div class="stat-card stat-teal" style="cursor:pointer">
         <div class="d-flex justify-content-between align-items-start"><div><div class="stat-value">{{ drivers_waiting_contract_issue }}</div><div class="stat-label">سائقون معتمدون بانتظار إصدار العقد</div></div><div class="stat-icon"><i class="bi bi-file-earmark-check"></i></div></div>

@@ -112,6 +112,10 @@ def settings_view():
         "vehicle_inspection_alert_days": settings_dict.get("vehicle_inspection_alert_days", "7"),
         "vehicle_insurance_alert_days": settings_dict.get("vehicle_insurance_alert_days", "7"),
     }
+    driver_contract_alerts = {
+        "driver_contract_alert_30_days": settings_dict.get("driver_contract_alert_30_days", "30"),
+        "driver_contract_alert_7_days": settings_dict.get("driver_contract_alert_7_days", "7"),
+    }
     employee_document_types = session.query(DocumentType).filter(
         DocumentType.is_active == True
     ).order_by(DocumentType.name_ar).all()
@@ -122,7 +126,8 @@ def settings_view():
                          settings_dict=settings_dict,
                          company=company,
                          backups=backups,
-                         vehicle_alerts=vehicle_alerts,
+                          vehicle_alerts=vehicle_alerts,
+                          driver_contract_alerts=driver_contract_alerts,
                          employee_document_types=employee_document_types,
                          driver_requirements=DRIVER_REQUIREMENTS,
                          driver_settings=driver_settings,
@@ -238,6 +243,32 @@ def vehicle_alerts_update():
         session.rollback()
         flash("يرجى إدخال مدد صحيحة بالأيام", "danger")
     return redirect(url_for("settings.settings_view", tab="vehicle-alerts"))
+
+
+@settings_bp.route("/driver-contract-alerts/update", methods=["POST"])
+@login_required
+def driver_contract_alerts_update():
+    """حفظ مدد التنبيه الخاصة بانتهاء عقود السائقين."""
+    session = get_web_session()
+    values = {
+        "driver_contract_alert_30_days": request.form.get("driver_contract_alert_30_days", "30"),
+        "driver_contract_alert_7_days": request.form.get("driver_contract_alert_7_days", "7"),
+    }
+    try:
+        for key, raw_value in values.items():
+            days = max(0, min(int(raw_value), 3650))
+            existing = session.query(Setting).filter(Setting.key == key).first()
+            if existing:
+                existing.value = str(days)
+                existing.category = "driver_contract_alerts"
+            else:
+                session.add(Setting(key=key, value=str(days), value_type="integer", category="driver_contract_alerts"))
+        session.commit()
+        flash("تم حفظ مدد تنبيهات عقود السائقين بنجاح", "success")
+    except (TypeError, ValueError):
+        session.rollback()
+        flash("يرجى إدخال مدد صحيحة بالأيام", "danger")
+    return redirect(url_for("settings.settings_view", tab="driver-contract-alerts"))
 
 
 @settings_bp.route("/employee-requirements/update", methods=["POST"])

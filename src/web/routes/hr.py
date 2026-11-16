@@ -5,7 +5,7 @@ from flask import Blueprint, render_template, redirect, url_for, request, flash,
 from flask_login import login_required, current_user
 from sqlalchemy import text
 from src.core.database.connection import get_web_session
-from src.core.models.base_models import Employee, Department, Notification, User, AuditLog
+from src.core.models.base_models import Employee, Department, Notification, User, AuditLog, Setting
 from src.core.models.hr_models import (
     EmployeeProfile, DocumentCategory, DocumentType, EmployeeDocumentRecord,
     AttendanceRecord, AttendanceStatus, LeaveType, LeaveBalance, LeaveRequest,
@@ -54,6 +54,25 @@ def hr_dashboard():
     drivers_waiting_contract_issue = session.query(DriverContract).filter(
         DriverContract.status == "approved"
     ).count()
+    contract_alert_settings = {
+        row.key: row.value for row in session.query(Setting).filter(
+            Setting.key.in_(["driver_contract_alert_30_days", "driver_contract_alert_7_days"])
+        ).all()
+    }
+    try:
+        contract_alert_30_days = max(0, min(int(contract_alert_settings.get("driver_contract_alert_30_days", "30")), 3650))
+    except (TypeError, ValueError):
+        contract_alert_30_days = 30
+    try:
+        contract_alert_7_days = max(0, min(int(contract_alert_settings.get("driver_contract_alert_7_days", "7")), 3650))
+    except (TypeError, ValueError):
+        contract_alert_7_days = 7
+    driver_contracts = session.query(DriverContract).filter(
+        DriverContract.status.in_(["approved", "printed", "signed", "active"]),
+        DriverContract.end_date.isnot(None),
+    ).all()
+    driver_contracts_alert_30 = sum(1 for contract in driver_contracts if contract.end_date <= today + timedelta(days=contract_alert_30_days))
+    driver_contracts_alert_7 = sum(1 for contract in driver_contracts if contract.end_date <= today + timedelta(days=contract_alert_7_days))
     from src.core.models.base_models import Driver
 
     # Unread notifications
@@ -96,6 +115,10 @@ def hr_dashboard():
         pending_executive=pending_executive,
         pending_driver_contract_executive=pending_driver_contract_executive,
         drivers_waiting_contract_issue=drivers_waiting_contract_issue,
+        driver_contracts_alert_30=driver_contracts_alert_30,
+        driver_contracts_alert_7=driver_contracts_alert_7,
+        driver_contract_alert_30_days=contract_alert_30_days,
+        driver_contract_alert_7_days=contract_alert_7_days,
         unread_notifications=unread_notifications,
         expiring_docs=expiring_docs,
         expiring_contracts=expiring_contracts,

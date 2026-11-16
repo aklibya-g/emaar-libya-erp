@@ -46,6 +46,7 @@
   <button type="button" class="settings-tab" data-settings-tab="backup"><i class="bi bi-cloud-arrow-up me-1"></i>النسخ الاحتياطي</button>
   <button type="button" class="settings-tab" data-settings-tab="general"><i class="bi bi-sliders me-1"></i>الإعدادات العامة</button>
   <button type="button" class="settings-tab" data-settings-tab="vehicle-alerts"><i class="bi bi-bell me-1"></i>تنبيهات المركبات</button>
+  <button type="button" class="settings-tab" data-settings-tab="driver-contract-alerts"><i class="bi bi-file-earmark-lock me-1"></i>تنبيهات عقود السائقين</button>
   <button type="button" class="settings-tab" data-settings-tab="employee-requirements"><i class="bi bi-person-lines-fill me-1"></i>متطلبات ملفات الموظفين</button>
   <button type="button" class="settings-tab" data-settings-tab="driver-requirements"><i class="bi bi-person-badge me-1"></i>متطلبات ملفات السائقين</button>
   <button type="button" class="settings-tab" data-settings-tab="driver-settings"><i class="bi bi-sliders me-1"></i>إعدادات السائقين</button>
@@ -156,6 +157,23 @@
           </div>
         </div>
         <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check-lg me-1"></i>حفظ مدد التنبيهات</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section data-settings-panel="driver-contract-alerts" class="settings-hidden">
+  <div class="card">
+    <div class="card-header"><h6 class="mb-0"><i class="bi bi-file-earmark-lock me-2"></i>مدد تنبيهات عقود السائقين</h6></div>
+    <div class="card-body">
+      <p class="text-muted small">حدد عدد الأيام التي تسبق انتهاء عقد السائق لظهور التنبيه في لوحة الشؤون الإدارية. تشمل التنبيهات العقود المعتمدة والمصدرة والموقعة والسارية.</p>
+      <form method="POST" action="{{ url_for('settings.driver_contract_alerts_update') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">التنبيه الأول قبل الانتهاء (يوم)</label><input type="number" name="driver_contract_alert_30_days" class="form-control" min="0" max="3650" required value="{{ driver_contract_alerts.get('driver_contract_alert_30_days', '30') }}"></div>
+          <div class="col-md-6"><label class="form-label">التنبيه الثاني قبل الانتهاء (يوم)</label><input type="number" name="driver_contract_alert_7_days" class="form-control" min="0" max="3650" required value="{{ driver_contract_alerts.get('driver_contract_alert_7_days', '7') }}"></div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check-lg me-1"></i>حفظ مدد تنبيهات العقود</button>
       </form>
     </div>
   </div>
