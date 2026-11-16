@@ -445,6 +445,8 @@
               <span class="dh-chip warn"><i class="bi bi-arrow-repeat"></i> اعتماد الحركة</span>
               {% elif contract and contract.status in ['draft', 'pending_executive'] %}
               <span class="dh-chip warn"><i class="bi bi-file-earmark-lock"></i> اعتماد المدير التنفيذي</span>
+              {% elif contract and contract.status == 'approved' %}
+              <span class="dh-chip info"><i class="bi bi-file-earmark-check"></i> معتمد — بانتظار إصدار العقد</span>
               {% elif driver.status == 'active' %}
               <span class="dh-chip ok"><span class="dh-dot"></span>نشط</span>
               {% elif driver.status == 'pending' %}

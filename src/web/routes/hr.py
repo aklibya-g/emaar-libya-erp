@@ -48,21 +48,13 @@ def hr_dashboard():
     # Pending executive approval
     pending_executive = session.query(LeaveRequest).filter(LeaveRequest.status == "pending_executive").count()
     from src.core.models.hr_models import DriverContract
-    pending_driver_contract_admin = session.query(DriverContract).filter(
-        DriverContract.status == "draft"
-    ).count()
     pending_driver_contract_executive = session.query(DriverContract).filter(
         DriverContract.status.in_(["draft", "pending_executive"])
     ).count()
-    from src.core.models.base_models import Driver
-    contracted_driver_ids = {row[0] for row in session.query(DriverContract.driver_id).distinct().all()}
-    drivers_waiting_contract = session.query(Driver).filter(
-        Driver.is_deleted == False,
-        Driver.status == "active",
-        Driver.approval_status == "approved",
-    ).filter(~Driver.id.in_(contracted_driver_ids)).count() if contracted_driver_ids else session.query(Driver).filter(
-        Driver.is_deleted == False, Driver.status == "active", Driver.approval_status == "approved"
+    drivers_waiting_contract_issue = session.query(DriverContract).filter(
+        DriverContract.status == "approved"
     ).count()
+    from src.core.models.base_models import Driver
 
     # Unread notifications
     from src.core.models.base_models import Notification
@@ -102,9 +94,8 @@ def hr_dashboard():
         on_leave_today=on_leave_today,
         pending_leaves=pending_leaves,
         pending_executive=pending_executive,
-        pending_driver_contract_admin=pending_driver_contract_admin,
         pending_driver_contract_executive=pending_driver_contract_executive,
-        drivers_waiting_contract=drivers_waiting_contract,
+        drivers_waiting_contract_issue=drivers_waiting_contract_issue,
         unread_notifications=unread_notifications,
         expiring_docs=expiring_docs,
         expiring_contracts=expiring_contracts,
@@ -3093,6 +3084,11 @@ def driver_contracts_add():
         session.add(contract)
         session.flush()
         from src.core.models.base_models import User, Notification
+        session.query(Notification).filter(
+            Notification.reference_id == driver_id,
+            Notification.reference_type == "Driver",
+            Notification.notification_type == "driver_contract_required",
+        ).update({"is_read": True, "read_at": datetime.utcnow()})
         from src.web.app import user_is_admin
         for user in session.query(User).filter(User.is_deleted == False, User.is_active == True).all():
             if user_is_admin(user):
@@ -3289,6 +3285,9 @@ def driver_contract_print(contract_id):
     if contract.status not in ("approved", "printed", "signed", "active") or not contract.administrative_approved_at or not contract.executive_approved_at:
         flash("لا يمكن طباعة العقد قبل اعتماد الشؤون الإدارية ومدير النظام", "warning")
         return redirect(url_for("hr.driver_contracts_list"))
+    if contract.status == "approved":
+        contract.status = "printed"
+        session.commit()
     driver = contract.driver
     administrative_approver = session.query(User).filter(User.id == contract.administrative_approved_by).first() if contract.administrative_approved_by else None
     executive_approver = session.query(User).filter(User.id == contract.executive_approved_by).first() if contract.executive_approved_by else None
