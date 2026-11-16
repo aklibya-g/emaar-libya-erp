@@ -5,7 +5,7 @@ from src.core.models.base_models import Driver, DriverApprovalMessage, DriverDoc
 from src.core.models.hr_models import DriverContract
 from src.core.repositories.base_repository import BaseRepository
 from src.core.utils.uploads import save_image_upload, validate_image_data, write_upload_bytes, resolve_upload, delete_upload
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import os
 from sqlalchemy import func, asc, desc
 from sqlalchemy import text
@@ -301,6 +301,18 @@ def drivers_list():
     pending_count = session.query(Driver).filter(
         Driver.is_deleted == False, Driver.approval_status == "pending"
     ).count()
+    alert_rows = session.query(Setting).filter(
+        Setting.key.in_(["driver_contract_alert_30_days", "driver_contract_alert_7_days"])
+    ).all()
+    alert_settings = {row.key: row.value for row in alert_rows}
+    try:
+        contract_alert_30_days = max(0, min(int(alert_settings.get("driver_contract_alert_30_days", "30")), 3650))
+    except (TypeError, ValueError):
+        contract_alert_30_days = 30
+    try:
+        contract_alert_7_days = max(0, min(int(alert_settings.get("driver_contract_alert_7_days", "7")), 3650))
+    except (TypeError, ValueError):
+        contract_alert_7_days = 7
     latest_contracts = {}
     for contract in session.query(DriverContract).order_by(DriverContract.created_at.desc()).all():
         latest_contracts.setdefault(contract.driver_id, contract)
@@ -317,6 +329,9 @@ def drivers_list():
         inactive_count=inactive,
         pending_count=pending_count,
         driver_contracts=latest_contracts,
+        today=date.today(),
+        timedelta=timedelta,
+        driver_contract_alert_limit_days=max(contract_alert_30_days, contract_alert_7_days),
     )
 
 

@@ -91,6 +91,10 @@
   .approval-pulse::after { content:""; position:absolute; inset:-4px; border:2px solid rgba(16,185,129,.45); border-radius:13px; animation: approvalRing 1.45s ease-out infinite; pointer-events:none; }
   @keyframes approvalPulse { 0%,100% { transform:scale(1); box-shadow:0 0 0 0 rgba(16,185,129,.42); } 50% { transform:scale(1.08); box-shadow:0 0 0 6px rgba(16,185,129,.12); } }
   @keyframes approvalRing { 0% { opacity:.8; transform:scale(.92); } 100% { opacity:0; transform:scale(1.22); } }
+  .driver-contract-alert { position:relative; display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:8px; color:#fff !important; background:#dc2626 !important; box-shadow:0 0 0 0 rgba(220,38,38,.5); animation: contractAlertPulse 1.35s ease-in-out infinite; }
+  .driver-contract-alert::after { content:""; position:absolute; inset:-3px; border:2px solid rgba(220,38,38,.42); border-radius:10px; animation: contractAlertRing 1.35s ease-out infinite; pointer-events:none; }
+  @keyframes contractAlertPulse { 0%,100% { transform:scale(1); box-shadow:0 0 0 0 rgba(220,38,38,.42); } 50% { transform:scale(1.06); box-shadow:0 0 0 5px rgba(220,38,38,.10); } }
+  @keyframes contractAlertRing { 0% { opacity:.8; transform:scale(.94); } 100% { opacity:0; transform:scale(1.18); } }
 
   .btn-delete-all { background: linear-gradient(135deg, #f87171, #ef4444); border: none; color: #fff; padding: 10px 20px; border-radius: 12px; font-weight: 700; font-size: 13px; box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3); transition: var(--transition-normal); display: inline-flex; align-items: center; gap: 8px; }
   .btn-delete-all:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(239, 68, 68, 0.4); color: #fff; }
@@ -304,10 +308,15 @@
               </div>
             </td>
              <td>{{ drv.license_type or '-' }}</td>
-            <td>
-              {% set ct_ns = namespace(label=none) %}
-              {% for value, label in driver_contract_types %}{% if value == drv.contract_type %}{% set ct_ns.label = label %}{% endif %}{% endfor %}
-              {{ ct_ns.label or drv.contract_type or '-' }}
+           <td>
+               {% set driver_contract = driver_contracts.get(drv.id) %}
+               {% set contract_alert = driver_contract and driver_contract.end_date and driver_contract.end_date <= today + timedelta(days=driver_contract_alert_limit_days) %}
+               {% set ct_ns = namespace(label=none) %}
+               {% for value, label in driver_contract_types %}{% if value == drv.contract_type %}{% set ct_ns.label = label %}{% endif %}{% endfor %}
+               {% if driver_contract and driver_contract.contract_type %}
+                 {% for value, label in driver_contract_types %}{% if value == driver_contract.contract_type %}{% set ct_ns.label = label %}{% endif %}{% endfor %}
+               {% endif %}
+               {% if ct_ns.label or drv.contract_type %}<span class="{% if contract_alert %}driver-contract-alert{% endif %}"><i class="bi bi-file-earmark-text"></i>{{ ct_ns.label or drv.contract_type }}</span>{% else %}-{% endif %}
             </td>
             <td>
               {% set ac_ns = namespace(label=none) %}
@@ -316,8 +325,7 @@
             </td>
             <td>{{ drv.join_date.strftime('%Y-%m-%d') if drv.join_date else '-' }}</td>
             <td>
-              {% set driver_contract = driver_contracts.get(drv.id) %}
-              {% if drv.approval_status == 'pending' %}
+               {% if drv.approval_status == 'pending' %}
                 <span class="badge" style="background:rgba(245,158,11,0.14);color:#b45309;font-weight:600;padding:6px 12px;border-radius:8px"><i class="bi bi-arrow-repeat me-1"></i>اعتماد الحركة</span>
               {% elif driver_contract and driver_contract.status in ['draft', 'pending_executive'] %}
                 <span class="badge" style="background:rgba(245,158,11,0.14);color:#b45309;font-weight:600;padding:6px 12px;border-radius:8px"><i class="bi bi-file-earmark-lock me-1"></i>اعتماد المدير التنفيذي</span>
