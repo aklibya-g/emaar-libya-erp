@@ -272,6 +272,17 @@ function onDriverChange(driverId) {
 document.addEventListener('DOMContentLoaded', function() {
   var select = document.getElementById('driverSelect');
   if (select && select.value) onDriverChange(select.value);
+  if (select) {
+    var syncStartDate = function() {
+      var option = select.options[select.selectedIndex];
+      var start = document.getElementById('startDate');
+      if (option && option.dataset.join && start && !start.value) start.value = option.dataset.join;
+    };
+    select.addEventListener('input', syncStartDate);
+    select.addEventListener('change', syncStartDate);
+    syncStartDate();
+    window.setInterval(syncStartDate, 300);
+  }
 });
 
 function onContractTypeChange(type) {
