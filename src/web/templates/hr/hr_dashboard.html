@@ -1,5 +1,13 @@
 {% extends "layouts/base.html" %}
 {% block title %}شؤون الموظفين | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block extra_css %}
+<style>
+  .driver-contract-alert-card .alert-lines{display:flex;flex-direction:column;gap:8px;min-width:205px}
+  .driver-contract-alert-card .alert-line{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(220,38,38,.14);padding-bottom:6px;color:#7f1d1d;font-size:12px;font-weight:700}
+  .driver-contract-alert-card .alert-line:last-child{border-bottom:0;padding-bottom:0}
+  .driver-contract-alert-card .alert-count{min-width:32px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#fee2e2;color:#b91c1c;font-size:17px;font-weight:900;line-height:1}
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
@@ -145,15 +153,14 @@
   </div>
   <div class="col-xl-3 col-md-6">
     <a href="{{ url_for('driver_hr.driver_list') }}" class="text-decoration-none">
-      <div class="stat-card stat-red" style="cursor:pointer">
-        <div class="d-flex justify-content-between align-items-start"><div><div class="stat-value">{{ driver_contracts_alert_30 }}</div><div class="stat-label">عقود سائقين تنتهي خلال {{ driver_contract_alert_30_days }} يوم</div></div><div class="stat-icon"><i class="bi bi-calendar2-x"></i></div></div>
-      </div>
-    </a>
-  </div>
-  <div class="col-xl-3 col-md-6">
-    <a href="{{ url_for('driver_hr.driver_list') }}" class="text-decoration-none">
-      <div class="stat-card stat-red" style="cursor:pointer">
-        <div class="d-flex justify-content-between align-items-start"><div><div class="stat-value">{{ driver_contracts_alert_7 }}</div><div class="stat-label">عقود سائقين تنتهي خلال {{ driver_contract_alert_7_days }} يوم</div></div><div class="stat-icon"><i class="bi bi-alarm"></i></div></div>
+      <div class="stat-card stat-red driver-contract-alert-card" style="cursor:pointer">
+        <div class="d-flex justify-content-between align-items-center gap-3">
+          <div class="stat-icon"><i class="bi bi-alarm"></i></div>
+          <div class="alert-lines">
+            <div class="alert-line"><span>عقود تنتهي خلال {{ driver_contract_alert_7_days }} يوم</span><strong class="alert-count">{{ driver_contracts_alert_7 }}</strong></div>
+            <div class="alert-line"><span>عقود تنتهي خلال {{ driver_contract_alert_30_days }} يوم</span><strong class="alert-count">{{ driver_contracts_alert_30 }}</strong></div>
+          </div>
+        </div>
       </div>
     </a>
   </div>
