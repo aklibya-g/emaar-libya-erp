@@ -56,7 +56,7 @@
             <td>{{ contract.client.name_ar if contract.client else '-' }}</td>
             <td>{{ contract.entity_address or (contract.client.address if contract.client and contract.client.address else '') or '-' }}</td>
             <td>{{ contract.start_date.strftime('%Y-%m-%d') }}</td>
-            <td>{{ contract.end_date.strftime('%Y-%m-%d') }}</td>
+            <td>{{ contract.end_date.strftime('%Y-%m-%d') if contract.end_date else 'مفتوح' }}</td>
             <td>{{ "{:,.0f}".format(contract.total_value) }} د.ل</td>
             <td>
               {% if contract.status == 'active' %}

@@ -104,8 +104,8 @@
           <input type="date" class="form-control" name="start_date" value="{{ contract.start_date.strftime('%Y-%m-%d') if contract else '' }}" required>
         </div>
         <div class="col-md-4">
-          <label class="form-label">تاريخ الانتهاء <span class="text-danger">*</span></label>
-          <input type="date" class="form-control" name="end_date" value="{{ contract.end_date.strftime('%Y-%m-%d') if contract else '' }}" required>
+          <label class="form-label">تاريخ الانتهاء <small class="text-muted">(اختياري)</small></label>
+          <input type="date" class="form-control" name="end_date" value="{{ contract.end_date.strftime('%Y-%m-%d') if contract and contract.end_date else '' }}">
         </div>
         <div class="col-md-4">
           <label class="form-label">القيمة (د.ل)</label>

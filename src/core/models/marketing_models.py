@@ -66,7 +66,7 @@ class MarketingContract(Base, TimestampMixin):
         String(36), ForeignKey("marketing_clients.id"), nullable=False
     )
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
-    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[Optional[date]] = mapped_column(Date, default=None)
     total_value: Mapped[float] = mapped_column(Float, default=0.0)
     bus_count: Mapped[Optional[int]] = mapped_column(Integer, default=None)  # عدد الحافلات
     status: Mapped[str] = mapped_column(String(20), default="active")  # active, completed, cancelled

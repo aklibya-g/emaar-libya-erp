@@ -108,7 +108,7 @@
           </div>
           <div class="cost-box">
             <div class="label">تاريخ الانتهاء</div>
-            <div class="value">{{ contract.end_date.strftime('%Y-%m-%d') }}</div>
+            <div class="value">{{ contract.end_date.strftime('%Y-%m-%d') if contract.end_date else 'مفتوح' }}</div>
           </div>
           <div class="cost-box">
             <div class="label">المدة (ايام)</div>

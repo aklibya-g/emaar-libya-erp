@@ -71,7 +71,7 @@
         <div class="info-row"><span class="info-label">عنوان الجهة:</span> {{ contract.entity_address or (contract.client.address if contract.client and contract.client.address else '') or '-' }}</div>
         <div class="info-row"><span class="info-label">المسؤول:</span> {{ contract.responsible_name if contract.responsible_name else '-' }}</div>
         <div class="info-row"><span class="info-label">تاريخ البدء:</span> {{ contract.start_date.strftime('%Y-%m-%d') }}</div>
-        <div class="info-row"><span class="info-label">تاريخ الانتهاء:</span> {{ contract.end_date.strftime('%Y-%m-%d') }}</div>
+        <div class="info-row"><span class="info-label">تاريخ الانتهاء:</span> {{ contract.end_date.strftime('%Y-%m-%d') if contract.end_date else 'مفتوح' }}</div>
         <div class="info-row"><span class="info-label">المدة:</span> {{ ((contract.end_date - contract.start_date).days + 1) }} يوم</div>
         <div class="info-row"><span class="info-label">قيمة العقد:</span> <strong class="text-primary">{{ "{:,.0f}".format(contract.total_value) }} د.ل</strong></div>
         <div class="info-row"><span class="info-label">عدد الحافلات:</span> {{ contract.bus_count if contract.bus_count else '-' }}</div>

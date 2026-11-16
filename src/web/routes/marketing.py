@@ -372,9 +372,7 @@ def contract_add():
                 start_d = datetime.strptime(start_raw, "%Y-%m-%d").date()
             except (ValueError, TypeError):
                 errors.append("تاريخ البداية غير صالح")
-        if not end_raw:
-            errors.append("تاريخ نهاية العقد مطلوب")
-        else:
+        if end_raw:
             try:
                 end_d = datetime.strptime(end_raw, "%Y-%m-%d").date()
             except (ValueError, TypeError):
@@ -452,9 +450,7 @@ def contract_edit(contract_id):
                     start_d = datetime.strptime(start_raw, "%Y-%m-%d").date()
                 except (ValueError, TypeError):
                     errors.append("تاريخ البداية غير صالح")
-            if not end_raw:
-                errors.append("تاريخ نهاية العقد مطلوب")
-            else:
+            if end_raw:
                 try:
                     end_d = datetime.strptime(end_raw, "%Y-%m-%d").date()
                 except (ValueError, TypeError):
