@@ -17,14 +17,62 @@ correspondence_bp = Blueprint("correspondence", __name__, url_prefix="/correspon
 
 
 def _user_can_see(user_id, dept_id, session):
+    from src.web.app import user_is_admin
+    user = session.query(User).filter(User.id == user_id).first()
+    if user and user_is_admin(user):
+        return True
+    if user and user.department_id == dept_id:
+        return True
     perms = session.query(UserCorrespondencePermission).filter(
         UserCorrespondencePermission.user_id == user_id,
         UserCorrespondencePermission.can_receive == True,
     ).all()
     if not perms:
-        return True
+        return False
     allowed = [p.target_department_id for p in perms]
     return dept_id in allowed
+
+
+def _can_access_correspondence(session, correspondence, action="view"):
+    """صلاحية موحدة للمراسلات: الأصل المنع، والاستثناء للأطراف والمفوضين."""
+    from src.web.app import user_is_admin
+    user = session.query(User).filter(User.id == current_user.id).first()
+    if not user:
+        return False
+    if user_is_admin(user):
+        return True
+    if correspondence.is_confidential:
+        # المراسلة السرية لا تُفتح إلا للقسمين أو الموظف المسؤول/المنشئ.
+        involved = user.department_id in {
+            correspondence.sender_department_id, correspondence.receiver_department_id
+        }
+        involved = involved or user.employee_id in {
+            correspondence.employee_id, correspondence.responsible_employee_id
+        }
+        if not involved:
+            return False
+    if user.employee_id in {correspondence.employee_id, correspondence.responsible_employee_id}:
+        return True
+    if user.department_id in {correspondence.sender_department_id, correspondence.receiver_department_id}:
+        return True
+    perms = session.query(UserCorrespondencePermission).filter(
+        UserCorrespondencePermission.user_id == user.id,
+        UserCorrespondencePermission.target_department_id.in_([
+            x for x in (correspondence.sender_department_id, correspondence.receiver_department_id) if x
+        ]),
+        UserCorrespondencePermission.can_receive == True,
+    ).first()
+    return bool(perms)
+
+
+def _get_accessible_correspondence(session, correspondence_id):
+    cor = session.query(Correspondence).filter(
+        Correspondence.id == correspondence_id,
+        Correspondence.is_deleted == False,
+    ).first()
+    if not cor or not _can_access_correspondence(session, cor):
+        return None
+    return cor
 
 
 @correspondence_bp.route("/")
@@ -139,7 +187,7 @@ def correspondence_add():
 @login_required
 def correspondence_detail(id):
     session = get_web_session()
-    cor = session.query(Correspondence).filter(Correspondence.id == id, Correspondence.is_deleted == False).first()
+    cor = _get_accessible_correspondence(session, id)
     if not cor:
         flash("المراسلة غير موجودة", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
@@ -190,7 +238,7 @@ def correspondence_detail(id):
 @login_required
 def correspondence_reply(id):
     session = get_web_session()
-    cor = session.query(Correspondence).filter(Correspondence.id == id, Correspondence.is_deleted == False).first()
+    cor = _get_accessible_correspondence(session, id)
     if not cor:
         flash("المراسلة غير موجودة", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
@@ -222,7 +270,7 @@ def correspondence_reply(id):
 @login_required
 def correspondence_transition(id, target):
     session = get_web_session()
-    cor = session.query(Correspondence).filter(Correspondence.id == id, Correspondence.is_deleted == False).first()
+    cor = _get_accessible_correspondence(session, id)
     if not cor:
         flash("المراسلة غير موجودة", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
@@ -243,7 +291,7 @@ def correspondence_transition(id, target):
 @login_required
 def correspondence_forward(id):
     session = get_web_session()
-    cor = session.query(Correspondence).filter(Correspondence.id == id, Correspondence.is_deleted == False).first()
+    cor = _get_accessible_correspondence(session, id)
     if not cor:
         flash("المراسلة غير موجودة", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
@@ -278,7 +326,7 @@ def correspondence_forward(id):
 @login_required
 def correspondence_link(id):
     session = get_web_session()
-    cor = session.query(Correspondence).filter(Correspondence.id == id, Correspondence.is_deleted == False).first()
+    cor = _get_accessible_correspondence(session, id)
     if not cor:
         flash("المراسلة غير موجودة", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
@@ -303,7 +351,7 @@ def correspondence_link(id):
 @login_required
 def correspondence_attach(id):
     session = get_web_session()
-    cor = session.query(Correspondence).filter(Correspondence.id == id, Correspondence.is_deleted == False).first()
+    cor = _get_accessible_correspondence(session, id)
     if not cor:
         flash("المراسلة غير موجودة", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
@@ -342,7 +390,8 @@ def correspondence_attach(id):
 def correspondence_download(att_id):
     session = get_web_session()
     att = session.query(CorrespondenceAttachment).filter(CorrespondenceAttachment.id == att_id).first()
-    if not att:
+    cor = _get_accessible_correspondence(session, att.correspondence_id) if att else None
+    if not att or not cor:
         flash("المرفق غير موجود", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
 
@@ -358,7 +407,8 @@ def correspondence_download(att_id):
 def correspondence_serve_file(att_id):
     session = get_web_session()
     att = session.query(CorrespondenceAttachment).filter(CorrespondenceAttachment.id == att_id).first()
-    if not att or not os.path.exists(att.file_path):
+    cor = _get_accessible_correspondence(session, att.correspondence_id) if att else None
+    if not att or not cor or not os.path.exists(att.file_path):
         return "", 404
 
     from flask import make_response
@@ -372,7 +422,8 @@ def correspondence_serve_file(att_id):
 def correspondence_view_file(att_id):
     session = get_web_session()
     att = session.query(CorrespondenceAttachment).filter(CorrespondenceAttachment.id == att_id).first()
-    if not att:
+    cor = _get_accessible_correspondence(session, att.correspondence_id) if att else None
+    if not att or not cor:
         flash("المرفق غير موجود", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
 
@@ -574,7 +625,7 @@ def _html_to_pdf_bytes(html_str):
 @login_required
 def correspondence_pdf(id):
     session = get_web_session()
-    cor = session.query(Correspondence).filter(Correspondence.id == id, Correspondence.is_deleted == False).first()
+    cor = _get_accessible_correspondence(session, id)
     if not cor:
         flash("المراسلة غير موجودة", "danger")
         return redirect(url_for("correspondence.correspondence_list"))
@@ -596,6 +647,9 @@ def correspondence_pdf(id):
 @login_required
 def correspondence_delete(id):
     session = get_web_session()
+    if not _get_accessible_correspondence(session, id):
+        flash("لا تملك صلاحية حذف هذه المراسلة", "danger")
+        return redirect(url_for("correspondence.correspondence_list"))
     service = CorrespondenceService(session)
     try:
         if service.delete(id, user_id=current_user.id, username=current_user.username):

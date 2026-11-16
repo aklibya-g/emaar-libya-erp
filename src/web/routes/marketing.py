@@ -1507,6 +1507,13 @@ def work_order_approve(order_id):
             flash("أمر التشغيل غير موجود", "danger")
             return redirect(url_for("marketing.work_orders_list"))
         department = request.form.get("department")
+        from src.web.app import user_is_admin
+        if not user_is_admin(current_user):
+            dept_code = getattr(getattr(current_user, "department", None), "code", None)
+            required_code = {"marketing": "MKT", "movement": "OPS", "finance": "FIN"}.get(department)
+            if department == "executive" or not required_code or dept_code != required_code:
+                flash("لا تملك صلاحية اعتماد هذه المرحلة", "danger")
+                return redirect(url_for("marketing.work_order_detail", order_id=order_id))
         now = datetime.utcnow()
         user_name = current_user.full_name_ar if current_user.is_authenticated else "غير معروف"
         from src.core.models.base_models import ApprovalStep
@@ -1532,6 +1539,9 @@ def work_order_approve(order_id):
                 break
         if not current_step:
             flash("خطوة الاعتماد غير صالحة", "danger")
+            return redirect(url_for("marketing.work_order_detail", order_id=order_id))
+        if current_step.required_approver_id and current_step.required_approver_id != current_user.id and not user_is_admin(current_user):
+            flash("هذه الخطوة مخصصة لمعتمد محدد", "danger")
             return redirect(url_for("marketing.work_order_detail", order_id=order_id))
         for prev_step in steps:
             if prev_step.step_order >= current_step.step_order:
