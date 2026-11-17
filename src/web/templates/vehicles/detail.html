@@ -9,6 +9,9 @@
     </div>
   </div>
   <div class="d-flex gap-2">
+    <a href="{{ url_for('vehicles.vehicle_edit', id=vehicle.id) }}" class="btn btn-warning">
+      <i class="bi bi-pencil-square me-1"></i> تعديل بيانات السيارة
+    </a>
     {% if vehicle.status == 'active' and not open_stop %}
     <a href="{{ url_for('movement.stoppages_list', action='stop', vehicle=vehicle.id) }}" class="btn btn-danger">
       <i class="bi bi-octagon-half me-1"></i> إيقاف عن العمل
