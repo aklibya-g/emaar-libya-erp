@@ -664,7 +664,7 @@ def contract_print(contract_id):
 
 
 # ============================================================
-# CUSTOMER CONTRACTS (عقود العملاء — داخليًا BusRentalContract)
+
 # ============================================================
 
 DEFAULT_BUS_RENTAL_TERMS = [
@@ -726,7 +726,7 @@ def _sync_bus_expiry_notifications(session):
             kind = f"bus_rental_expiry_{bucket}"
             exists = session.query(Notification).filter(Notification.reference_id == contract.id, Notification.notification_type == kind).first()
             if not exists:
-                _notify_bus_contract(session, marketing_users, f"تنبيه انتهاء عقد العميل: {contract.contract_number}", f"ينتهي العقد خلال {days} يومًا بتاريخ {contract.end_date.strftime('%Y-%m-%d')}.", kind, contract.id)
+                _notify_bus_contract(session, marketing_users, f"تنبيه انتهاء عقد إيجار الحافلات: {contract.contract_number}", f"ينتهي العقد خلال {days} يومًا بتاريخ {contract.end_date.strftime('%Y-%m-%d')}.", kind, contract.id)
                 changed = True
     return changed
 
@@ -753,7 +753,7 @@ def bus_rental_contracts_list():
     from src.web.app import user_is_admin
     can_view = _is_marketing_user(current_user) or _is_finance_user(current_user) or user_is_admin(current_user)
     if not can_view:
-        flash("وحدة عقود العملاء مخصصة لقسم التسويق التجاري", "danger")
+        flash("وحدة عقود إيجار الحافلات مخصصة لقسم التسويق التجاري", "danger")
         return redirect(url_for("marketing.dashboard"))
     with get_web_session() as session:
         if _sync_bus_expiry_notifications(session):
@@ -775,7 +775,7 @@ def bus_rental_contracts_list():
 def bus_rental_contract_view(contract_id):
     from src.web.app import user_is_admin
     if not (_is_marketing_user(current_user) or _is_finance_user(current_user) or user_is_admin(current_user)):
-        flash("ليس لديك صلاحية عرض عقود العملاء", "danger")
+        flash("ليس لديك صلاحية عرض عقود إيجار الحافلات", "danger")
         return redirect(url_for("marketing.dashboard"))
     with get_web_session() as session:
         contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
@@ -813,7 +813,7 @@ def bus_rental_contract_client_defaults(client_id):
 @login_required
 def bus_rental_contract_add():
     if not _is_marketing_user(current_user):
-        flash("إنشاء عقود العملاء متاح لقسم التسويق التجاري فقط", "danger")
+        flash("إنشاء عقود إيجار الحافلات متاح لقسم التسويق التجاري فقط", "danger")
         return redirect(url_for("marketing.dashboard"))
     with get_web_session() as session:
         clients = session.query(MarketingClient).filter(MarketingClient.is_active == True).order_by(MarketingClient.name_ar).all()
@@ -846,7 +846,7 @@ def bus_rental_contract_add():
 def bus_rental_contract_delete(contract_id):
     from src.web.app import user_is_admin
     if not (_is_marketing_user(current_user) or user_is_admin(current_user)):
-        flash("حذف عقود العملاء متاح للتسويق التجاري ومدير النظام فقط", "danger")
+        flash("حذف عقود إيجار الحافلات متاح للتسويق التجاري ومدير النظام فقط", "danger")
         return redirect(url_for("marketing.bus_rental_contracts_list"))
     with get_web_session() as session:
         contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
@@ -865,7 +865,7 @@ def bus_rental_contract_delete(contract_id):
 @login_required
 def bus_rental_contract_edit(contract_id):
     if not _is_marketing_user(current_user):
-        flash("تعديل عقود العملاء متاح لقسم التسويق التجاري فقط", "danger")
+        flash("تعديل عقود إيجار الحافلات متاح لقسم التسويق التجاري فقط", "danger")
         return redirect(url_for("marketing.dashboard"))
     with get_web_session() as session:
         contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
@@ -921,7 +921,7 @@ def bus_rental_contract_submit(contract_id):
         contract.marketing_reviewed_by = current_user.id
         contract.marketing_reviewed_at = datetime.utcnow()
         users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_finance_user(u)]
-        _notify_bus_contract(session, users, f"عقد عميل بانتظار المراجعة المالية: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — القيمة الشهرية: {contract.monthly_value:,.2f} د.ل", "bus_rental_contract_finance", contract.id)
+        _notify_bus_contract(session, users, f"عقد إيجار حافلات بانتظار المراجعة المالية: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — القيمة الشهرية: {contract.monthly_value:,.2f} د.ل", "bus_rental_contract_finance", contract.id)
         session.commit()
         flash("تم إرسال العقد إلى المراجعة المالية", "success")
         return redirect(url_for("marketing.bus_rental_contracts_list"))
@@ -941,7 +941,7 @@ def bus_rental_contract_finance_approve(contract_id):
             contract.finance_reviewed_at = datetime.utcnow()
             from src.web.app import user_is_admin
             users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if user_is_admin(u)]
-            _notify_bus_contract(session, users, f"عقد عميل بانتظار اعتماد المدير: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — يحتاج الاعتماد النهائي.", "bus_rental_contract_executive", contract.id)
+            _notify_bus_contract(session, users, f"عقد إيجار حافلات بانتظار اعتماد المدير: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — يحتاج الاعتماد النهائي.", "bus_rental_contract_executive", contract.id)
             session.commit()
             flash("تمت المراجعة المالية وإرسال العقد للمدير التنفيذي", "success")
         else:
@@ -963,7 +963,7 @@ def bus_rental_contract_executive_approve(contract_id):
             contract.executive_approved_by = current_user.id
             contract.executive_approved_at = datetime.utcnow()
             users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_marketing_user(u)]
-            _notify_bus_contract(session, users, f"تم اعتماد عقد العميل: {contract.contract_number}", f"تم اعتماد العقد للجهة {contract.client.name_ar if contract.client else '-'} ويمكن طباعته.", "bus_rental_contract_approved", contract.id)
+            _notify_bus_contract(session, users, f"تم اعتماد عقد إيجار الحافلات: {contract.contract_number}", f"تم اعتماد العقد للجهة {contract.client.name_ar if contract.client else '-'} ويمكن طباعته.", "bus_rental_contract_approved", contract.id)
             session.commit()
             flash("تم اعتماد العقد ويمكن الآن طباعته", "success")
         else:

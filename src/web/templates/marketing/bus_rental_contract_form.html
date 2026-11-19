@@ -1,5 +1,5 @@
 {% extends "layouts/base.html" %}
-{% block title %}{{ 'تعديل' if contract else 'إنشاء' }} عقد عميل | شركة اعمار ليبيا{% endblock %}
+{% block title %}{{ 'تعديل' if contract else 'إنشاء' }} عقد إيجار حافلات | شركة اعمار ليبيا{% endblock %}
 {% block extra_css %}
 <style>
   .customer-form { max-width: 1180px; margin: 0 auto; }
@@ -19,7 +19,7 @@
 {% block content %}
 <div class="customer-form">
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0"><i class="bi bi-file-earmark-plus text-primary"></i> {{ 'تعديل عقد عميل' if contract else 'إنشاء عقد عميل' }}</h1>
+    <h1 class="h3 mb-0"><i class="bi bi-file-earmark-plus text-primary"></i> {{ 'تعديل عقد إيجار حافلات' if contract else 'إنشاء عقد إيجار حافلات' }}</h1>
     <a href="{{ url_for('marketing.bus_rental_contracts_list') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-right"></i> عودة للقائمة</a>
   </div>
   <div class="alert alert-info source-notice"><i class="bi bi-info-circle"></i> القيمة الشهرية المدخلة تخص جميع الحافلات المحددة في العقد.</div>
@@ -73,8 +73,8 @@ async function loadClientDefaults(clientId) {
     const preserveExisting = {{ 'true' if contract else 'false' }};
     const setValue = (id, value) => { const field = document.getElementById(id); if (field && value !== null && value !== undefined && (!preserveExisting || !field.value)) field.value = value; };
     setValue('entityAddress', data.entity_address); setValue('representativeName', data.representative_name); setValue('startDate', data.start_date); setValue('endDate', data.end_date); setValue('busCount', data.bus_count); setValue('monthlyValue', data.monthly_value); setValue('contractDescription', data.description); setValue('contractNotes', data.notes);
-    const notice = document.getElementById('sourceContractNotice'); if (notice) { notice.textContent = data.source_contract_number ? `تم جلب البيانات من عقد العميل السابق ${data.source_contract_number} — يمكن تعديلها قبل الحفظ.` : 'تم جلب بيانات الجهة من سجل العملاء.'; notice.classList.remove('d-none'); }
-  } catch (error) { console.warn('تعذر جلب بيانات عقد العميل', error); }
+    const notice = document.getElementById('sourceContractNotice'); if (notice) { notice.textContent = data.source_contract_number ? `تم جلب البيانات من عقد إيجار الحافلات السابق ${data.source_contract_number} — يمكن تعديلها قبل الحفظ.` : 'تم جلب بيانات الجهة من سجل العملاء.'; notice.classList.remove('d-none'); }
+  } catch (error) { console.warn('تعذر جلب بيانات عقد إيجار الحافلات', error); }
 }
 </script>
 {% endblock %}
