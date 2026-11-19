@@ -750,7 +750,9 @@ def _bus_contract_number(session):
 @marketing_bp.route("/bus-rental-contracts")
 @login_required
 def bus_rental_contracts_list():
-    if not _is_marketing_user(current_user):
+    from src.web.app import user_is_admin
+    can_view = _is_marketing_user(current_user) or _is_finance_user(current_user) or user_is_admin(current_user)
+    if not can_view:
         flash("وحدة عقود العملاء مخصصة لقسم التسويق التجاري", "danger")
         return redirect(url_for("marketing.dashboard"))
     with get_web_session() as session:
@@ -765,8 +767,46 @@ def bus_rental_contracts_list():
         if status:
             query = query.filter(BusRentalContract.status == status)
         contracts = query.order_by(BusRentalContract.created_at.desc()).all()
-        from src.web.app import user_is_admin
-        return render_template("marketing/bus_rental_contracts_list.html", contracts=contracts, search=search, selected_status=status, can_manage=_is_marketing_user(current_user), can_review_finance=_is_finance_user(current_user), can_approve_executive=user_is_admin(current_user))
+        return render_template("marketing/bus_rental_contracts_list.html", contracts=contracts, search=search, selected_status=status, can_manage=_is_marketing_user(current_user), can_review_finance=_is_finance_user(current_user), can_approve_executive=user_is_admin(current_user), can_view=can_view)
+
+
+@marketing_bp.route("/bus-rental-contracts/view/<contract_id>")
+@login_required
+def bus_rental_contract_view(contract_id):
+    from src.web.app import user_is_admin
+    if not (_is_marketing_user(current_user) or _is_finance_user(current_user) or user_is_admin(current_user)):
+        flash("ليس لديك صلاحية عرض عقود العملاء", "danger")
+        return redirect(url_for("marketing.dashboard"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if not contract:
+            flash("العقد غير موجود", "danger")
+            return redirect(url_for("marketing.bus_rental_contracts_list"))
+        terms = json.loads(contract.terms_snapshot or "[]")
+        return render_template("marketing/bus_rental_contract_view.html", contract=contract, terms=terms, can_manage=_is_marketing_user(current_user))
+
+
+@marketing_bp.route("/bus-rental-contracts/client/<client_id>/defaults")
+@login_required
+def bus_rental_contract_client_defaults(client_id):
+    if not _is_marketing_user(current_user):
+        return jsonify({"error": "forbidden"}), 403
+    with get_web_session() as session:
+        client = session.query(MarketingClient).filter(MarketingClient.id == client_id).first()
+        if not client:
+            return jsonify({"error": "not_found"}), 404
+        source = session.query(MarketingContract).filter(MarketingContract.client_id == client_id).order_by(MarketingContract.created_at.desc()).first()
+        return jsonify({
+            "source_contract_number": source.contract_number if source else None,
+            "entity_address": (source.entity_address if source and source.entity_address else client.address) or "",
+            "representative_name": (source.responsible_name if source else None) or client.contact_person or "",
+            "start_date": source.start_date.isoformat() if source and source.start_date else "",
+            "end_date": source.end_date.isoformat() if source and source.end_date else "",
+            "bus_count": source.bus_count if source and source.bus_count else 1,
+            "monthly_value": source.total_value if source and source.total_value else "",
+            "description": source.description if source else "",
+            "notes": source.notes if source else "",
+        })
 
 
 @marketing_bp.route("/bus-rental-contracts/add", methods=["GET", "POST"])
@@ -799,6 +839,26 @@ def bus_rental_contract_add():
             flash("تم حفظ عقد الإيجار كمسودة", "success")
             return redirect(url_for("marketing.bus_rental_contract_edit", contract_id=contract.id))
         return render_template("marketing/bus_rental_contract_form.html", contract=None, clients=clients, today=date.today())
+
+
+@marketing_bp.route("/bus-rental-contracts/<contract_id>/delete", methods=["POST"])
+@login_required
+def bus_rental_contract_delete(contract_id):
+    from src.web.app import user_is_admin
+    if not (_is_marketing_user(current_user) or user_is_admin(current_user)):
+        flash("حذف عقود العملاء متاح للتسويق التجاري ومدير النظام فقط", "danger")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if not contract:
+            flash("العقد غير موجود", "warning")
+        elif contract.status not in ("draft", "rejected"):
+            flash("لا يمكن حذف العقد بعد دخوله دورة الاعتماد حفاظًا على السجل", "warning")
+        else:
+            session.delete(contract)
+            session.commit()
+            flash("تم حذف مسودة العقد", "success")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
 
 
 @marketing_bp.route("/bus-rental-contracts/<contract_id>/edit", methods=["GET", "POST"])
