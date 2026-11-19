@@ -2,11 +2,19 @@
 {% block title %}{{ 'تعديل عقد سائق' if contract else 'عقد جديد سائقين' }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
 {% block extra_css %}
 <style>
-  .contract-type-field .form-select { min-width: 280px; }
-  .contract-form-hero{background:linear-gradient(135deg,#0b3155,#147d78);color:#fff;border-radius:20px;padding:22px 26px;margin-bottom:18px;box-shadow:0 12px 28px rgba(9,48,79,.18)}
-  .contract-form-hero h2{font-size:21px;font-weight:800;margin:0 0 5px}.contract-form-hero p{margin:0;color:rgba(255,255,255,.78);font-size:12px}
-  .contract-form-card{border:1px solid var(--border-color);border-radius:18px;box-shadow:var(--shadow-md);overflow:hidden}.contract-form-card .card-body{padding:24px}
-  .form-section-title{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--accent);font-size:14px;border-bottom:1px solid var(--border-light);padding-bottom:9px;margin:4px 0 12px}.form-section-title i{font-size:17px}
+  .contract-type-field .form-select { min-width: 220px; }
+  .contract-form-hero{background:linear-gradient(135deg,#0b3155,#147d78);color:#fff;border-radius:15px;padding:15px 20px;margin-bottom:13px;box-shadow:0 8px 20px rgba(9,48,79,.14)}
+  .contract-form-hero h2{font-size:18px;font-weight:800;margin:0 0 3px}.contract-form-hero p{margin:0;color:rgba(255,255,255,.78);font-size:11px}
+  .contract-form-card{border:1px solid var(--border-color);border-radius:15px;box-shadow:var(--shadow-md);overflow:hidden}.contract-form-card .card-body{padding:16px 20px}
+  .form-section-title{display:flex;align-items:center;gap:8px;font-weight:800;color:#155e75;font-size:13px;background:linear-gradient(90deg,#ecfeff,#f8fafc);border:1px solid #dbeafe;border-right:4px solid #0e7490;border-radius:9px;padding:8px 11px;margin:10px 0 10px}.form-section-title i{font-size:16px;color:#0e7490}
+  .contract-form-card .row.g-3{--bs-gutter-x:1rem;--bs-gutter-y:.65rem}
+  .contract-form-card .form-label{font-size:12px;font-weight:650;color:#475569;margin-bottom:4px}
+  .contract-form-card .form-control,.contract-form-card .form-select{height:36px;min-height:36px;padding:5px 9px;font-size:13px;border-radius:8px}
+  .contract-form-card textarea.form-control{height:auto;min-height:55px;resize:vertical}
+  .contract-form-card .form-text{font-size:10px;margin-top:3px}
+  .contract-form-card .input-group .btn{padding:4px 10px}
+  .driver-readonly{background:var(--bg-secondary)!important;color:#64748b;font-weight:600}
+  .contract-actions{border-top:1px solid var(--border-light);padding-top:12px!important;margin-top:15px!important}
   .duplicate-alert{display:none;margin-top:12px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:12px;padding:13px;font-size:12px}.duplicate-alert.show{display:block}.duplicate-alert ul{margin:7px 0 0;padding-right:20px}.duplicate-alert label{display:flex;align-items:center;gap:7px;margin-top:10px;font-weight:800}
   @media (max-width: 767.98px) { .contract-type-field .form-select { min-width: 0; } }
 </style>
@@ -25,6 +33,7 @@
     <form method="POST">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="row g-3">
+        <div class="col-12"><div class="form-section-title"><i class="bi bi-person-vcard"></i><span>بيانات السائق والهوية</span><small class="text-muted fw-normal me-auto">تُعبأ تلقائيًا عند اختيار السائق</small></div></div>
         <div class="col-md-4">
           <label class="form-label">رقم العقد</label>
           <input type="text" name="contract_number" class="form-control" id="contractNumber"
@@ -47,32 +56,33 @@
         </div>
         <div class="col-md-4">
           <label class="form-label">الاسم</label>
-          <input type="text" class="form-control" id="driverName" readonly style="background:var(--bg-secondary)">
+          <input type="text" class="form-control driver-readonly" id="driverName" readonly>
         </div>
         <div class="col-md-4">
           <label class="form-label">رقم السائق</label>
-          <input type="text" class="form-control" id="driverNumber" readonly style="background:var(--bg-secondary)">
+          <input type="text" class="form-control driver-readonly" id="driverNumber" readonly>
         </div>
         <div class="col-md-4">
           <label class="form-label">الهاتف</label>
-          <input type="text" class="form-control" id="driverPhone" readonly style="background:var(--bg-secondary)">
+          <input type="text" class="form-control driver-readonly" id="driverPhone" readonly>
         </div>
         <div class="col-md-4">
           <label class="form-label">نوع الهوية</label>
-          <input type="text" class="form-control" id="driverIdType" readonly style="background:var(--bg-secondary)">
+          <input type="text" class="form-control driver-readonly" id="driverIdType" readonly>
         </div>
         <div class="col-md-4">
           <label class="form-label">رقم الهوية</label>
-          <input type="text" class="form-control" id="driverIdNumber" readonly style="background:var(--bg-secondary)">
+          <input type="text" class="form-control driver-readonly" id="driverIdNumber" readonly>
         </div>
         <div class="col-md-4">
           <label class="form-label">الرقم الوطني</label>
-          <input type="text" class="form-control" id="driverNationalId" readonly style="background:var(--bg-secondary)">
+          <input type="text" class="form-control driver-readonly" id="driverNationalId" readonly>
         </div>
         <div class="col-md-4">
           <label class="form-label">الجنسية</label>
-          <input type="text" class="form-control" id="driverNationality" readonly style="background:var(--bg-secondary)">
+          <input type="text" class="form-control driver-readonly" id="driverNationality" readonly>
         </div>
+        <div class="col-12"><div class="form-section-title"><i class="bi bi-file-earmark-text"></i><span>بيانات العقد</span><small class="text-muted fw-normal me-auto">النوع والخدمة والمدة والحالة</small></div></div>
         <div class="col-md-4 contract-type-field">
           <label class="form-label">نوع العقد <span class="text-danger">*</span></label>
           <select name="contract_type" class="form-select" id="contractType" required onchange="onContractTypeChange(this.value)">
@@ -120,6 +130,7 @@
             </button>
           </div>
         </div>
+        <div class="col-12"><div class="form-section-title"><i class="bi bi-calendar-range"></i><span>المدة والاستحقاقات</span><small class="text-muted fw-normal me-auto">تواريخ العقد والمقابل المالي</small></div></div>
         <div class="col-md-4">
           <label class="form-label">تاريخ المباشرة <span class="text-danger">*</span></label>
           <div class="input-group">
@@ -140,12 +151,13 @@
           <label class="form-label">البدلات (د.ل)</label>
           <input type="number" step="0.01" name="allowances" class="form-control" value="{{ contract.allowances if contract and contract.allowances else '' }}">
         </div>
+        <div class="col-12"><div class="form-section-title"><i class="bi bi-chat-left-text"></i><span>الملاحظات</span><small class="text-muted fw-normal me-auto">معلومات إضافية اختيارية</small></div></div>
         <div class="col-md-12">
           <label class="form-label">ملاحظات</label>
           <textarea name="notes" class="form-control" rows="2">{{ contract.notes if contract and contract.notes else '' }}</textarea>
         </div>
       </div>
-       <div class="mt-4 d-flex gap-2 pt-3" style="border-top:1px solid var(--border-light)">
+       <div class="contract-actions d-flex gap-2 pt-3">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'حفظ التعديلات' if contract else 'إضافة العقد' }}</button>
         <a href="{{ url_for('hr.driver_contracts_list') }}" class="btn btn-outline-secondary">إلغاء</a>
       </div>
