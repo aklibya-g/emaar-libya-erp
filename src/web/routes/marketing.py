@@ -1011,23 +1011,19 @@ def bus_rental_contract_print(contract_id):
             contract.printed_at = contract.printed_at or datetime.utcnow()
             session.commit()
         terms = json.loads(contract.terms_snapshot or "[]")
-        executive_approver = None
-        if contract.executive_approved_by:
-            recorded_approver = session.query(User).filter(User.id == contract.executive_approved_by).first()
-            if recorded_approver and _is_system_admin_user(recorded_approver):
-                executive_approver = recorded_approver
-        if not executive_approver:
-            executive_approver = (
-                session.query(User)
-                .join(Role, User.role_id == Role.id)
-                .filter(
-                    User.is_active == True,
-                    User.is_deleted == False,
-                    Role.name.ilike("system administrator"),
-                )
-                .order_by(User.username.asc())
-                .first()
+        executive_approver = (
+            session.query(User)
+            .join(Role, User.role_id == Role.id)
+            .filter(
+                User.is_active == True,
+                User.is_deleted == False,
+                Role.name.ilike("system administrator"),
             )
+            .order_by(User.username.asc())
+            .first()
+        )
+        if not executive_approver and contract.executive_approved_by:
+            executive_approver = session.query(User).filter(User.id == contract.executive_approved_by).first()
         return render_template(
             "marketing/bus_rental_contract_print.html",
             contract=contract,
