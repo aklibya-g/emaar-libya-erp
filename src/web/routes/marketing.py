@@ -691,14 +691,14 @@ def _is_marketing_user(user):
     return code == "MKT" or "التسويق" in name or "marketing" in name.lower()
 
 
-def _is_finance_user(user):
-    from src.web.app import user_is_admin
-    if user_is_admin(user):
+def _is_system_admin_user(user):
+    """مدير النظام هو صاحب دور System Administrator / مدير النظام."""
+    if getattr(user, "username", None) == "admin":
         return True
-    department = getattr(user, "department", None)
-    code = (getattr(department, "code", "") or "").upper()
-    name = f"{getattr(department, 'name_ar', '') or ''} {getattr(department, 'name_en', '') or ''}"
-    return code == "FIN" or "المالية" in name or "finance" in name.lower()
+    role = getattr(user, "role", None)
+    role_ar = (getattr(role, "name_ar", "") or "").strip()
+    role_en = (getattr(role, "name", "") or "").strip().lower()
+    return role_ar == "مدير النظام" or role_en in ("system administrator", "super admin")
 
 
 def _bus_terms_snapshot(session):
@@ -750,12 +750,18 @@ def _bus_contract_number(session):
 @marketing_bp.route("/bus-rental-contracts")
 @login_required
 def bus_rental_contracts_list():
-    from src.web.app import user_is_admin
-    can_view = _is_marketing_user(current_user) or _is_finance_user(current_user) or user_is_admin(current_user)
+    can_view = _is_marketing_user(current_user) or _is_system_admin_user(current_user)
     if not can_view:
         flash("وحدة عقود إيجار الحافلات مخصصة لقسم التسويق التجاري", "danger")
         return redirect(url_for("marketing.dashboard"))
     with get_web_session() as session:
+        legacy_finance = session.query(BusRentalContract).filter(BusRentalContract.status == "pending_finance").all()
+        if legacy_finance:
+            admins = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_system_admin_user(u)]
+            for contract in legacy_finance:
+                contract.status = "pending_executive"
+                _notify_bus_contract(session, admins, f"عقد إيجار حافلات بانتظار اعتماد مدير النظام: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — تم تحويل العقد مباشرة إلى مدير النظام.", "bus_rental_contract_executive", contract.id)
+            session.commit()
         if _sync_bus_expiry_notifications(session):
             session.commit()
         search = (request.args.get("search") or "").strip()
@@ -767,14 +773,13 @@ def bus_rental_contracts_list():
         if status:
             query = query.filter(BusRentalContract.status == status)
         contracts = query.order_by(BusRentalContract.created_at.desc()).all()
-        return render_template("marketing/bus_rental_contracts_list.html", contracts=contracts, search=search, selected_status=status, can_manage=_is_marketing_user(current_user), can_review_finance=_is_finance_user(current_user), can_approve_executive=user_is_admin(current_user), can_view=can_view)
+        return render_template("marketing/bus_rental_contracts_list.html", contracts=contracts, search=search, selected_status=status, can_manage=_is_marketing_user(current_user), can_approve_executive=_is_system_admin_user(current_user), can_view=can_view)
 
 
 @marketing_bp.route("/bus-rental-contracts/view/<contract_id>")
 @login_required
 def bus_rental_contract_view(contract_id):
-    from src.web.app import user_is_admin
-    if not (_is_marketing_user(current_user) or _is_finance_user(current_user) or user_is_admin(current_user)):
+    if not (_is_marketing_user(current_user) or _is_system_admin_user(current_user)):
         flash("ليس لديك صلاحية عرض عقود إيجار الحافلات", "danger")
         return redirect(url_for("marketing.dashboard"))
     with get_web_session() as session:
@@ -844,8 +849,7 @@ def bus_rental_contract_add():
 @marketing_bp.route("/bus-rental-contracts/<contract_id>/delete", methods=["POST"])
 @login_required
 def bus_rental_contract_delete(contract_id):
-    from src.web.app import user_is_admin
-    if not (_is_marketing_user(current_user) or user_is_admin(current_user)):
+    if not (_is_marketing_user(current_user) or _is_system_admin_user(current_user)):
         flash("حذف عقود إيجار الحافلات متاح للتسويق التجاري ومدير النظام فقط", "danger")
         return redirect(url_for("marketing.bus_rental_contracts_list"))
     with get_web_session() as session:
@@ -917,43 +921,20 @@ def bus_rental_contract_submit(contract_id):
         if not contract or contract.status not in ("draft", "rejected"):
             flash("العقد غير موجود أو غير قابل للإرسال", "warning")
             return redirect(url_for("marketing.bus_rental_contracts_list"))
-        contract.status = "pending_finance"
+        contract.status = "pending_executive"
         contract.marketing_reviewed_by = current_user.id
         contract.marketing_reviewed_at = datetime.utcnow()
-        users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_finance_user(u)]
-        _notify_bus_contract(session, users, f"عقد إيجار حافلات بانتظار المراجعة المالية: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — القيمة الشهرية: {contract.monthly_value:,.2f} د.ل", "bus_rental_contract_finance", contract.id)
+        users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_system_admin_user(u)]
+        _notify_bus_contract(session, users, f"عقد إيجار حافلات بانتظار اعتماد مدير النظام: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — القيمة الشهرية: {contract.monthly_value:,.2f} د.ل", "bus_rental_contract_executive", contract.id)
         session.commit()
-        flash("تم إرسال العقد إلى المراجعة المالية", "success")
-        return redirect(url_for("marketing.bus_rental_contracts_list"))
-
-
-@marketing_bp.route("/bus-rental-contracts/<contract_id>/finance-approve", methods=["POST"])
-@login_required
-def bus_rental_contract_finance_approve(contract_id):
-    if not _is_finance_user(current_user):
-        flash("المراجعة المالية متاحة لقسم المالية فقط", "danger")
-        return redirect(url_for("marketing.bus_rental_contracts_list"))
-    with get_web_session() as session:
-        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
-        if contract and contract.status == "pending_finance":
-            contract.status = "pending_executive"
-            contract.finance_reviewed_by = current_user.id
-            contract.finance_reviewed_at = datetime.utcnow()
-            from src.web.app import user_is_admin
-            users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if user_is_admin(u)]
-            _notify_bus_contract(session, users, f"عقد إيجار حافلات بانتظار اعتماد المدير: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — يحتاج الاعتماد النهائي.", "bus_rental_contract_executive", contract.id)
-            session.commit()
-            flash("تمت المراجعة المالية وإرسال العقد للمدير التنفيذي", "success")
-        else:
-            flash("العقد ليس بانتظار المراجعة المالية", "warning")
+        flash("تم إرسال العقد مباشرة إلى مدير النظام للاعتماد", "success")
         return redirect(url_for("marketing.bus_rental_contracts_list"))
 
 
 @marketing_bp.route("/bus-rental-contracts/<contract_id>/executive-approve", methods=["POST"])
 @login_required
 def bus_rental_contract_executive_approve(contract_id):
-    from src.web.app import user_is_admin
-    if not user_is_admin(current_user):
+    if not _is_system_admin_user(current_user):
         flash("الاعتماد النهائي متاح للمدير التنفيذي فقط", "danger")
         return redirect(url_for("marketing.bus_rental_contracts_list"))
     with get_web_session() as session:
