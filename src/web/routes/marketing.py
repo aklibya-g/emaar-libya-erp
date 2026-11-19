@@ -1,4 +1,5 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+import json
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, send_file
 from flask_login import current_user, login_required
 from datetime import datetime, date, time
 from sqlalchemy import func, extract, and_, or_, cast, Integer
@@ -6,9 +7,10 @@ from sqlalchemy.orm import joinedload
 from src.core.database.connection import get_web_session
 from src.core.models.marketing_models import (
     MarketingClient, MarketingContract, WorkOrder, WorkOrderBus, WorkOrderAnnex,
-    Trip, SchoolDriverEntitlement, MonthlyTripSheet
+    Trip, SchoolDriverEntitlement, MonthlyTripSheet, BusRentalContract,
+    BusRentalContractTerm,
 )
-from src.core.models.base_models import Driver, UserSidebarPermission, User, Role
+from src.core.models.base_models import Driver, UserSidebarPermission, User, Role, Notification
 from src.core.models.vehicle_models import Vehicle
 # v2.71: توليد أرقام المطالبات يُعاد استخدامه من finance (ترتيب رقمي حقيقي —
 # كان order_by(id.desc()) هنا يلتقط UUID عشوائياً فيولّد رقماً مكرراً → 500)
@@ -659,6 +661,353 @@ def contract_print(contract_id):
             contract=contract,
             today=date.today().strftime('%Y-%m-%d'),
         )
+
+
+# ============================================================
+# BUS RENTAL CONTRACTS (عقود إيجار الحافلات)
+# ============================================================
+
+DEFAULT_BUS_RENTAL_TERMS = [
+    ("موضوع العقد", "يلتزم الطرف الأول بتوفير حافلة مناسبة لنقل الركاب وفق العدد والسعة وخط السير المحدد في هذا العقد."),
+    ("أداء العمل", "يلتزم الطرف الأول بأداء العمل بدقة وأمانة، والالتزام بالمواعيد المحددة واحترام الركاب وتوفير سائقين مؤهلين."),
+    ("الإخطار بالأعطال", "يلتزم الطرف الأول بإبلاغ الطرف الثاني كتابيًا بأي تغيير أو عطل، وفي حال تعطل الحافلة يتم توفير وسيلة بديلة فورًا."),
+    ("الدفع", "يلتزم الطرف الثاني بدفع القيمة المالية الشهرية في بداية كل شهر نقدًا أو بموجب صك مصدق وفق الاتفاق بين الطرفين."),
+    ("القيمة الشهرية", "اتفق الطرفان على أن تكون القيمة المالية الشهرية لعدد الحافلات المبين في بيانات العقد مبلغًا قدره (            ) دينار."),
+    ("خط السير", "يلتزم الطرف الثاني بالاتفاق مع الطرف الأول أو من ينوب عنه على وضع خط سير محدد لكل حافلة، ولا يجوز تغييره إلا بعد إخطار الطرف الأول."),
+    ("التعليمات", "يلتزم الطرف الأول بكافة التعليمات الصادرة عن الطرف الثاني والخاصة بحركة نقل الطلبة والمتفق عليها مسبقًا لكل حافلة."),
+    ("المعاملات", "على الطرف الأول تسمية مندوب عن الشركة لدى الطرف الثاني يختص بإتمام وتلقي كافة المعاملات الإدارية والمالية بين الطرفين."),
+    ("القانون", "يخضع هذا العقد في كل ما يتعلق بتطبيقه وتفسيره لأحكام القانون النافذ."),
+    ("النسخ والتوقيع", "صدر هذا العقد من نسختين، لكل طرف نسخة للعمل بموجبها."),
+]
+
+
+def _is_marketing_user(user):
+    from src.web.app import user_is_admin
+    if user_is_admin(user):
+        return True
+    department = getattr(user, "department", None)
+    code = (getattr(department, "code", "") or "").upper()
+    name = f"{getattr(department, 'name_ar', '') or ''} {getattr(department, 'name_en', '') or ''}"
+    return code == "MKT" or "التسويق" in name or "marketing" in name.lower()
+
+
+def _is_finance_user(user):
+    from src.web.app import user_is_admin
+    if user_is_admin(user):
+        return True
+    department = getattr(user, "department", None)
+    code = (getattr(department, "code", "") or "").upper()
+    name = f"{getattr(department, 'name_ar', '') or ''} {getattr(department, 'name_en', '') or ''}"
+    return code == "FIN" or "المالية" in name or "finance" in name.lower()
+
+
+def _bus_terms_snapshot(session):
+    if session.query(BusRentalContractTerm).count() == 0:
+        for index, (title, body) in enumerate(DEFAULT_BUS_RENTAL_TERMS, 1):
+            session.add(BusRentalContractTerm(title=title, body=body, sort_order=index, is_active=True))
+        session.flush()
+    terms = session.query(BusRentalContractTerm).filter(BusRentalContractTerm.is_active == True).order_by(BusRentalContractTerm.sort_order.asc(), BusRentalContractTerm.created_at.asc()).all()
+    return json.dumps([{"number": i, "title": t.title, "body": t.body} for i, t in enumerate(terms, 1)], ensure_ascii=False)
+
+
+def _sync_bus_expiry_notifications(session):
+    today = date.today()
+    contracts = session.query(BusRentalContract).filter(BusRentalContract.end_date.isnot(None), BusRentalContract.status.notin_(["cancelled", "expired"])).all()
+    marketing_users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_marketing_user(u)]
+    changed = False
+    for contract in contracts:
+        days = (contract.end_date - today).days
+        if days < 0:
+            contract.status = "expired"
+            changed = True
+            continue
+        bucket = 7 if days <= 7 else 30 if days <= 30 else None
+        if bucket:
+            kind = f"bus_rental_expiry_{bucket}"
+            exists = session.query(Notification).filter(Notification.reference_id == contract.id, Notification.notification_type == kind).first()
+            if not exists:
+                _notify_bus_contract(session, marketing_users, f"تنبيه انتهاء عقد إيجار الحافلات: {contract.contract_number}", f"ينتهي العقد خلال {days} يومًا بتاريخ {contract.end_date.strftime('%Y-%m-%d')}.", kind, contract.id)
+                changed = True
+    return changed
+
+
+def _notify_bus_contract(session, users, title, message, notification_type, contract_id):
+    for user in users:
+        session.add(Notification(user_id=user.id, title=title, message=message, notification_type=notification_type, reference_id=contract_id, reference_type="BusRentalContract"))
+
+
+def _bus_contract_number(session):
+    numbers = session.query(BusRentalContract.contract_number).all()
+    used = []
+    for (value,) in numbers:
+        try:
+            used.append(int(str(value).split("-")[-1]))
+        except (ValueError, AttributeError):
+            pass
+    return f"BUS-RENT-{(max(used) + 1 if used else 1):04d}"
+
+
+@marketing_bp.route("/bus-rental-contracts")
+@login_required
+def bus_rental_contracts_list():
+    if not _is_marketing_user(current_user):
+        flash("وحدة عقود إيجار الحافلات مخصصة لقسم التسويق التجاري", "danger")
+        return redirect(url_for("marketing.dashboard"))
+    with get_web_session() as session:
+        if _sync_bus_expiry_notifications(session):
+            session.commit()
+        search = (request.args.get("search") or "").strip()
+        status = (request.args.get("status") or "").strip()
+        query = session.query(BusRentalContract).join(MarketingClient)
+        if search:
+            term = f"%{search}%"
+            query = query.filter(or_(BusRentalContract.contract_number.ilike(term), MarketingClient.name_ar.ilike(term), BusRentalContract.representative_name.ilike(term)))
+        if status:
+            query = query.filter(BusRentalContract.status == status)
+        contracts = query.order_by(BusRentalContract.created_at.desc()).all()
+        from src.web.app import user_is_admin
+        return render_template("marketing/bus_rental_contracts_list.html", contracts=contracts, search=search, selected_status=status, can_manage=_is_marketing_user(current_user), can_review_finance=_is_finance_user(current_user), can_approve_executive=user_is_admin(current_user))
+
+
+@marketing_bp.route("/bus-rental-contracts/add", methods=["GET", "POST"])
+@login_required
+def bus_rental_contract_add():
+    if not _is_marketing_user(current_user):
+        flash("إنشاء عقود إيجار الحافلات متاح لقسم التسويق التجاري فقط", "danger")
+        return redirect(url_for("marketing.dashboard"))
+    with get_web_session() as session:
+        clients = session.query(MarketingClient).filter(MarketingClient.is_active == True).order_by(MarketingClient.name_ar).all()
+        if request.method == "POST":
+            try:
+                contract_date = datetime.strptime(request.form.get("contract_date", ""), "%Y-%m-%d").date()
+                start_date = datetime.strptime(request.form.get("start_date", ""), "%Y-%m-%d").date()
+                end_raw = request.form.get("end_date", "").strip()
+                end_date = datetime.strptime(end_raw, "%Y-%m-%d").date() if end_raw else None
+            except (ValueError, TypeError):
+                flash("تاريخ العقد والبداية مطلوبان وبصيغة صحيحة", "danger")
+                return render_template("marketing/bus_rental_contract_form.html", contract=None, clients=clients, today=date.today())
+            if end_date and end_date < start_date:
+                flash("تاريخ الانتهاء لا يمكن أن يسبق تاريخ البداية", "danger")
+                return render_template("marketing/bus_rental_contract_form.html", contract=None, clients=clients, today=date.today())
+            client_id = request.form.get("client_id", "").strip()
+            if not client_id:
+                flash("الجهة المتعاقدة مطلوبة", "danger")
+                return render_template("marketing/bus_rental_contract_form.html", contract=None, clients=clients, today=date.today())
+            contract = BusRentalContract(contract_number=_bus_contract_number(session), client_id=client_id, contract_date=contract_date, start_date=start_date, end_date=end_date, representative_name=request.form.get("representative_name", "").strip() or None, entity_address=request.form.get("entity_address", "").strip() or None, bus_count=int(request.form.get("bus_count") or 1), bus_capacity=int(request.form.get("bus_capacity") or 0) or None, route_description=request.form.get("route_description", "").strip() or None, pickup_location=request.form.get("pickup_location", "").strip() or None, destination=request.form.get("destination", "").strip() or None, monthly_value=float(request.form.get("monthly_value") or 0), payment_terms=request.form.get("payment_terms", "").strip() or None, description=request.form.get("description", "").strip() or None, notes=request.form.get("notes", "").strip() or None, terms_snapshot=_bus_terms_snapshot(session), created_by=current_user.id)
+            session.add(contract)
+            session.commit()
+            flash("تم حفظ عقد الإيجار كمسودة", "success")
+            return redirect(url_for("marketing.bus_rental_contract_edit", contract_id=contract.id))
+        return render_template("marketing/bus_rental_contract_form.html", contract=None, clients=clients, today=date.today())
+
+
+@marketing_bp.route("/bus-rental-contracts/<contract_id>/edit", methods=["GET", "POST"])
+@login_required
+def bus_rental_contract_edit(contract_id):
+    if not _is_marketing_user(current_user):
+        flash("تعديل عقود إيجار الحافلات متاح لقسم التسويق التجاري فقط", "danger")
+        return redirect(url_for("marketing.dashboard"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if not contract:
+            flash("العقد غير موجود", "danger")
+            return redirect(url_for("marketing.bus_rental_contracts_list"))
+        if contract.status not in ("draft", "rejected"):
+            flash("لا يمكن تعديل العقد بعد دخوله دورة الاعتماد", "warning")
+            return redirect(url_for("marketing.bus_rental_contracts_list"))
+        clients = session.query(MarketingClient).filter(MarketingClient.is_active == True).order_by(MarketingClient.name_ar).all()
+        if request.method == "POST":
+            contract.client_id = request.form.get("client_id", contract.client_id)
+            contract.contract_date = datetime.strptime(request.form.get("contract_date"), "%Y-%m-%d").date()
+            contract.start_date = datetime.strptime(request.form.get("start_date"), "%Y-%m-%d").date()
+            end_raw = request.form.get("end_date", "").strip()
+            contract.end_date = datetime.strptime(end_raw, "%Y-%m-%d").date() if end_raw else None
+            contract.representative_name = request.form.get("representative_name", "").strip() or None
+            contract.entity_address = request.form.get("entity_address", "").strip() or None
+            contract.bus_count = int(request.form.get("bus_count") or 1)
+            contract.bus_capacity = int(request.form.get("bus_capacity") or 0) or None
+            contract.route_description = request.form.get("route_description", "").strip() or None
+            contract.pickup_location = request.form.get("pickup_location", "").strip() or None
+            contract.destination = request.form.get("destination", "").strip() or None
+            contract.monthly_value = float(request.form.get("monthly_value") or 0)
+            contract.payment_terms = request.form.get("payment_terms", "").strip() or None
+            contract.description = request.form.get("description", "").strip() or None
+            contract.notes = request.form.get("notes", "").strip() or None
+            contract.status = "draft"
+            contract.rejection_reason = None
+            contract.terms_snapshot = _bus_terms_snapshot(session)
+            session.commit()
+            flash("تم حفظ تعديلات العقد كمسودة", "success")
+            return redirect(url_for("marketing.bus_rental_contract_edit", contract_id=contract.id))
+        return render_template("marketing/bus_rental_contract_form.html", contract=contract, clients=clients, today=date.today())
+
+
+# ============================================================
+# BUS RENTAL APPROVALS & TERMS
+# ============================================================
+
+@marketing_bp.route("/bus-rental-contracts/<contract_id>/submit", methods=["POST"])
+@login_required
+def bus_rental_contract_submit(contract_id):
+    if not _is_marketing_user(current_user):
+        flash("إرسال العقد متاح لقسم التسويق التجاري فقط", "danger")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if not contract or contract.status not in ("draft", "rejected"):
+            flash("العقد غير موجود أو غير قابل للإرسال", "warning")
+            return redirect(url_for("marketing.bus_rental_contracts_list"))
+        contract.status = "pending_finance"
+        contract.marketing_reviewed_by = current_user.id
+        contract.marketing_reviewed_at = datetime.utcnow()
+        users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_finance_user(u)]
+        _notify_bus_contract(session, users, f"عقد إيجار حافلات بانتظار المراجعة المالية: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — القيمة الشهرية: {contract.monthly_value:,.2f} د.ل", "bus_rental_contract_finance", contract.id)
+        session.commit()
+        flash("تم إرسال العقد إلى المراجعة المالية", "success")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+
+
+@marketing_bp.route("/bus-rental-contracts/<contract_id>/finance-approve", methods=["POST"])
+@login_required
+def bus_rental_contract_finance_approve(contract_id):
+    if not _is_finance_user(current_user):
+        flash("المراجعة المالية متاحة لقسم المالية فقط", "danger")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if contract and contract.status == "pending_finance":
+            contract.status = "pending_executive"
+            contract.finance_reviewed_by = current_user.id
+            contract.finance_reviewed_at = datetime.utcnow()
+            from src.web.app import user_is_admin
+            users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if user_is_admin(u)]
+            _notify_bus_contract(session, users, f"عقد إيجار حافلات بانتظار اعتماد المدير: {contract.contract_number}", f"الجهة: {contract.client.name_ar if contract.client else '-'} — يحتاج الاعتماد النهائي.", "bus_rental_contract_executive", contract.id)
+            session.commit()
+            flash("تمت المراجعة المالية وإرسال العقد للمدير التنفيذي", "success")
+        else:
+            flash("العقد ليس بانتظار المراجعة المالية", "warning")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+
+
+@marketing_bp.route("/bus-rental-contracts/<contract_id>/executive-approve", methods=["POST"])
+@login_required
+def bus_rental_contract_executive_approve(contract_id):
+    from src.web.app import user_is_admin
+    if not user_is_admin(current_user):
+        flash("الاعتماد النهائي متاح للمدير التنفيذي فقط", "danger")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if contract and contract.status == "pending_executive":
+            contract.status = "approved"
+            contract.executive_approved_by = current_user.id
+            contract.executive_approved_at = datetime.utcnow()
+            users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_marketing_user(u)]
+            _notify_bus_contract(session, users, f"تم اعتماد عقد إيجار الحافلات: {contract.contract_number}", f"تم اعتماد العقد للجهة {contract.client.name_ar if contract.client else '-'} ويمكن طباعته.", "bus_rental_contract_approved", contract.id)
+            session.commit()
+            flash("تم اعتماد العقد ويمكن الآن طباعته", "success")
+        else:
+            flash("العقد ليس بانتظار الاعتماد التنفيذي", "warning")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+
+
+@marketing_bp.route("/bus-rental-contracts/<contract_id>/print")
+@login_required
+def bus_rental_contract_print(contract_id):
+    if not _is_marketing_user(current_user):
+        flash("طباعة العقود متاحة لقسم التسويق التجاري فقط", "danger")
+        return redirect(url_for("marketing.dashboard"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if not contract:
+            flash("العقد غير موجود", "danger")
+            return redirect(url_for("marketing.bus_rental_contracts_list"))
+        if contract.status in ("approved", "printed"):
+            contract.status = "printed"
+            contract.printed_at = contract.printed_at or datetime.utcnow()
+            session.commit()
+        terms = json.loads(contract.terms_snapshot or "[]")
+        return render_template("marketing/bus_rental_contract_print.html", contract=contract, terms=terms)
+
+
+@marketing_bp.route("/bus-rental-contract-terms", methods=["GET", "POST"])
+@login_required
+def bus_rental_contract_terms():
+    if not _is_marketing_user(current_user):
+        flash("إدارة البنود مخصصة لقسم التسويق التجاري", "danger")
+        return redirect(url_for("marketing.dashboard"))
+    with get_web_session() as session:
+        if request.method == "GET" and session.query(BusRentalContractTerm).count() == 0:
+            for index, (title, body) in enumerate(DEFAULT_BUS_RENTAL_TERMS, 1):
+                session.add(BusRentalContractTerm(title=title, body=body, sort_order=index, is_active=True, created_by=current_user.id))
+            session.commit()
+        if request.method == "POST":
+            term_id = request.form.get("term_id", "").strip()
+            title = request.form.get("title", "").strip()
+            body = request.form.get("body", "").strip()
+            if title and body:
+                term = session.query(BusRentalContractTerm).filter(BusRentalContractTerm.id == term_id).first() if term_id else None
+                if not term:
+                    term = BusRentalContractTerm(created_by=current_user.id)
+                    session.add(term)
+                term.title = title
+                term.body = body
+                term.sort_order = int(request.form.get("sort_order") or 1)
+                term.is_active = bool(request.form.get("is_active"))
+                session.commit()
+                flash("تم حفظ بند العقد", "success")
+            else:
+                flash("عنوان البند ونصه مطلوبان", "danger")
+        terms = session.query(BusRentalContractTerm).order_by(BusRentalContractTerm.sort_order.asc()).all()
+        edit_id = request.args.get("edit", "")
+        edit_term = session.query(BusRentalContractTerm).filter(BusRentalContractTerm.id == edit_id).first() if edit_id else None
+        return render_template("marketing/bus_rental_contract_terms.html", terms=terms, edit_term=edit_term)
+
+
+@marketing_bp.route("/bus-rental-contracts/<contract_id>/signed-upload", methods=["POST"])
+@login_required
+def bus_rental_contract_signed_upload(contract_id):
+    from werkzeug.utils import secure_filename
+    import os
+    if not _is_marketing_user(current_user):
+        flash("رفع النسخة الموقعة متاح لقسم التسويق التجاري فقط", "danger")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        uploaded = request.files.get("signed_file")
+        if not contract or not uploaded or not uploaded.filename:
+            flash("اختر ملف العقد الموقع أولًا", "danger")
+            return redirect(url_for("marketing.bus_rental_contracts_list"))
+        if contract.status not in ("approved", "printed", "signed", "active"):
+            flash("لا يمكن رفع النسخة الموقعة قبل الاعتماد التنفيذي", "warning")
+            return redirect(url_for("marketing.bus_rental_contracts_list"))
+        filename = secure_filename(uploaded.filename)
+        if not filename.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
+            flash("يسمح برفع PDF أو صور JPG وPNG فقط", "danger")
+            return redirect(url_for("marketing.bus_rental_contracts_list"))
+        folder = os.path.join("data", "uploads", "bus_rental_contracts")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, f"{contract.contract_number}_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{filename}")
+        uploaded.save(path)
+        contract.signed_attachment_path = path.replace("\\", "/")
+        contract.signed_uploaded_by = current_user.id
+        contract.signed_uploaded_at = datetime.utcnow()
+        contract.status = "active"
+        session.commit()
+        flash("تم حفظ النسخة الإلكترونية الموقعة وأصبح العقد ساريًا", "success")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+
+
+@marketing_bp.route("/bus-rental-contracts/<contract_id>/signed-file")
+@login_required
+def bus_rental_contract_signed_file(contract_id):
+    import os
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if not contract or not contract.signed_attachment_path or not os.path.exists(contract.signed_attachment_path):
+            flash("النسخة الموقعة غير موجودة", "warning")
+            return redirect(url_for("marketing.bus_rental_contracts_list"))
+        return send_file(contract.signed_attachment_path, as_attachment=False)
 
 
 # ============================================================

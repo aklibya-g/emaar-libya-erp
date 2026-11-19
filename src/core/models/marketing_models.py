@@ -86,6 +86,55 @@ class MarketingContract(Base, TimestampMixin):
     work_orders: Mapped[List["WorkOrder"]] = relationship(back_populates="contract")
 
 
+class BusRentalContract(Base, TimestampMixin):
+    """عقد إيجار حافلات مستقل عن عقود التسويق وأوامر التشغيل."""
+    __tablename__ = "bus_rental_contracts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    contract_number: Mapped[str] = mapped_column(String(40), unique=True, nullable=False, index=True)
+    client_id: Mapped[str] = mapped_column(String(36), ForeignKey("marketing_clients.id"), nullable=False, index=True)
+    contract_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[Optional[date]] = mapped_column(Date, default=None)
+    representative_name: Mapped[Optional[str]] = mapped_column(String(200), default=None)
+    entity_address: Mapped[Optional[str]] = mapped_column(String(300), default=None)
+    bus_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    bus_capacity: Mapped[Optional[int]] = mapped_column(Integer, default=None)
+    route_description: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    pickup_location: Mapped[Optional[str]] = mapped_column(String(250), default=None)
+    destination: Mapped[Optional[str]] = mapped_column(String(250), default=None)
+    monthly_value: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    payment_terms: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    status: Mapped[str] = mapped_column(String(30), default="draft", nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    rejection_reason: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    terms_snapshot: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    marketing_reviewed_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    marketing_reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    finance_reviewed_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    finance_reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    executive_approved_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    executive_approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    printed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+    signed_attachment_path: Mapped[Optional[str]] = mapped_column(String(500), default=None)
+    signed_uploaded_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    signed_uploaded_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None)
+
+    client: Mapped["MarketingClient"] = relationship()
+
+
+class BusRentalContractTerm(Base, TimestampMixin):
+    """بنود عقود إيجار الحافلات — تحفظ نسخة منها داخل العقد عند إنشائه."""
+    __tablename__ = "bus_rental_contract_terms"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
 # ============================================================
 # WORK ORDER (أمر التشغيل)
 # ============================================================
