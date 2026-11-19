@@ -1003,6 +1003,9 @@ def bus_rental_contract_print(contract_id):
         if not contract:
             flash("العقد غير موجود", "danger")
             return redirect(url_for("marketing.bus_rental_contracts_list"))
+        if contract.status not in ("approved", "printed", "active"):
+            flash("لا يمكن طباعة العقد قبل اعتماد مدير النظام", "warning")
+            return redirect(url_for("marketing.bus_rental_contract_view", contract_id=contract.id))
         if contract.status in ("approved", "printed"):
             contract.status = "printed"
             contract.printed_at = contract.printed_at or datetime.utcnow()
