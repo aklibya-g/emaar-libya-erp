@@ -1011,7 +1011,13 @@ def bus_rental_contract_print(contract_id):
             contract.printed_at = contract.printed_at or datetime.utcnow()
             session.commit()
         terms = json.loads(contract.terms_snapshot or "[]")
-        return render_template("marketing/bus_rental_contract_print.html", contract=contract, terms=terms)
+        executive_approver = session.query(User).filter(User.id == contract.executive_approved_by).first() if contract.executive_approved_by else None
+        return render_template(
+            "marketing/bus_rental_contract_print.html",
+            contract=contract,
+            terms=terms,
+            executive_approver=executive_approver,
+        )
 
 
 @marketing_bp.route("/bus-rental-contract-terms", methods=["GET", "POST"])

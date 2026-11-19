@@ -1,4 +1,5 @@
 {% extends "layouts/base.html" %}
+{% from "_macros.html" import marks_inline %}
 {% block title %}{{ contract.contract_number }} | طباعة عقد إيجار الحافلات{% endblock %}
 {% block extra_css %}
 <style>
@@ -12,7 +13,7 @@
   .document-title { text-align:center; margin:6px 0 10px; }.document-title span { display:inline-block; background:#0d3b66; color:#fff; border-radius:5px; padding:5px 42px; font-size:17px; font-weight:800; }
   .intro { margin:0 0 10px; text-align:justify; font-size:13px; }.facts { width:100%; border-collapse:collapse; margin-bottom:11px; }.facts th,.facts td { border:1px solid #cbd5e1; padding:6px 8px; }.facts th { width:13%; background:#eef5fb; color:#0d3b66; font-weight:800; white-space:nowrap; }.facts td { width:37%; }
   .terms-title { background:#0d3b66; color:#fff; padding:5px 10px; border-radius:4px; font-weight:800; margin-bottom:5px; font-size:13px; }.term { padding:4px 0; border-bottom:1px dotted #cbd5e1; text-align:justify; line-height:1.75; }.term:last-child { border-bottom:0; }.term-num { display:inline-block; min-width:22px; text-align:center; background:#e7f0f8; color:#0d3b66; border-radius:10px; font-weight:800; margin-left:5px; }.term strong { color:#0d3b66; }
-  .signatures { display:grid; grid-template-columns:1fr 1fr; gap:55px; margin-top:auto; padding-top:24px; page-break-inside:avoid; }.signature { text-align:center; border-top:1px solid #94a3b8; padding-top:7px; color:#0d3b66; font-weight:800; font-size:13px; }.signature small { display:block; color:#64748b; font-weight:400; margin-top:16px; }
+  .signatures { display:grid; grid-template-columns:1fr 1fr; gap:45px; margin-top:auto; padding-top:20px; page-break-inside:avoid; }.signature { text-align:center; border-top:1px solid #94a3b8; padding-top:7px; color:#0d3b66; font-weight:800; font-size:13px; }.signature small { display:block; color:#64748b; font-weight:400; margin-top:12px; }.manager-mark { min-height:112px; display:flex; align-items:center; justify-content:center; }
   .print-footer { border-top:1px solid #0d3b66; margin-top:13px; padding-top:5px; text-align:center; color:#64748b; font-size:9px; }
   @media print { body { background:#fff!important; margin:0!important; } .no-print,.app-strip,.sidebar { display:none!important; } .app-wrapper { margin:0!important; } .print-paper { box-shadow:none; margin:0; } }
   @media print { .print-paper { width:210mm; min-height:297mm; padding:10mm 11mm 9mm; } }
@@ -28,7 +29,7 @@
   <table class="facts"><tr><th>الفترة</th><td>{{ contract.start_date.strftime('%Y-%m-%d') }} إلى {{ contract.end_date.strftime('%Y-%m-%d') if contract.end_date else 'مفتوح' }}</td><th>عدد الحافلات</th><td>{{ contract.bus_count }}</td></tr><tr><th>المندوب</th><td>{{ contract.representative_name or '-' }}</td><th>سعة الحافلة</th><td>{{ contract.bus_capacity or '-' }}</td></tr><tr><th>خط السير</th><td>{{ contract.route_description or '-' }}</td><th>القيمة الشهرية</th><td><strong>{{ "{:,.2f}".format(contract.monthly_value) }} د.ل</strong></td></tr><tr><th>عنوان الجهة</th><td colspan="3">{{ contract.entity_address or '-' }}</td></tr></table>
   <div class="terms-title">بنود العقد</div>
   {% for term in terms %}<div class="term"><span class="term-num">{{ term.number }}</span><strong>{{ term.title }}:</strong> {{ term.body|replace('            ', ('{:,.2f}'.format(contract.monthly_value))) }}</div>{% endfor %}
-  <div class="signatures"><div class="signature">الطرف الأول — شركة إعمار ليبيا لنقل الركاب<small>الاسم والتوقيع والختم: ................................</small></div><div class="signature">الطرف الثاني — الجهة المتعاقدة<small>الاسم والتوقيع والختم: ................................</small></div></div>
+  <div class="signatures"><div class="signature"><div>اعتماد المدير التنفيذي — مدير النظام</div><div class="manager-mark">{{ marks_inline(owner=executive_approver, label='اعتماد المدير التنفيذي', name=executive_approver.full_name_ar if executive_approver else 'غير محدد', date=contract.executive_approved_at.strftime('%Y-%m-%d') if contract.executive_approved_at else none, sig_h=48, stamp_sz=76) }}</div><small>التوقيع والختم الإلكترونيان من حساب المعتمد</small></div><div class="signature">الطرف الثاني — الجهة المتعاقدة<small>الاسم والتوقيع والختم: ................................</small></div></div>
   <div class="print-footer">حرر هذا العقد من نسختين أصليتين، لكل طرف نسخة للعمل بموجبها — {{ contract.contract_number }}</div>
 </div>
 {% endblock %}
