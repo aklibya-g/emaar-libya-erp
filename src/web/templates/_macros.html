@@ -43,7 +43,7 @@
 </div>
 {% endmacro %}
 
-{% macro marks_inline(label='', owner=false, name=none, date=none, show_stamp=true, sig_h=46, stamp_sz=96) %}
+{% macro marks_inline(label='', owner=false, name=none, date=none, show_stamp=true, sig_h=46, stamp_sz=96, title=none) %}
 {#
   صندوق توقيع مضمّن بأنماط inline (v2.53 — الختم كُبّر v2.55 ثم v2.60 إلى 96px ≈ 25مم):
   ينزل صورة التوقيع
@@ -69,7 +69,7 @@
 {% set stamp_url = url_for('users.user_media', id=u.id, kind='stamp') if (u and u.stamp_path) else '' %}
 {% set nm = name if name else (u.full_name_ar if u else '') %}
 {% set ns = namespace(title='') %}
-{% if u %}{% set ns.title = u.job_title or (u.role.name_ar if u.role else '') %}{% endif %}
+{% if u %}{% set ns.title = title if title is not none else (u.job_title or (u.role.name_ar if u.role else '')) %}{% endif %}
 {% if ns.title and label and ns.title.strip() == label.strip() %}{% set ns.title = '' %}{% endif %}
 <span class="marks-inline" style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:120px;text-align:center;">
   <span style="display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:{{ sig_h + 4 }}px;">
