@@ -70,7 +70,8 @@ async function loadClientDefaults(clientId) {
     const response = await fetch(`/marketing/bus-rental-contracts/client/${clientId}/defaults`);
     if (!response.ok) return;
     const data = await response.json();
-    const setValue = (id, value, onlyIfEmpty = true) => { const field = document.getElementById(id); if (field && value !== null && value !== undefined && (!onlyIfEmpty || !field.value)) field.value = value; };
+    const preserveExisting = {{ 'true' if contract else 'false' }};
+    const setValue = (id, value) => { const field = document.getElementById(id); if (field && value !== null && value !== undefined && (!preserveExisting || !field.value)) field.value = value; };
     setValue('entityAddress', data.entity_address); setValue('representativeName', data.representative_name); setValue('startDate', data.start_date); setValue('endDate', data.end_date); setValue('busCount', data.bus_count); setValue('monthlyValue', data.monthly_value); setValue('contractDescription', data.description); setValue('contractNotes', data.notes);
     const notice = document.getElementById('sourceContractNotice'); if (notice) { notice.textContent = data.source_contract_number ? `تم جلب البيانات من عقد العميل السابق ${data.source_contract_number} — يمكن تعديلها قبل الحفظ.` : 'تم جلب بيانات الجهة من سجل العملاء.'; notice.classList.remove('d-none'); }
   } catch (error) { console.warn('تعذر جلب بيانات عقد العميل', error); }
