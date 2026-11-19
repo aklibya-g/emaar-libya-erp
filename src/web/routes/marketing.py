@@ -153,6 +153,9 @@ def dashboard():
         draft_orders = session.query(WorkOrder).filter(WorkOrder.status == "draft", WorkOrder.is_deleted == False).count()
         total_contracts = session.query(MarketingContract).count()
         total_clients = session.query(MarketingClient).count()
+        bus_contract_approved = session.query(BusRentalContract).filter(BusRentalContract.status.in_(["approved", "printed", "active"])).count()
+        bus_contract_pending = session.query(BusRentalContract).filter(BusRentalContract.status == "pending_executive").count()
+        bus_contract_rejected = session.query(BusRentalContract).filter(BusRentalContract.status == "rejected").count()
 
         month_trips = session.query(Trip).filter(
             extract('month', Trip.trip_date) == current_month,
@@ -258,6 +261,9 @@ def dashboard():
             school_driver_value=school_driver_value,
             pending_orders=pending_orders,
             route_prices_count=route_prices_count,
+            bus_contract_approved=bus_contract_approved,
+            bus_contract_pending=bus_contract_pending,
+            bus_contract_rejected=bus_contract_rejected,
         )
 
 
@@ -774,6 +780,22 @@ def bus_rental_contracts_list():
             query = query.filter(BusRentalContract.status == status)
         contracts = query.order_by(BusRentalContract.created_at.desc()).all()
         return render_template("marketing/bus_rental_contracts_list.html", contracts=contracts, search=search, selected_status=status, can_manage=_is_marketing_user(current_user), can_approve_executive=_is_system_admin_user(current_user), can_view=can_view)
+
+
+@marketing_bp.route("/bus-rental-contracts/approval-tracking")
+@login_required
+def bus_rental_contract_approval_tracking():
+    if not (_is_marketing_user(current_user) or _is_system_admin_user(current_user)):
+        flash("تتبع اعتمادات عقود إيجار الحافلات متاح للتسويق ومدير النظام فقط", "danger")
+        return redirect(url_for("marketing.dashboard"))
+    with get_web_session() as session:
+        contracts = session.query(BusRentalContract).order_by(BusRentalContract.created_at.desc()).all()
+        counts = {
+            "approved": session.query(BusRentalContract).filter(BusRentalContract.status.in_(["approved", "printed", "active"])).count(),
+            "pending": session.query(BusRentalContract).filter(BusRentalContract.status == "pending_executive").count(),
+            "rejected": session.query(BusRentalContract).filter(BusRentalContract.status == "rejected").count(),
+        }
+        return render_template("marketing/bus_rental_contract_approval_tracking.html", contracts=contracts, counts=counts, can_approve=_is_system_admin_user(current_user))
 
 
 @marketing_bp.route("/bus-rental-contracts/view/<contract_id>")
