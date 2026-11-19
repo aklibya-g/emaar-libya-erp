@@ -810,7 +810,7 @@ def bus_rental_contract_view(contract_id):
             flash("العقد غير موجود", "danger")
             return redirect(url_for("marketing.bus_rental_contracts_list"))
         terms = json.loads(contract.terms_snapshot or "[]")
-        return render_template("marketing/bus_rental_contract_view.html", contract=contract, terms=terms, can_manage=_is_marketing_user(current_user))
+        return render_template("marketing/bus_rental_contract_view.html", contract=contract, terms=terms, can_manage=_is_marketing_user(current_user), can_approve=_is_system_admin_user(current_user))
 
 
 @marketing_bp.route("/bus-rental-contracts/client/<client_id>/defaults")
@@ -959,6 +959,26 @@ def bus_rental_contract_executive_approve(contract_id):
     if not _is_system_admin_user(current_user):
         flash("الاعتماد النهائي متاح للمدير التنفيذي فقط", "danger")
         return redirect(url_for("marketing.bus_rental_contracts_list"))
+
+
+@marketing_bp.route("/bus-rental-contracts/<contract_id>/executive-reject", methods=["POST"])
+@login_required
+def bus_rental_contract_executive_reject(contract_id):
+    if not _is_system_admin_user(current_user):
+        flash("رفض العقد متاح لمدير النظام فقط", "danger")
+        return redirect(url_for("marketing.bus_rental_contracts_list"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if contract and contract.status == "pending_executive":
+            contract.status = "rejected"
+            contract.rejection_reason = (request.form.get("rejection_reason") or "لم يتم اعتماد العقد").strip()
+            users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_marketing_user(u)]
+            _notify_bus_contract(session, users, f"تم رفض عقد إيجار الحافلات: {contract.contract_number}", f"سبب الرفض: {contract.rejection_reason}", "bus_rental_contract_rejected", contract.id)
+            session.commit()
+            flash("تم رفض العقد وإعادته للتسويق للمراجعة", "warning")
+        else:
+            flash("العقد ليس بانتظار اعتماد مدير النظام", "warning")
+        return redirect(url_for("marketing.bus_rental_contract_view", contract_id=contract_id))
     with get_web_session() as session:
         contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
         if contract and contract.status == "pending_executive":
@@ -977,7 +997,7 @@ def bus_rental_contract_executive_approve(contract_id):
 @marketing_bp.route("/bus-rental-contracts/<contract_id>/print")
 @login_required
 def bus_rental_contract_print(contract_id):
-    if not _is_marketing_user(current_user):
+    if not (_is_marketing_user(current_user) or _is_system_admin_user(current_user)):
         flash("طباعة العقود متاحة لقسم التسويق التجاري فقط", "danger")
         return redirect(url_for("marketing.dashboard"))
     with get_web_session() as session:
