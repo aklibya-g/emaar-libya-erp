@@ -959,6 +959,19 @@ def bus_rental_contract_executive_approve(contract_id):
     if not _is_system_admin_user(current_user):
         flash("الاعتماد النهائي متاح للمدير التنفيذي فقط", "danger")
         return redirect(url_for("marketing.bus_rental_contracts_list"))
+    with get_web_session() as session:
+        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
+        if contract and contract.status == "pending_executive":
+            contract.status = "approved"
+            contract.executive_approved_by = current_user.id
+            contract.executive_approved_at = datetime.utcnow()
+            users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_marketing_user(u)]
+            _notify_bus_contract(session, users, f"تم اعتماد عقد إيجار الحافلات: {contract.contract_number}", f"تم اعتماد العقد للجهة {contract.client.name_ar if contract.client else '-'} ويمكن طباعته.", "bus_rental_contract_approved", contract.id)
+            session.commit()
+            flash("تم اعتماد العقد ويمكن الآن طباعته", "success")
+        else:
+            flash("العقد ليس بانتظار الاعتماد التنفيذي", "warning")
+        return redirect(url_for("marketing.bus_rental_contract_view", contract_id=contract_id))
 
 
 @marketing_bp.route("/bus-rental-contracts/<contract_id>/executive-reject", methods=["POST"])
@@ -979,21 +992,6 @@ def bus_rental_contract_executive_reject(contract_id):
         else:
             flash("العقد ليس بانتظار اعتماد مدير النظام", "warning")
         return redirect(url_for("marketing.bus_rental_contract_view", contract_id=contract_id))
-    with get_web_session() as session:
-        contract = session.query(BusRentalContract).filter(BusRentalContract.id == contract_id).first()
-        if contract and contract.status == "pending_executive":
-            contract.status = "approved"
-            contract.executive_approved_by = current_user.id
-            contract.executive_approved_at = datetime.utcnow()
-            users = [u for u in session.query(User).filter(User.is_deleted == False, User.is_active == True).all() if _is_marketing_user(u)]
-            _notify_bus_contract(session, users, f"تم اعتماد عقد إيجار الحافلات: {contract.contract_number}", f"تم اعتماد العقد للجهة {contract.client.name_ar if contract.client else '-'} ويمكن طباعته.", "bus_rental_contract_approved", contract.id)
-            session.commit()
-            flash("تم اعتماد العقد ويمكن الآن طباعته", "success")
-        else:
-            flash("العقد ليس بانتظار الاعتماد التنفيذي", "warning")
-        return redirect(url_for("marketing.bus_rental_contracts_list"))
-
-
 @marketing_bp.route("/bus-rental-contracts/<contract_id>/print")
 @login_required
 def bus_rental_contract_print(contract_id):
