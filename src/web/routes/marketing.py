@@ -434,7 +434,7 @@ def contracts_list():
         total_value = sum(float(contract.total_value or 0) for contract in contracts)
         return render_template(
             "marketing/contracts_list.html",
-            page_title="قسم العقود",
+            page_title="عقود العملاء",
             contracts=contracts,
             clients=clients,
             search=search,
