@@ -5,11 +5,11 @@ from flask import Blueprint, render_template, redirect, url_for, request, flash,
 from flask_login import login_required, current_user
 from sqlalchemy import text
 from src.core.database.connection import get_web_session
-from src.core.models.base_models import Employee, Department, Notification, User, AuditLog, Setting
+from src.core.models.base_models import Employee, Driver, Department, Notification, User, AuditLog, Setting
 from src.core.models.hr_models import (
     EmployeeProfile, DocumentCategory, DocumentType, EmployeeDocumentRecord,
     AttendanceRecord, AttendanceStatus, LeaveType, LeaveBalance, LeaveRequest,
-    DisciplinaryType, DisciplinaryAction, Contract, Onboarding,
+    DisciplinaryType, DisciplinaryAction, DriverDisciplinaryAction, Contract, Onboarding,
     WorkShift, ShiftAssignment, OvertimeRequest, HRRule, Alert,
     MedicalRecord, Qualification, Experience, DriverLicense, Holiday,
     AttendanceApproval,
@@ -2503,7 +2503,13 @@ def disciplinary_list():
     actions = session.query(DisciplinaryAction).join(
         Employee, DisciplinaryAction.employee_id == Employee.id
     ).order_by(DisciplinaryAction.created_at.desc()).all()
-    return render_template("hr/disciplinary_list.html", actions=actions)
+    driver_actions = session.query(DriverDisciplinaryAction).join(
+        Driver, DriverDisciplinaryAction.driver_id == Driver.id
+    ).order_by(DriverDisciplinaryAction.created_at.desc()).all()
+    records = [(action.created_at, action, "employee") for action in actions]
+    records.extend((action.created_at, action, "driver") for action in driver_actions)
+    records.sort(key=lambda item: item[0] or datetime.min, reverse=True)
+    return render_template("hr/disciplinary_list.html", records=records)
 
 
 @hr_bp.route("/disciplinary/add", methods=["GET", "POST"])
@@ -2513,12 +2519,17 @@ def disciplinary_add():
     employees = session.query(Employee).filter(
         Employee.is_deleted == False, Employee.status == "active"
     ).order_by(Employee.full_name_ar).all()
+    drivers = session.query(Driver).filter(
+        Driver.is_deleted == False, Driver.status == "active"
+    ).order_by(Driver.full_name_ar).all()
     disciplinary_types = session.query(DisciplinaryType).filter(
         DisciplinaryType.is_active == True
     ).all()
 
     if request.method == "POST":
+        target_type = request.form.get("target_type", "employee").strip()
         employee_id = request.form.get("employee_id", "").strip()
+        driver_id = request.form.get("driver_id", "").strip()
         disciplinary_type_id = request.form.get("disciplinary_type_id", "").strip()
         decision_number = request.form.get("decision_number", "").strip()
         violation_date_str = request.form.get("violation_date", "").strip()
@@ -2526,16 +2537,18 @@ def disciplinary_add():
         decision = request.form.get("decision", "").strip()
         effective_date_str = request.form.get("effective_date", "").strip()
 
-        if not all([employee_id, disciplinary_type_id, decision_number, violation_date_str, violation_description, decision, effective_date_str]):
+        target_id = employee_id if target_type == "employee" else driver_id
+        if target_type not in ("employee", "driver") or not all([target_id, disciplinary_type_id, decision_number, violation_date_str, violation_description, decision, effective_date_str]):
             flash("جميع الحقول المطلوبة يجب ملؤها", "danger")
             return render_template(
                 "hr/disciplinary_form.html",
                 employees=employees,
+                drivers=drivers,
                 disciplinary_types=disciplinary_types,
             )
 
-        action = DisciplinaryAction(
-            employee_id=employee_id,
+        action_class = DisciplinaryAction if target_type == "employee" else DriverDisciplinaryAction
+        action_kwargs = dict(
             disciplinary_type_id=disciplinary_type_id,
             decision_number=decision_number,
             violation_date=date.fromisoformat(violation_date_str),
@@ -2550,6 +2563,8 @@ def disciplinary_add():
             notes=request.form.get("notes", "").strip() or None,
             created_by=current_user.id,
         )
+        action_kwargs["employee_id" if target_type == "employee" else "driver_id"] = target_id
+        action = action_class(**action_kwargs)
         session.add(action)
         session.commit()
         flash("تم إضافة الإجراء التأديبي بنجاح", "success")
@@ -2558,6 +2573,7 @@ def disciplinary_add():
     return render_template(
         "hr/disciplinary_form.html",
         employees=employees,
+        drivers=drivers,
         disciplinary_types=disciplinary_types,
     )
 

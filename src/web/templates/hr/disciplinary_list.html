@@ -15,7 +15,7 @@
         <thead>
           <tr>
             <th>الرقم</th>
-            <th>الموظف</th>
+            <th>المستهدف</th>
             <th>رقم القرار</th>
             <th>تاريخ المخالفة</th>
             <th>المخالفة</th>
@@ -24,12 +24,19 @@
           </tr>
         </thead>
         <tbody>
-          {% for action in actions %}
+          {% for created_at, action, target_type in records %}
           <tr>
             <td>{{ loop.index }}</td>
             <td>
-              {{ action.employee.full_name_ar | default('-') }}
-              <small class="text-muted d-block">{{ action.employee.employee_number | default('') }}</small>
+              {% if target_type == 'driver' %}
+                <span class="badge bg-info text-dark">سائق</span>
+                {{ action.driver.full_name_ar | default('-') }}
+                <small class="text-muted d-block">{{ action.driver.driver_number | default('') }}</small>
+              {% else %}
+                <span class="badge bg-secondary">موظف</span>
+                {{ action.employee.full_name_ar | default('-') }}
+                <small class="text-muted d-block">{{ action.employee.employee_number | default('') }}</small>
+              {% endif %}
             </td>
             <td>{{ action.decision_number or '-' }}</td>
             <td>{{ action.violation_date.strftime('%Y-%m-%d') if action.violation_date else '-' }}</td>
@@ -40,7 +47,7 @@
             </td>
           </tr>
           {% endfor %}
-          {% if not actions %}
+          {% if not records %}
           <tr><td colspan="7" class="text-center text-muted py-4">لا توجد إجراءات تأديبية</td></tr>
           {% endif %}
         </tbody>

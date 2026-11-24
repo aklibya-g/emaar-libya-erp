@@ -14,11 +14,27 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="row g-3">
         <div class="col-md-6">
+          <label class="form-label">نوع المستهدف <span class="text-danger">*</span></label>
+          <select name="target_type" id="targetType" class="form-select" required onchange="toggleDisciplinaryTarget()">
+            <option value="employee">موظف</option>
+            <option value="driver">سائق</option>
+          </select>
+        </div>
+        <div class="col-md-6" id="employeeTarget">
           <label class="form-label">الموظف <span class="text-danger">*</span></label>
-          <select name="employee_id" class="form-select" required>
+          <select name="employee_id" id="employeeId" class="form-select">
             <option value="">اختر الموظف</option>
             {% for emp in employees %}
             <option value="{{ emp.id }}">{{ emp.full_name_ar }} - {{ emp.employee_number }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6 d-none" id="driverTarget">
+          <label class="form-label">السائق <span class="text-danger">*</span></label>
+          <select name="driver_id" id="driverId" class="form-select">
+            <option value="">اختر السائق</option>
+            {% for driver in drivers %}
+            <option value="{{ driver.id }}">{{ driver.full_name_ar }} - {{ driver.driver_number }}</option>
             {% endfor %}
           </select>
         </div>
@@ -79,4 +95,16 @@
     </form>
   </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function toggleDisciplinaryTarget(){
+  const driver = document.getElementById('targetType').value === 'driver';
+  document.getElementById('employeeTarget').classList.toggle('d-none', driver);
+  document.getElementById('driverTarget').classList.toggle('d-none', !driver);
+  document.getElementById('employeeId').required = !driver;
+  document.getElementById('driverId').required = driver;
+}
+document.addEventListener('DOMContentLoaded', toggleDisciplinaryTarget);
+</script>
 {% endblock %}

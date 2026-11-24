@@ -438,6 +438,39 @@ class DisciplinaryAction(Base):
     disciplinary_type: Mapped["DisciplinaryType"] = relationship(back_populates="actions")
 
 
+class DriverDisciplinaryAction(Base):
+    """جزاءات وخصومات السائقين المستقلين عن ملفات الموظفين."""
+    __tablename__ = "driver_disciplinary_actions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    driver_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("drivers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    disciplinary_type_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("disciplinary_types.id"), nullable=False
+    )
+    decision_number: Mapped[str] = mapped_column(String(50), nullable=False)
+    violation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    violation_description: Mapped[str] = mapped_column(Text, nullable=False)
+    article_reference: Mapped[Optional[str]] = mapped_column(String(100), default=None)
+    investigation_notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    decision: Mapped[str] = mapped_column(Text, nullable=False)
+    deduction_days: Mapped[Optional[int]] = mapped_column(Integer, default=None)
+    deduction_amount: Mapped[Optional[float]] = mapped_column(Float, default=None)
+    effective_date: Mapped[date] = mapped_column(Date, nullable=False)
+    attachment_path: Mapped[Optional[str]] = mapped_column(String(500), default=None)
+    issued_by: Mapped[Optional[str]] = mapped_column(String(200), default=None)
+    status: Mapped[str] = mapped_column(String(20), default="active")
+    appeal_notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    notes: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    created_by: Mapped[Optional[str]] = mapped_column(String(36), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=None, onupdate=datetime.utcnow)
+
+    driver = relationship("Driver")
+    disciplinary_type: Mapped["DisciplinaryType"] = relationship()
+
+
 # ============================================================
 # CONTRACTS
 # ============================================================
