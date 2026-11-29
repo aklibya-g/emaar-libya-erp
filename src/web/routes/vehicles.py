@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, session as flask_session
 from flask_login import login_required, current_user
 from src.core.database.connection import session_scope
-from src.core.models.base_models import Warehouse, Item, StockTransaction, generate_uuid, VehicleType, Driver
+from src.core.models.base_models import Warehouse, Item, StockTransaction, generate_uuid, VehicleType, Driver, User, Role
 from src.core.models.vehicle_models import (
     Vehicle, InsuranceCompany, VehicleMaintenance, VehicleBreakdown,
     VehicleExpense, VehicleFuel, VehicleSparePart,
@@ -267,6 +267,13 @@ def expiring_registration_print():
         if sort_key == "type":
             query = query.outerjoin(VehicleType, Vehicle.vehicle_type_id == VehicleType.id)
         vehicles = query.order_by((sort_fields[sort_key].desc() if sort_dir == "desc" else sort_fields[sort_key].asc())).all()
+        executive_approver = (
+            session.query(User)
+            .join(Role, User.role_id == Role.id)
+            .filter(User.is_active == True, User.is_deleted == False, Role.name.ilike("system administrator"))
+            .order_by(User.username.asc())
+            .first()
+        )
         return render_template(
             "vehicles/expiring_print.html",
             vehicles=vehicles,
@@ -275,6 +282,7 @@ def expiring_registration_print():
             sort_key=sort_key,
             sort_dir=sort_dir,
             columns=columns,
+            executive_approver=executive_approver,
             report_title="تقرير الفحص الفني للمركبات",
         )
 
