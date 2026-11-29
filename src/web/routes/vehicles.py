@@ -1077,18 +1077,16 @@ def api_vehicle_type(id):
 def _parse_date(value):
     if not value or not value.strip():
         return None
-
-
-def _normalize_plate(value):
-    """توحيد الأرقام العربية إلى لاتينية قبل تطبيق قيد رقم اللوحة."""
-    value = (value or "").strip()
-    return value.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789"))
     try:
         return date.fromisoformat(value.strip())
     except (ValueError, TypeError):
         return None
 
 
+def _normalize_plate(value):
+    """توحيد الأرقام العربية إلى لاتينية قبل تطبيق قيد رقم اللوحة."""
+    value = (value or "").strip()
+    return value.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789"))
 def _parse_float(value):
     if not value or not value.strip():
         return None
