@@ -19,6 +19,9 @@
   form .form-control, form .form-select, form textarea { direction:rtl; text-align:right; }
   form input[type="number"], form input[type="text"] { text-align:right; }
   .date-box input { direction:ltr !important; text-align:center !important; }
+  .manual-check-box { min-height:31px; display:flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; cursor:pointer; font-size:12px; font-weight:600; color:var(--text-primary); }
+  .manual-check-box input { width:17px; height:17px; accent-color:#198754; flex:0 0 auto; }
+  .manual-check-box i { color:#198754; margin-inline-end:3px; }
 </style>
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
@@ -77,6 +80,12 @@
               <option value="{{ vt.id }}" data-seats="{{ seats_map.get(vt.id, '') }}" data-brand="{{ vt.brand or '' }}" data-model="{{ vt.model_name or '' }}" data-hp="{{ vt.horsepower or '' }}" data-country="{{ vt.country_of_manufacture or '' }}" {% if vehicle and vehicle.vehicle_type_id == vt.id %}selected{% endif %}>{{ vt.name_ar }}</option>
               {% endfor %}
             </select>
+          </div>
+          <div class="col-md-3 d-flex align-items-end">
+            <label class="manual-check-box w-100">
+              <input type="checkbox" name="has_vehicle_manual" value="1" {% if not vehicle or vehicle.has_vehicle_manual != false %}checked{% endif %}>
+              <span><i class="bi bi-journal-text"></i> كتيب المركبة موجود</span>
+            </label>
           </div>
           <div class="col-md-3">
             <label class="form-label" style="font-size:12px;">الحالة</label>

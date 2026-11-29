@@ -28,6 +28,7 @@ class Vehicle(Base, TimestampMixin, SoftDeleteMixin):
     color: Mapped[Optional[str]] = mapped_column(String(30), default=None)
     engine_number: Mapped[Optional[str]] = mapped_column(String(50), default=None)
     chassis_number: Mapped[Optional[str]] = mapped_column(String(50), default=None)
+    has_vehicle_manual: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     fuel_type: Mapped[Optional[str]] = mapped_column(String(20), default="gasoline")
     tank_capacity: Mapped[Optional[float]] = mapped_column(Float, default=None)
     horsepower: Mapped[Optional[int]] = mapped_column(Integer, default=None)               # القوة بالحصان

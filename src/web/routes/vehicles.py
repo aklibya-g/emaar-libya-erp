@@ -111,6 +111,7 @@ def vehicle_list():
 
         sort_fields = {
             "plate_number": Vehicle.plate_number, "chassis_number": Vehicle.chassis_number, "emaar_number": cast(Vehicle.emaar_number, Integer),
+            "has_vehicle_manual": Vehicle.has_vehicle_manual,
             "vehicle_type": VehicleType.name_ar,
             "brand": Vehicle.brand, "model": Vehicle.model, "year": Vehicle.year,
             "seats_count": Vehicle.seats_count, "status": Vehicle.status,
@@ -148,6 +149,10 @@ def vehicle_list():
         order_column = sort_fields[sort_key]
         vehicles = q.order_by(order_column.asc() if sort_dir == "asc" else order_column.desc()).all()
         total_count = session.query(Vehicle).filter(Vehicle.is_deleted == False).count()
+        no_manual_count = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False,
+            Vehicle.has_vehicle_manual == False,
+        ).count()
         vehicle_types = session.query(VehicleType).filter(VehicleType.is_active == True).all()
         open_stops = session.query(VehicleStoppage).filter(VehicleStoppage.closed == False).all()
         open_stop_map = {s.vehicle_id: s for s in open_stops}
@@ -155,7 +160,8 @@ def vehicle_list():
             vehicles=vehicles, vehicle_types=vehicle_types,
             search=search, type_id=type_id, status=status,
             open_stop_map=open_stop_map,
-            total_count=total_count, sort_key=sort_key, sort_dir=sort_dir,
+            total_count=total_count, no_manual_count=no_manual_count,
+            sort_key=sort_key, sort_dir=sort_dir,
         )
 
 
@@ -386,6 +392,7 @@ def vehicle_add():
                 color=request.form.get("color", "").strip() or None,
                 engine_number=request.form.get("engine_number", "").strip() or None,
                 chassis_number=request.form.get("chassis_number", "").strip() or None,
+                has_vehicle_manual=request.form.get("has_vehicle_manual") == "1",
                 fuel_type=request.form.get("fuel_type", "gasoline"),
                 tank_capacity=_parse_float(request.form.get("tank_capacity")),
                 horsepower=int(request.form.get("horsepower") or 0) or None,
@@ -546,6 +553,7 @@ def vehicle_edit(id):
             vehicle.color = request.form.get("color", "").strip() or None
             vehicle.engine_number = request.form.get("engine_number", "").strip() or None
             vehicle.chassis_number = request.form.get("chassis_number", "").strip() or None
+            vehicle.has_vehicle_manual = request.form.get("has_vehicle_manual") == "1"
             vehicle.fuel_type = request.form.get("fuel_type", "gasoline")
             vehicle.tank_capacity = _parse_float(request.form.get("tank_capacity"))
             vehicle.horsepower = int(request.form.get("horsepower") or 0) or None
