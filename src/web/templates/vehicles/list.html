@@ -23,6 +23,10 @@
 .vehicle-table tbody tr { transition:transform .18s ease, box-shadow .18s ease; }
 .vehicle-table tbody tr:hover { transform:translateY(-2px); }
 .vehicle-table tbody td { padding:14px 12px; border-top:1px solid rgba(148,163,184,.17); border-bottom:1px solid rgba(148,163,184,.17); background:var(--card-bg); white-space:nowrap; vertical-align:middle; }
+.vehicle-table { width:100%; table-layout:fixed; }
+.vehicle-table th:nth-child(2), .vehicle-table td:nth-child(2) { width:9%; }
+.vehicle-table th:nth-child(3), .vehicle-table td:nth-child(3) { width:11%; }
+.vehicle-chassis { max-width:120px; overflow:hidden; text-overflow:ellipsis; font-size:10px; color:var(--text-secondary); direction:ltr; }
 .vehicle-table tbody td:first-child { border-right:1px solid rgba(148,163,184,.17); border-radius:0 12px 12px 0; }
 .vehicle-table tbody td:last-child { border-left:1px solid rgba(148,163,184,.17); border-radius:12px 0 0 12px; }
 .vehicle-sequence { width:44px; color:var(--text-muted); font-weight:800; text-align:center; }
@@ -103,7 +107,7 @@
         <thead>
           <tr>
             <th>ت</th>
-            {% for key, label in [('plate_number','رقم اللوحة'),('emaar_number','رقم اعمار'),('vehicle_type','النوع'),('brand','الماركة'),('model','الموديل'),('year','السنة'),('seats_count','المقاعد'),('status','الحالة'),('created_at','تاريخ الإضافة')] %}
+            {% for key, label in [('plate_number','رقم اللوحة'),('chassis_number','رقم الشاسيه'),('emaar_number','رقم اعمار'),('vehicle_type','النوع'),('brand','الماركة'),('model','الموديل'),('year','السنة'),('seats_count','المقاعد'),('status','الحالة'),('created_at','تاريخ الإضافة')] %}
             {% set next_dir = 'asc' if sort_key != key or sort_dir == 'desc' else 'desc' %}
             <th><a class="sort-link" href="{{ url_for('vehicles.vehicle_list', search=search, type_id=type_id, status=status, sort=key, dir=next_dir) }}">{{ label }}{% if sort_key == key %}<span class="sort-arrow">{{ '↑' if sort_dir == 'asc' else '↓' }}</span>{% endif %}</a></th>
             {% endfor %}
@@ -119,6 +123,7 @@
               <span class="badge bg-danger d-block mt-1" style="font-size:10px" title="إيقاف مفتوح — {{ open_stop_map[v.id].cause_label }}"><i class="bi bi-octagon-fill me-1"></i>موقف عن العمل</span>
               {% endif %}
             </td>
+            <td class="vehicle-chassis" title="{{ v.chassis_number or '-' }}">{{ v.chassis_number or '-' }}</td>
             <td class="vehicle-emaar">{{ v.emaar_number or '-' }}</td>
             <td>{{ v.vehicle_type.name_ar if v.vehicle_type else '-' }}</td>
             <td>{{ v.brand or '-' }}</td>
@@ -147,7 +152,7 @@
           </tr>
           {% endfor %}
           {% if not vehicles %}
-          <tr><td colspan="11" class="text-center text-muted py-4">لا توجد سيارات</td></tr>
+          <tr><td colspan="12" class="text-center text-muted py-4">لا توجد سيارات</td></tr>
           {% endif %}
         </tbody>
       </table>

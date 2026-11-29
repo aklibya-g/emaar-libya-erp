@@ -110,7 +110,7 @@ def vehicle_list():
         status = request.args.get("status", "").strip()
 
         sort_fields = {
-            "plate_number": Vehicle.plate_number, "emaar_number": cast(Vehicle.emaar_number, Integer),
+            "plate_number": Vehicle.plate_number, "chassis_number": Vehicle.chassis_number, "emaar_number": cast(Vehicle.emaar_number, Integer),
             "vehicle_type": VehicleType.name_ar,
             "brand": Vehicle.brand, "model": Vehicle.model, "year": Vehicle.year,
             "seats_count": Vehicle.seats_count, "status": Vehicle.status,
@@ -135,6 +135,7 @@ def vehicle_list():
         if search:
             q = q.filter(
                 (Vehicle.plate_number.ilike(f"%{search}%"))
+                | (Vehicle.chassis_number.ilike(f"%{search}%"))
                 | (Vehicle.emaar_number.ilike(f"%{search}%"))
                 | (Vehicle.brand.ilike(f"%{search}%"))
                 | (Vehicle.model.ilike(f"%{search}%"))
