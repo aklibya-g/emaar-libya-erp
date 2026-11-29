@@ -110,7 +110,7 @@
         <thead>
           <tr>
             <th>ت</th>
-            {% for key, label in [('plate_number','رقم اللوحة'),('chassis_number','رقم الشاسيه'),('emaar_number','رقم اعمار'),('vehicle_type','النوع'),('brand','الماركة'),('model','الموديل'),('year','السنة'),('seats_count','المقاعد'),('status','الحالة'),('created_at','تاريخ الإضافة')] %}
+            {% for key, label in [('plate_number','رقم اللوحة'),('chassis_number','رقم الشاسيه'),('emaar_number','رقم اعمار'),('brand','الماركة'),('model','الموديل'),('year','السنة'),('seats_count','المقاعد'),('status','الحالة'),('created_at','تاريخ الإضافة')] %}
             {% set next_dir = 'asc' if sort_key != key or sort_dir == 'desc' else 'desc' %}
             <th><a class="sort-link" href="{{ url_for('vehicles.vehicle_list', search=search, type_id=type_id, status=status, sort=key, dir=next_dir) }}">{{ label }}{% if sort_key == key %}<span class="sort-arrow">{{ '↑' if sort_dir == 'asc' else '↓' }}</span>{% endif %}</a></th>
             {% endfor %}
@@ -128,8 +128,7 @@
             </td>
             <td class="vehicle-chassis" title="{{ v.chassis_number or '-' }}">{{ v.chassis_number or '-' }}</td>
             <td class="vehicle-emaar">{{ v.emaar_number or '-' }}</td>
-            <td>{{ v.vehicle_type.name_ar if v.vehicle_type else '-' }}</td>
-            <td>{{ v.brand or '-' }}</td>
+             <td>{{ v.brand or '-' }}</td>
             <td>{{ v.model or '-' }}</td>
             <td>{{ v.year or '-' }}</td>
             <td>{{ v.seats_count or '-' }}</td>
@@ -155,7 +154,7 @@
           </tr>
           {% endfor %}
           {% if not vehicles %}
-          <tr><td colspan="12" class="text-center text-muted py-4">لا توجد سيارات</td></tr>
+          <tr><td colspan="11" class="text-center text-muted py-4">لا توجد سيارات</td></tr>
           {% endif %}
         </tbody>
       </table>
