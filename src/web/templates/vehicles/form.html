@@ -387,6 +387,31 @@ function saveColor() {
   alertEl.className = 'alert d-none';
 }
 
+{% if request.args.get('popup') %}
+const vehiclePopupForm = document.querySelector('form[method="POST"]');
+if (vehiclePopupForm) {
+  vehiclePopupForm.addEventListener('submit', function(event) {
+    event.preventDefault();
+    const submitButton = this.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+    fetch(this.action || window.location.href, {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest'},
+      body: new FormData(this),
+    }).then(function(response) {
+      if (!response.ok) throw new Error('save failed');
+      return response.json();
+    }).then(function(result) {
+      if (!result.success) throw new Error('save failed');
+      window.parent.location.reload();
+    }).catch(function() {
+      if (submitButton) submitButton.disabled = false;
+      alert('تعذر حفظ تعديلات السيارة، حاول مرة أخرى');
+    });
+  });
+}
+{% endif %}
+
 var _lastAuto = { seats: '', brand: '', model: '', hp: '', country: '' };
 
 function _autoFill(name, input, value) {

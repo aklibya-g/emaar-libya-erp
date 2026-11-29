@@ -587,6 +587,8 @@ def vehicle_edit(id):
 
             session.commit()
             flash("تم تعديل السيارة بنجاح", "success")
+            if request.args.get("popup") == "1":
+                return jsonify(success=True)
             return redirect(url_for("vehicles.vehicle_detail", id=id))
 
         return render_template("vehicles/form.html",
