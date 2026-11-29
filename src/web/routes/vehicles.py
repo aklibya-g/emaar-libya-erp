@@ -115,6 +115,8 @@ def vehicle_list():
             "vehicle_type": VehicleType.name_ar,
             "brand": Vehicle.brand, "model": Vehicle.model, "year": Vehicle.year,
             "seats_count": Vehicle.seats_count, "status": Vehicle.status,
+            "insurance_expiry": Vehicle.insurance_expiry,
+            "registration_expiry": Vehicle.registration_expiry,
             "created_at": Vehicle.created_at,
         }
         sort_key = request.args.get("sort", "").strip()
