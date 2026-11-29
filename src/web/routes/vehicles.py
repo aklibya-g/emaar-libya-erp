@@ -184,6 +184,20 @@ def expiring_registration():
         from datetime import timedelta
         today = date.today()
         search = request.args.get("search", "").strip()
+        sort_key = request.args.get("sort", "expiry").strip()
+        sort_dir = request.args.get("direction", "asc").strip().lower()
+        sort_fields = {
+            "plate": Vehicle.plate_number,
+            "emaar": Vehicle.emaar_number,
+            "brand": Vehicle.brand,
+            "model": Vehicle.model,
+            "type": VehicleType.name_ar,
+            "expiry": Vehicle.registration_expiry,
+        }
+        if sort_key not in sort_fields:
+            sort_key = "expiry"
+        if sort_dir not in ("asc", "desc"):
+            sort_dir = "asc"
         query = session.query(Vehicle).filter(
             Vehicle.is_deleted == False,
             Vehicle.registration_expiry.isnot(None),
@@ -197,13 +211,17 @@ def expiring_registration():
                 | (Vehicle.model.ilike(f"%{search}%"))
                 | Vehicle.vehicle_type.has(VehicleType.name_ar.ilike(f"%{search}%"))
             )
-        vehicles = query.order_by(Vehicle.registration_expiry).all()
+        if sort_key == "type":
+            query = query.outerjoin(VehicleType, Vehicle.vehicle_type_id == VehicleType.id)
+        vehicles = query.order_by((sort_fields[sort_key].desc() if sort_dir == "desc" else sort_fields[sort_key].asc())).all()
         return render_template("vehicles/expiring_list.html",
             vehicles=vehicles, today=today,
             list_title="الفحص الفني المنتهي قريباً",
             list_icon="clipboard2-check",
             date_field="registration_expiry",
             search=search,
+            sort_key=sort_key,
+            sort_dir=sort_dir,
             print_endpoint="vehicles.expiring_registration_print",
         )
 
@@ -215,6 +233,24 @@ def expiring_registration_print():
         from datetime import timedelta
         today = date.today()
         search = request.args.get("search", "").strip()
+        sort_key = request.args.get("sort", "expiry").strip()
+        sort_dir = request.args.get("direction", "asc").strip().lower()
+        sort_fields = {
+            "plate": Vehicle.plate_number,
+            "emaar": Vehicle.emaar_number,
+            "brand": Vehicle.brand,
+            "model": Vehicle.model,
+            "type": VehicleType.name_ar,
+            "expiry": Vehicle.registration_expiry,
+        }
+        if sort_key not in sort_fields:
+            sort_key = "expiry"
+        if sort_dir not in ("asc", "desc"):
+            sort_dir = "asc"
+        columns_allowed = ("plate", "emaar", "model", "type", "expiry", "remaining", "status")
+        columns = [c for c in request.args.get("columns", "").split(",") if c in columns_allowed]
+        if not columns:
+            columns = list(columns_allowed)
         query = session.query(Vehicle).filter(
             Vehicle.is_deleted == False,
             Vehicle.registration_expiry.isnot(None),
@@ -228,12 +264,17 @@ def expiring_registration_print():
                 | (Vehicle.model.ilike(f"%{search}%"))
                 | Vehicle.vehicle_type.has(VehicleType.name_ar.ilike(f"%{search}%"))
             )
-        vehicles = query.order_by(Vehicle.registration_expiry).all()
+        if sort_key == "type":
+            query = query.outerjoin(VehicleType, Vehicle.vehicle_type_id == VehicleType.id)
+        vehicles = query.order_by((sort_fields[sort_key].desc() if sort_dir == "desc" else sort_fields[sort_key].asc())).all()
         return render_template(
             "vehicles/expiring_print.html",
             vehicles=vehicles,
             today=today,
             search=search,
+            sort_key=sort_key,
+            sort_dir=sort_dir,
+            columns=columns,
             report_title="تقرير الفحص الفني للمركبات",
         )
 
