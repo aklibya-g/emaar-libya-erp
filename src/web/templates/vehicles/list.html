@@ -51,6 +51,11 @@
 .vehicle-actions .btn { width:26px; height:26px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:7px !important; margin:0; flex:0 0 26px; font-size:11px; }
 .vehicle-table .badge { font-size:10px; padding:4px 7px; }
 .vehicle-table .manual-status { width:25px; height:25px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:5px !important; font-size:14px; }
+.vehicle-details-modal { height:92vh; border:0; border-radius:16px; overflow:hidden; }
+.vehicle-details-modal .modal-header { background:linear-gradient(135deg,#0b3155,#155e75); color:#fff; border:0; }
+.vehicle-details-modal .btn-close { filter:brightness(0) invert(1); }
+.vehicle-details-modal .modal-body { min-height:0; }
+.vehicle-details-modal iframe { display:block; width:100%; height:calc(92vh - 67px); border:0; background:#f8fafc; }
 .vehicle-table .vehicle-plate, .vehicle-table .vehicle-emaar { font-size:12px; }
 @media (max-width: 768px) { .vehicle-list-meta { align-items:flex-start; flex-direction:column; } .vehicle-table thead th, .vehicle-table tbody td { padding:7px 4px; font-size:10px; } .vehicle-actions .btn { width:23px; height:23px; flex-basis:23px; } }
 </style>
@@ -161,7 +166,7 @@
             <td>{{ v.created_at.strftime('%d/%m/%Y %H:%M') if v.created_at else '-' }}</td>
             <td>
               <div class="btn-group btn-group-sm vehicle-actions">
-                <a href="{{ url_for('vehicles.vehicle_detail', id=v.id) }}" class="btn btn-outline-info" title="تفاصيل"><i class="bi bi-eye"></i></a>
+                <a href="{{ url_for('vehicles.vehicle_detail', id=v.id) }}" class="btn btn-outline-info" title="عرض التفاصيل" onclick="openVehicleDetails(this.href); return false;"><i class="bi bi-eye"></i></a>
                 <a href="{{ url_for('vehicles.vehicle_edit', id=v.id) }}" class="btn btn-outline-primary" title="تعديل"><i class="bi bi-pencil"></i></a>
                 {% if v.status == 'active' and not open_stop_map.get(v.id) %}
                 <a href="{{ url_for('movement.stoppages_list', action='stop', vehicle=v.id) }}" class="btn btn-outline-danger" title="إيقاف عن العمل"><i class="bi bi-octagon-half"></i></a>
@@ -179,6 +184,21 @@
           {% endif %}
         </tbody>
       </table>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة عرض تفاصيل السيارة دون مغادرة القائمة -->
+<div class="modal fade" id="vehicleDetailsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content vehicle-details-modal">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-eye me-2"></i>تفاصيل السيارة</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+      </div>
+      <div class="modal-body p-0">
+        <iframe id="vehicleDetailsFrame" title="تفاصيل السيارة" loading="lazy"></iframe>
+      </div>
     </div>
   </div>
 </div>
@@ -252,6 +272,14 @@
 {% endif %}
 
 <script>
+function openVehicleDetails(url) {
+  const frame = document.getElementById('vehicleDetailsFrame');
+  frame.src = url;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('vehicleDetailsModal')).show();
+}
+document.getElementById('vehicleDetailsModal').addEventListener('hidden.bs.modal', function () {
+  document.getElementById('vehicleDetailsFrame').src = 'about:blank';
+});
 function confirmDeleteVehicle(vehicleId, vehiclePlate) {
   document.getElementById('deleteVehicleName').textContent = vehiclePlate;
   document.getElementById('deleteVehicleForm').action = '{{ url_for("vehicles.vehicle_delete", id="") }}' + vehicleId;
