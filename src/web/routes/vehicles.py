@@ -346,7 +346,7 @@ def vehicle_add():
         if request.method == "POST":
             plate_number = request.form.get("plate_number", "").strip()
             plate_number = _normalize_plate(plate_number)
-            city = request.form.get("city", "").strip() or None
+            city = request.form.get("city", "").strip() or "8"
             vehicle_type_id = request.form.get("vehicle_type_id", "").strip()
             if not plate_number or not vehicle_type_id:
                 flash("رقم اللوحة ونوع السيارة مطلوبان", "danger")
@@ -528,7 +528,7 @@ def vehicle_edit(id):
                     insurance_companies=insurance_companies, vehicle=vehicle,
                     seats_map={vt.id: vt.seats_count for vt in vehicle_types if vt.seats_count})
             vehicle.plate_number = plate_number
-            vehicle.city = request.form.get("city", "").strip() or None
+            vehicle.city = request.form.get("city", "").strip() or "8"
             vehicle.emaar_number = request.form.get("emaar_number", "").strip() or None
             vehicle.vehicle_type_id = request.form.get("vehicle_type_id", "").strip()
             vehicle.brand = request.form.get("brand", "").strip() or None
