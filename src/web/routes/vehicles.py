@@ -183,16 +183,58 @@ def expiring_registration():
     with session_scope() as session:
         from datetime import timedelta
         today = date.today()
-        vehicles = session.query(Vehicle).filter(
+        search = request.args.get("search", "").strip()
+        query = session.query(Vehicle).filter(
             Vehicle.is_deleted == False,
             Vehicle.registration_expiry.isnot(None),
             Vehicle.registration_expiry <= today + timedelta(days=30),
-        ).order_by(Vehicle.registration_expiry).all()
+        )
+        if search:
+            query = query.filter(
+                (Vehicle.plate_number.ilike(f"%{search}%"))
+                | (Vehicle.emaar_number.ilike(f"%{search}%"))
+                | (Vehicle.brand.ilike(f"%{search}%"))
+                | (Vehicle.model.ilike(f"%{search}%"))
+                | Vehicle.vehicle_type.has(VehicleType.name_ar.ilike(f"%{search}%"))
+            )
+        vehicles = query.order_by(Vehicle.registration_expiry).all()
         return render_template("vehicles/expiring_list.html",
             vehicles=vehicles, today=today,
             list_title="الفحص الفني المنتهي قريباً",
             list_icon="clipboard2-check",
             date_field="registration_expiry",
+            search=search,
+            print_endpoint="vehicles.expiring_registration_print",
+        )
+
+
+@vehicle_bp.route("/expiring-registration/print")
+@login_required
+def expiring_registration_print():
+    with session_scope() as session:
+        from datetime import timedelta
+        today = date.today()
+        search = request.args.get("search", "").strip()
+        query = session.query(Vehicle).filter(
+            Vehicle.is_deleted == False,
+            Vehicle.registration_expiry.isnot(None),
+            Vehicle.registration_expiry <= today + timedelta(days=30),
+        )
+        if search:
+            query = query.filter(
+                (Vehicle.plate_number.ilike(f"%{search}%"))
+                | (Vehicle.emaar_number.ilike(f"%{search}%"))
+                | (Vehicle.brand.ilike(f"%{search}%"))
+                | (Vehicle.model.ilike(f"%{search}%"))
+                | Vehicle.vehicle_type.has(VehicleType.name_ar.ilike(f"%{search}%"))
+            )
+        vehicles = query.order_by(Vehicle.registration_expiry).all()
+        return render_template(
+            "vehicles/expiring_print.html",
+            vehicles=vehicles,
+            today=today,
+            search=search,
+            report_title="تقرير الفحص الفني للمركبات",
         )
 
 

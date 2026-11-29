@@ -1,20 +1,37 @@
 {% extends "layouts/base.html" %}
 {% block title %}{{ list_title }} | شركة اعمار ليبيا لنقل الركاب{% endblock %}
+{% block extra_css %}
+<style>
+  .vehicle-report-hero{background:linear-gradient(135deg,#0b3155,#176b79);border-radius:18px;padding:24px 28px;color:#fff;box-shadow:0 12px 28px rgba(11,49,85,.18)}
+  .vehicle-report-hero h1{font-size:25px;font-weight:800;margin:0 0 6px}.vehicle-report-hero p{margin:0;color:rgba(255,255,255,.75);font-size:13px}
+  .report-actions{display:flex;gap:8px;flex-wrap:wrap}.report-actions .btn{border-radius:10px;font-weight:700}
+  .vehicle-search{background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:14px;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+  @media print{.no-print{display:none!important}.app-strip,.sidebar,.topbar{display:none!important}.app-wrapper{margin:0!important}.vehicle-report-hero{color:#0b3155;background:#fff;box-shadow:none;border:1px solid #cbd5e1}.vehicle-report-hero p{color:#475569}.card{box-shadow:none!important;border:1px solid #cbd5e1!important}}
+</style>
+{% endblock %}
 {% block content %}
 
-<div class="page-header">
+<div class="vehicle-report-hero mb-3">
   <div class="d-flex justify-content-between align-items-center" style="width:100%;position:relative;z-index:2;">
-    <div class="d-flex align-items-center gap-4">
-      <a href="{{ url_for('movement.movement_dashboard') }}" class="back-btn-header">
-        <i class="bi bi-arrow-right"></i>لوحة الحركة
-      </a>
+    <div>
       <div>
         <h1><i class="bi bi-{{ list_icon }} me-2"></i>{{ list_title }}</h1>
-        <div style="font-size:13px;color:var(--text-muted);">{{ vehicles|length }} مركبة خلال 30 يوماً</div>
+        <p>{{ vehicles|length }} مركبة ضمن فترة المتابعة — تقرير الحركة اليومي</p>
       </div>
+    </div>
+    <div class="report-actions no-print">
+      <a href="{{ url_for('movement.movement_dashboard') }}" class="btn btn-outline-light"><i class="bi bi-arrow-right"></i> لوحة الحركة</a>
+      <a href="{{ url_for(print_endpoint, search=search) }}" target="_blank" class="btn btn-light text-primary"><i class="bi bi-printer"></i> طباعة التقرير</a>
     </div>
   </div>
 </div>
+
+<form class="vehicle-search no-print mb-3" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-9"><label class="form-label fw-bold">بحث في المركبات</label><input type="search" name="search" class="form-control" value="{{ search }}" placeholder="رقم اللوحة أو رقم إعمار أو الموديل أو النوع"></div>
+    <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-search"></i> بحث</button>{% if search %}<a class="btn btn-outline-secondary" href="{{ url_for('vehicles.expiring_registration') }}"><i class="bi bi-x-lg"></i></a>{% endif %}</div>
+  </div>
+</form>
 
 <div class="card border-0 shadow-sm" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;">
   <div class="card-body p-0">
