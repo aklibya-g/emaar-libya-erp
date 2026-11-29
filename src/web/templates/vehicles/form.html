@@ -328,14 +328,27 @@ function manageInsuranceCompany(action) {
   const name = input.value.trim();
   if (!name) { alert('اكتب اسم شركة التأمين أولاً'); input.focus(); return; }
   if (action === 'delete' && !confirm('حذف شركة التأمين المحددة؟')) return;
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = action === 'add' ? '/vehicles/insurance-companies/add' : '/vehicles/insurance-companies/delete';
-  form.innerHTML = '<input type="hidden" name="name"><input type="hidden" name="next">';
-  form.elements.name.value = name;
-  form.elements.next.value = window.location.pathname;
-  const csrf = document.createElement('input'); csrf.type = 'hidden'; csrf.name = 'csrf_token'; csrf.value = '{{ csrf_token() }}';
-  form.appendChild(csrf); document.body.appendChild(form); form.submit();
+  const endpoint = action === 'add' ? '/vehicles/insurance-companies/add' : '/vehicles/insurance-companies/delete';
+  const payload = new URLSearchParams({name: name, csrf_token: '{{ csrf_token() }}'});
+  fetch(endpoint, {
+    method: 'POST',
+    headers: {'X-Requested-With': 'XMLHttpRequest'},
+    body: payload,
+  }).then(function(response) {
+    if (!response.ok) throw new Error('request failed');
+    const datalist = document.getElementById('insuranceCompanyList');
+    const options = [...datalist.options];
+    const existing = options.find(function(option) { return option.value === name; });
+    if (action === 'add' && !existing) {
+      datalist.appendChild(new Option(name, name));
+    } else if (action === 'delete' && existing) {
+      existing.remove();
+      input.value = '';
+    }
+    if (action === 'add') input.value = name;
+  }).catch(function() {
+    alert('تعذر حفظ شركة التأمين، حاول مرة أخرى');
+  });
 }
 
 function deleteSelectOption(selectId) {
