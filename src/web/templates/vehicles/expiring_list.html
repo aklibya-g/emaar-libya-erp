@@ -101,10 +101,23 @@
 <script>
 function updatePrintColumns(){
   const link=document.getElementById('printReportLink');
+  const selected=[...document.querySelectorAll('.print-columns input:checked')].map(x=>x.value);
+  if(!selected.length){
+    const first=document.querySelector('.print-columns input');
+    if(first){first.checked=true;selected.push(first.value);}
+  }
+  try{localStorage.setItem('vehicleInspectionPrintColumns',selected.join(','));}catch(e){}
   const url=new URL(link.href,window.location.origin);
-  url.searchParams.set('columns',[...document.querySelectorAll('.print-columns input:checked')].map(x=>x.value).join(','));
+  url.searchParams.set('columns',selected.join(','));
   link.href=url.toString();
 }
-document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('.print-columns input').forEach(x=>x.addEventListener('change',updatePrintColumns));updatePrintColumns();});
+function restorePrintColumns(){
+  let saved='';
+  try{saved=localStorage.getItem('vehicleInspectionPrintColumns')||'';}catch(e){}
+  const values=saved.split(',').filter(Boolean);
+  if(!values.length)return;
+  document.querySelectorAll('.print-columns input').forEach(x=>{x.checked=values.includes(x.value);});
+}
+document.addEventListener('DOMContentLoaded',()=>{restorePrintColumns();document.querySelectorAll('.print-columns input').forEach(x=>x.addEventListener('change',updatePrintColumns));updatePrintColumns();});
 </script>
 {% endblock %}
