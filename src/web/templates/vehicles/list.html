@@ -27,13 +27,15 @@
 .vehicle-table { width:100%; table-layout:fixed; }
 .vehicle-table th:nth-child(2), .vehicle-table td:nth-child(2) { width:9%; }
 .vehicle-table th:nth-child(3), .vehicle-table td:nth-child(3) { width:11%; }
+.vehicle-table th:last-child, .vehicle-table td:last-child { width:150px; min-width:150px; }
 .vehicle-chassis { max-width:120px; overflow:hidden; text-overflow:ellipsis; font-size:10px; color:var(--text-secondary); direction:ltr; }
 .vehicle-table tbody td:first-child { border-right:1px solid rgba(148,163,184,.17); border-radius:0 12px 12px 0; }
 .vehicle-table tbody td:last-child { border-left:1px solid rgba(148,163,184,.17); border-radius:12px 0 0 12px; }
 .vehicle-sequence { width:44px; color:var(--text-muted); font-weight:800; text-align:center; }
 .vehicle-plate { color:var(--text-primary); font-weight:800; font-size:14px; }
 .vehicle-emaar { color:#1d4ed8; font-weight:900; font-size:15px; }
-.vehicle-actions .btn { width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:9px !important; margin-inline:2px; }
+.vehicle-actions { display:flex; align-items:center; justify-content:center; gap:3px; white-space:nowrap; }
+.vehicle-actions .btn { width:29px; height:29px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px !important; margin:0; flex:0 0 29px; }
 @media (max-width: 768px) { .vehicle-list-meta { align-items:flex-start; flex-direction:column; } .vehicle-table thead th, .vehicle-table tbody td { padding:11px 9px; } }
 </style>
 <div class="page-header">
@@ -131,7 +133,7 @@
             <td>{{ v.model or '-' }}</td>
             <td>{{ v.year or '-' }}</td>
             <td>{{ v.seats_count or '-' }}</td>
-            <td>
+             <td>
               {% if v.status == 'active' %}<span class="badge bg-success">نشط</span>
               {% elif v.status == 'maintenance' %}<span class="badge bg-warning text-dark">صيانة</span>
               {% else %}<span class="badge bg-secondary">متوقف</span>{% endif %}
