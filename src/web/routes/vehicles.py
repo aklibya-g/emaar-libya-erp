@@ -149,6 +149,17 @@ def vehicle_list():
         order_column = sort_fields[sort_key]
         vehicles = q.order_by(order_column.asc() if sort_dir == "asc" else order_column.desc()).all()
         total_count = session.query(Vehicle).filter(Vehicle.is_deleted == False).count()
+        all_emaar_values = [row[0] for row in session.query(Vehicle.emaar_number).filter(
+            Vehicle.is_deleted == False,
+            Vehicle.emaar_number.isnot(None),
+        ).all()]
+        emaar_numbers = sorted({int(value) for value in all_emaar_values if str(value).strip().isdigit()})
+        emaar_start = emaar_numbers[0] if emaar_numbers else None
+        emaar_end = emaar_numbers[-1] if emaar_numbers else None
+        missing_emaar_numbers = (
+            [number for number in range(emaar_start, emaar_end + 1) if number not in set(emaar_numbers)]
+            if emaar_start is not None else []
+        )
         no_manual_count = session.query(Vehicle).filter(
             Vehicle.is_deleted == False,
             Vehicle.has_vehicle_manual == False,
@@ -161,6 +172,8 @@ def vehicle_list():
             search=search, type_id=type_id, status=status,
             open_stop_map=open_stop_map,
             total_count=total_count, no_manual_count=no_manual_count,
+            missing_emaar_numbers=missing_emaar_numbers,
+            emaar_start=emaar_start, emaar_end=emaar_end,
             sort_key=sort_key, sort_dir=sort_dir,
         )
 

@@ -17,6 +17,14 @@
 .vehicle-stat { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:9px; font-size:11px; font-weight:800; }
 .vehicle-stat.total { color:#1d4ed8; background:#dbeafe; }
 .vehicle-stat.missing { color:#b91c1c; background:#fee2e2; }
+.emaar-gap-alert { margin:0; padding:10px 18px; border-bottom:1px solid rgba(148,163,184,.18); background:linear-gradient(135deg,#fff7ed,#fffbeb); color:#92400e; }
+.emaar-gap-head { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; }
+.emaar-gap-head i { color:#ea580c; font-size:16px; }
+.emaar-gap-head small { font-weight:600; color:#a16207; }
+.emaar-gap-numbers { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+.emaar-gap-number { min-width:27px; padding:3px 7px; border-radius:6px; background:#fed7aa; color:#9a3412; text-align:center; font-size:11px; font-weight:800; }
+.emaar-complete { background:linear-gradient(135deg,#ecfdf5,#f0fdf4); color:#166534; }
+.emaar-complete .emaar-gap-head i { color:#16a34a; }
 .vehicle-list-meta .meta-title { font-weight:800; color:var(--text-primary); }
 .vehicle-list-meta .meta-count { display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:27px; padding:0 9px; margin-inline-start:7px; border-radius:999px; color:#fff; background:linear-gradient(135deg,#2563eb,#1d4ed8); font-size:12px; }
 .vehicle-list-meta .meta-sort { color:var(--text-muted); font-size:12px; }
@@ -129,6 +137,14 @@
     </div>
     <div class="meta-sort"><i class="bi bi-sort-down me-1"></i>{% if sort_key == 'created_at' %}الأحدث إضافة أولاً{% else %}الترتيب الحالي: {{ 'تصاعدي' if sort_dir == 'asc' else 'تنازلي' }}{% endif %}</div>
   </div>
+  {% if missing_emaar_numbers %}
+  <div class="emaar-gap-alert">
+    <div class="emaar-gap-head"><i class="bi bi-exclamation-triangle-fill"></i><span>تنبيه تسلسل أرقام إعمار</span><small>يوجد {{ missing_emaar_numbers|length }} رقم غير موجود بين {{ emaar_start }} و{{ emaar_end }}</small></div>
+    <div class="emaar-gap-numbers" aria-label="أرقام إعمار غير الموجودة">{% for number in missing_emaar_numbers %}<span class="emaar-gap-number">{{ number }}</span>{% endfor %}</div>
+  </div>
+  {% elif emaar_start is not none %}
+  <div class="emaar-gap-alert emaar-complete"><div class="emaar-gap-head"><i class="bi bi-check-circle-fill"></i><span>تسلسل أرقام إعمار مكتمل</span><small>من {{ emaar_start }} إلى {{ emaar_end }}</small></div></div>
+  {% endif %}
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table vehicle-table mb-0">
