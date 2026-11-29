@@ -188,7 +188,7 @@ def expiring_registration():
         sort_dir = request.args.get("direction", "asc").strip().lower()
         sort_fields = {
             "plate": Vehicle.plate_number,
-            "emaar": Vehicle.emaar_number,
+            "emaar": cast(Vehicle.emaar_number, Integer),
             "brand": Vehicle.brand,
             "model": Vehicle.model,
             "type": VehicleType.name_ar,
@@ -237,7 +237,7 @@ def expiring_registration_print():
         sort_dir = request.args.get("direction", "asc").strip().lower()
         sort_fields = {
             "plate": Vehicle.plate_number,
-            "emaar": Vehicle.emaar_number,
+            "emaar": cast(Vehicle.emaar_number, Integer),
             "brand": Vehicle.brand,
             "model": Vehicle.model,
             "type": VehicleType.name_ar,
