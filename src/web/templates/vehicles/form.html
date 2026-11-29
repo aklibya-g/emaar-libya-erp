@@ -209,7 +209,7 @@
           <div class="col-md-4">
             <label class="form-label" style="font-size:12px;">شركة التأمين</label>
             <div class="input-group input-group-sm">
-              <input type="text" name="insurance_company" id="insuranceCompany" class="form-control" list="insuranceCompanyList" autocomplete="off" value="{{ vehicle.insurance_company if vehicle else '' }}" placeholder="اكتب للبحث عن الشركة">
+               <input type="text" name="insurance_company" id="insuranceCompany" class="form-control" list="insuranceCompanyList" autocomplete="off" value="{{ vehicle.insurance_company if vehicle else '' }}" placeholder="اكتب أو اختر شركة التأمين" aria-controls="insuranceCompanyList" onfocus="openInsuranceOptions(this)">
               <button type="button" class="btn btn-success" onclick="manageInsuranceCompany('add')" title="إضافة شركة"><i class="bi bi-plus-lg"></i></button>
               <button type="button" class="btn btn-outline-danger" onclick="manageInsuranceCompany('delete')" title="حذف الشركة المحددة"><i class="bi bi-trash"></i></button>
             </div>
@@ -354,6 +354,10 @@ function manageInsuranceCompany(action) {
   }).catch(function() {
     alert('تعذر حفظ شركة التأمين، حاول مرة أخرى');
   });
+}
+
+function openInsuranceOptions(input) {
+  try { if (input.showPicker) input.showPicker(); } catch (e) {}
 }
 
 function deleteSelectOption(selectId) {
