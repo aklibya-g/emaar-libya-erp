@@ -168,6 +168,20 @@ def _backfill_new_columns() -> None:
         with engine.begin() as conn:
             conn.execute(text("UPDATE vehicles SET is_deleted = 0 WHERE is_deleted IS NULL"))
             conn.execute(text("UPDATE vehicles SET has_vehicle_manual = 1 WHERE has_vehicle_manual IS NULL"))
+            conn.execute(text(
+                "UPDATE vehicles SET insurance_expiry = ("
+                "SELECT insurance_expiry FROM vehicles "
+                "WHERE insurance_expiry IS NOT NULL "
+                "GROUP BY insurance_expiry ORDER BY COUNT(*) DESC, insurance_expiry DESC LIMIT 1) "
+                "WHERE insurance_expiry IS NULL"
+            ))
+            conn.execute(text(
+                "UPDATE vehicles SET registration_expiry = ("
+                "SELECT registration_expiry FROM vehicles "
+                "WHERE registration_expiry IS NOT NULL "
+                "GROUP BY registration_expiry ORDER BY COUNT(*) DESC, registration_expiry DESC LIMIT 1) "
+                "WHERE registration_expiry IS NULL"
+            ))
             # v2.203: تصاريح القيادة القائمة قبل عمود المصدر = تلقائية
             conn.execute(text("UPDATE driving_permits SET source = 'auto' WHERE source IS NULL"))
     except Exception:
