@@ -206,8 +206,9 @@ def expiring_registration():
         from datetime import timedelta
         today = date.today()
         search = request.args.get("search", "").strip()
-        sort_key = request.args.get("sort", "expiry").strip()
-        sort_dir = request.args.get("direction", "asc").strip().lower()
+        saved_sort = flask_session.get("vehicle_inspection_sort", {})
+        sort_key = request.args.get("sort", "").strip() or saved_sort.get("key", "expiry")
+        sort_dir = request.args.get("direction", "").strip().lower() or saved_sort.get("dir", "asc")
         sort_fields = {
             "plate": Vehicle.plate_number,
             "emaar": cast(Vehicle.emaar_number, Integer),
@@ -220,6 +221,7 @@ def expiring_registration():
             sort_key = "expiry"
         if sort_dir not in ("asc", "desc"):
             sort_dir = "asc"
+        flask_session["vehicle_inspection_sort"] = {"key": sort_key, "dir": sort_dir}
         query = session.query(Vehicle).filter(Vehicle.is_deleted == False)
         if search:
             query = query.filter(
@@ -251,8 +253,9 @@ def expiring_registration_print():
         from datetime import timedelta
         today = date.today()
         search = request.args.get("search", "").strip()
-        sort_key = request.args.get("sort", "expiry").strip()
-        sort_dir = request.args.get("direction", "asc").strip().lower()
+        saved_sort = flask_session.get("vehicle_inspection_sort", {})
+        sort_key = request.args.get("sort", "").strip() or saved_sort.get("key", "expiry")
+        sort_dir = request.args.get("direction", "").strip().lower() or saved_sort.get("dir", "asc")
         sort_fields = {
             "plate": Vehicle.plate_number,
             "emaar": cast(Vehicle.emaar_number, Integer),
@@ -265,6 +268,7 @@ def expiring_registration_print():
             sort_key = "expiry"
         if sort_dir not in ("asc", "desc"):
             sort_dir = "asc"
+        flask_session["vehicle_inspection_sort"] = {"key": sort_key, "dir": sort_dir}
         columns_allowed = ("plate", "chassis", "emaar", "model", "type", "expiry", "remaining", "status")
         columns = [c for c in request.args.get("columns", "").split(",") if c in columns_allowed]
         if not columns:
