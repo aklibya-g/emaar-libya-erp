@@ -233,6 +233,10 @@ def expiring_registration():
             )
         if sort_key == "type":
             query = query.outerjoin(VehicleType, Vehicle.vehicle_type_id == VehicleType.id)
+        selected_present = "selected" in request.args
+        selected_ids = [value.strip() for value in request.args.get("selected", "").split(",") if value.strip()]
+        if selected_present:
+            query = query.filter(Vehicle.id.in_(selected_ids))
         vehicles = query.order_by((sort_fields[sort_key].desc() if sort_dir == "desc" else sort_fields[sort_key].asc())).all()
         return render_template("vehicles/expiring_list.html",
             vehicles=vehicles, today=today,
@@ -284,6 +288,10 @@ def expiring_registration_print():
             )
         if sort_key == "type":
             query = query.outerjoin(VehicleType, Vehicle.vehicle_type_id == VehicleType.id)
+        selected_present = "selected" in request.args
+        selected_ids = [value.strip() for value in request.args.get("selected", "").split(",") if value.strip()]
+        if selected_present:
+            query = query.filter(Vehicle.id.in_(selected_ids))
         vehicles = query.order_by((sort_fields[sort_key].desc() if sort_dir == "desc" else sort_fields[sort_key].asc())).all()
         executive_approver = (
             session.query(User)

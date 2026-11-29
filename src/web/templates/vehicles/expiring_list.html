@@ -8,6 +8,7 @@
   .vehicle-search{background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:14px;box-shadow:0 4px 14px rgba(15,23,42,.05)}
   .sort-link{color:inherit;text-decoration:none;white-space:nowrap}.sort-link:hover{color:#b91c1c}.sort-arrow{color:#dc2626;font-size:12px;font-weight:900;margin-right:3px}.print-columns{background:var(--bg-card);border:1px dashed var(--border-color);border-radius:12px;padding:11px 14px}.print-columns label{font-size:12px;margin-left:14px;cursor:pointer}.print-columns input{accent-color:#0d6efd;margin-left:4px}
   .vehicle-report-table thead th{text-align:center!important;vertical-align:middle}
+  .selection-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:10px 14px}.selection-toolbar label{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;cursor:pointer}.selection-toolbar input{width:17px;height:17px;accent-color:#2563eb}.selected-count{color:var(--accent);font-size:12px;font-weight:700}
   @media print{.no-print{display:none!important}.app-strip,.sidebar,.topbar{display:none!important}.app-wrapper{margin:0!important}.vehicle-report-hero{color:#0b3155;background:#fff;box-shadow:none;border:1px solid #cbd5e1}.vehicle-report-hero p{color:#475569}.card{box-shadow:none!important;border:1px solid #cbd5e1!important}}
 </style>
 {% endblock %}
@@ -37,6 +38,8 @@
 
 <div class="print-columns no-print mb-3"><div class="fw-bold mb-2"><i class="bi bi-layout-three-columns me-1"></i>أعمدة التقرير المطبوع</div><label><input type="checkbox" value="plate" checked> رقم اللوحة</label><label><input type="checkbox" value="chassis" checked> رقم الشاسيه</label><label><input type="checkbox" value="emaar" checked> رقم إعمار</label><label><input type="checkbox" value="model" checked> الماركة/الموديل</label><label><input type="checkbox" value="type" checked> النوع</label><label><input type="checkbox" value="expiry" checked> تاريخ الانتهاء</label><label><input type="checkbox" value="remaining" checked> المتبقي</label><label><input type="checkbox" value="status" checked> الحالة</label><span class="text-muted small">يمكن إخفاء الأعمدة غير الضرورية لتوفير مساحة الطباعة.</span></div>
 
+<div class="selection-toolbar no-print mb-3"><label><input type="checkbox" id="selectAllInspectionVehicles" checked> اختيار كل السيارات</label><span class="selected-count" id="selectedInspectionCount">تم اختيار {{ vehicles|length }} سيارة</span></div>
+
 <div class="card border-0 shadow-sm" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;">
   <div class="card-body p-0">
     {% if vehicles %}
@@ -44,7 +47,7 @@
        <table class="table align-middle mb-0 vehicle-report-table">
         <thead>
           <tr style="background:var(--bg-body);border-bottom:2px solid var(--border-color);">
-            <th style="padding:12px 16px;font-size:11px;font-weight:700;color:var(--text-muted);text-align:center;">تسلسل</th>
+             <th style="padding:12px 8px;font-size:11px;font-weight:700;color:var(--text-muted);text-align:center;"><input type="checkbox" id="tableSelectAllInspection" checked aria-label="اختيار الكل"></th><th style="padding:12px 16px;font-size:11px;font-weight:700;color:var(--text-muted);text-align:center;">تسلسل</th>
             <th style="padding:12px 16px;font-size:11px;font-weight:700;color:var(--text-muted);"><a class="sort-link" href="{{ url_for('vehicles.expiring_registration', search=search, sort='plate', direction='desc' if sort_key == 'plate' and sort_dir == 'asc' else 'asc') }}">رقم اللوحة <span class="sort-arrow">{{ '↓' if sort_key == 'plate' and sort_dir == 'desc' else '↑' if sort_key == 'plate' else '↕' }}</span></a></th>
             <th style="padding:12px 16px;font-size:11px;font-weight:700;color:var(--text-muted);"><a class="sort-link" href="{{ url_for('vehicles.expiring_registration', search=search, sort='emaar', direction='desc' if sort_key == 'emaar' and sort_dir == 'asc' else 'asc') }}">رقم اعمار <span class="sort-arrow">{{ '↓' if sort_key == 'emaar' and sort_dir == 'desc' else '↑' if sort_key == 'emaar' else '↕' }}</span></a></th>
             <th style="padding:12px 16px;font-size:11px;font-weight:700;color:var(--text-muted);"><a class="sort-link" href="{{ url_for('vehicles.expiring_registration', search=search, sort='model', direction='desc' if sort_key == 'model' and sort_dir == 'asc' else 'asc') }}">الموديل <span class="sort-arrow">{{ '↓' if sort_key == 'model' and sort_dir == 'desc' else '↑' if sort_key == 'model' else '↕' }}</span></a></th>
@@ -58,8 +61,8 @@
           {% for v in vehicles %}
           {% set expiry = v[date_field] %}
            {% set days_left = (expiry - today).days if expiry else none %}
-          <tr style="border-bottom:1px solid var(--border-light);cursor:pointer;" onclick="window.location.href='{{ url_for('vehicles.vehicle_detail', id=v.id) }}'">
-             <td style="padding:12px 16px;text-align:center;font-weight:800;color:var(--text-muted);">{{ loop.index }}</td>
+             <tr style="border-bottom:1px solid var(--border-light);cursor:pointer;" onclick="window.location.href='{{ url_for('vehicles.vehicle_detail', id=v.id) }}'">
+              <td style="padding:12px 8px;text-align:center;"><input type="checkbox" class="inspection-vehicle-check" value="{{ v.id }}" checked aria-label="اختيار السيارة {{ v.plate_number }}" onclick="event.stopPropagation()"></td><td style="padding:12px 16px;text-align:center;font-weight:800;color:var(--text-muted);">{{ loop.index }}</td>
              <td style="padding:12px 16px;"><span style="font-weight:700;font-size:13px;color:var(--accent);">{{ v.plate_number }}</span></td>
             <td style="padding:12px 16px;font-size:12px;color:var(--text-secondary);">{{ v.emaar_number or '-' }}</td>
             <td style="padding:12px 16px;font-size:12px;color:var(--text-primary);">{{ v.brand or '' }} {{ v.model or '' }}</td>
@@ -119,8 +122,21 @@ function updatePrintColumns(){
   try{localStorage.setItem('vehicleInspectionPrintColumns',selected.join(','));}catch(e){}
   const url=new URL(link.href,window.location.origin);
   url.searchParams.set('columns',selected.join(','));
+  url.searchParams.set('selected',[...document.querySelectorAll('.inspection-vehicle-check:checked')].map(x=>x.value).join(','));
   link.href=url.toString();
 }
+function updateInspectionSelection(){
+  const checks=[...document.querySelectorAll('.inspection-vehicle-check')];
+  const selected=checks.filter(x=>x.checked).length;
+  const all=selected===checks.length;
+  document.getElementById('selectAllInspectionVehicles').checked=all;
+  document.getElementById('tableSelectAllInspection').checked=all;
+  document.getElementById('selectAllInspectionVehicles').indeterminate=selected>0&&!all;
+  document.getElementById('tableSelectAllInspection').indeterminate=selected>0&&!all;
+  document.getElementById('selectedInspectionCount').textContent='تم اختيار '+selected+' سيارة';
+  updatePrintColumns();
+}
+function toggleAllInspectionVehicles(checked){document.querySelectorAll('.inspection-vehicle-check').forEach(x=>x.checked=checked);updateInspectionSelection();}
 function restorePrintColumns(){
   let saved='';
   try{saved=localStorage.getItem('vehicleInspectionPrintColumns')||'';}catch(e){}
@@ -129,6 +145,6 @@ function restorePrintColumns(){
   if(!values.length)return;
   document.querySelectorAll('.print-columns input').forEach(x=>{x.checked=values.includes(x.value);});
 }
-document.addEventListener('DOMContentLoaded',()=>{restorePrintColumns();document.querySelectorAll('.print-columns input').forEach(x=>x.addEventListener('change',updatePrintColumns));updatePrintColumns();});
+document.addEventListener('DOMContentLoaded',()=>{restorePrintColumns();document.querySelectorAll('.print-columns input').forEach(x=>x.addEventListener('change',updatePrintColumns));document.querySelectorAll('.inspection-vehicle-check').forEach(x=>x.addEventListener('change',updateInspectionSelection));document.getElementById('selectAllInspectionVehicles').addEventListener('change',e=>toggleAllInspectionVehicles(e.target.checked));document.getElementById('tableSelectAllInspection').addEventListener('change',e=>toggleAllInspectionVehicles(e.target.checked));updateInspectionSelection();});
 </script>
 {% endblock %}
