@@ -41,14 +41,13 @@
 .vehicle-table th:nth-child(2), .vehicle-table td:nth-child(2) { width:7%; }
 .vehicle-table th:nth-child(3), .vehicle-table td:nth-child(3) { width:9%; }
 .vehicle-table th:nth-child(4), .vehicle-table td:nth-child(4) { width:7%; }
-.vehicle-table th:nth-child(5), .vehicle-table td:nth-child(5) { width:6%; }
-.vehicle-table th:nth-child(6), .vehicle-table td:nth-child(6) { width:5%; }
-.vehicle-table th:nth-child(7), .vehicle-table td:nth-child(7) { width:5%; }
-.vehicle-table th:nth-child(8), .vehicle-table td:nth-child(8) { width:6%; }
-.vehicle-table th:nth-child(9), .vehicle-table td:nth-child(9) { width:6%; }
+.vehicle-table th:nth-child(5), .vehicle-table td:nth-child(5) { width:7%; }
+.vehicle-table th:nth-child(6), .vehicle-table td:nth-child(6) { width:6%; }
+.vehicle-table th:nth-child(7), .vehicle-table td:nth-child(7) { width:7%; }
+.vehicle-table th:nth-child(8), .vehicle-table td:nth-child(8) { width:7%; }
+.vehicle-table th:nth-child(9), .vehicle-table td:nth-child(9) { width:10%; }
 .vehicle-table th:nth-child(10), .vehicle-table td:nth-child(10) { width:10%; }
-.vehicle-table th:nth-child(11), .vehicle-table td:nth-child(11) { width:10%; }
-.vehicle-table th:last-child, .vehicle-table td:last-child { width:22%; }
+.vehicle-table th:last-child, .vehicle-table td:last-child { width:23%; }
 .vehicle-chassis { max-width:100%; overflow:hidden; text-overflow:ellipsis; font-size:12px !important; font-weight:700; color:var(--text-primary); direction:ltr; }
 .vehicle-table tbody td:first-child { border-right:1px solid rgba(148,163,184,.17); border-radius:0 12px 12px 0; }
 .vehicle-table tbody td:last-child { border-left:1px solid rgba(148,163,184,.17); border-radius:12px 0 0 12px; }
@@ -151,7 +150,7 @@
       <table class="table vehicle-table mb-0">
         <thead>
           <tr>
-            {% for key, label in [('emaar_number','رقم اعمار'),('plate_number','رقم اللوحة'),('chassis_number','رقم الشاسيه'),('brand','الماركة'),('model','الموديل'),('year','السنة'),('seats_count','المقاعد'),('has_vehicle_manual','كتيب المركبة'),('status','الحالة'),('insurance_expiry','التأمين'),('registration_expiry','الفحص الفني')] %}
+            {% for key, label in [('emaar_number','رقم اعمار'),('plate_number','رقم اللوحة'),('chassis_number','رقم الشاسيه'),('brand','الماركة'),('model','الموديل'),('seats_count','المقاعد'),('has_vehicle_manual','كتيب المركبة'),('status','الحالة'),('insurance_expiry','التأمين'),('registration_expiry','الفحص الفني')] %}
             {% set next_dir = 'asc' if sort_key != key or sort_dir == 'desc' else 'desc' %}
             <th><a class="sort-link" href="{{ url_for('vehicles.vehicle_list', search=search, type_id=type_id, status=status, sort=key, dir=next_dir) }}">{{ label }}{% if sort_key == key %}<span class="sort-arrow">{{ '↑' if sort_dir == 'asc' else '↓' }}</span>{% endif %}</a></th>
             {% endfor %}
@@ -169,8 +168,7 @@
             </td>
              <td class="vehicle-chassis" title="{{ v.chassis_number or '-' }}">{{ v.chassis_number or '-' }}</td>
              <td>{{ v.brand or '-' }}</td>
-            <td>{{ v.model or '-' }}</td>
-            <td>{{ v.year or '-' }}</td>
+             <td>{{ v.model or '-' }}</td>
             <td>{{ v.seats_count or '-' }}</td>
             <td>{% if v.has_vehicle_manual %}<span class="badge bg-success manual-status" title="كتيب المركبة موجود" aria-label="كتيب المركبة موجود"><i class="bi bi-check-lg"></i></span>{% else %}<span class="badge bg-danger manual-status" title="لا يوجد كتيب مركبة" aria-label="لا يوجد كتيب مركبة"><i class="bi bi-x-lg"></i></span>{% endif %}</td>
             <td>
@@ -196,7 +194,7 @@
           </tr>
           {% endfor %}
           {% if not vehicles %}
-          <tr><td colspan="12" class="text-center text-muted py-4">لا توجد سيارات</td></tr>
+          <tr><td colspan="11" class="text-center text-muted py-4">لا توجد سيارات</td></tr>
           {% endif %}
         </tbody>
       </table>
