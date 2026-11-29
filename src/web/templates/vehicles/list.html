@@ -142,7 +142,7 @@
         </thead>
         <tbody>
           {% for v in vehicles %}
-           <tr ondblclick="openVehicleEdit('{{ url_for('vehicles.vehicle_edit', id=v.id) }}')" title="انقر مرتين لفتح التعديل">
+           <tr ondblclick="openVehicleEdit('{{ url_for('vehicles.vehicle_edit', id=v.id) }}?popup=1')" title="انقر مرتين لفتح التعديل">
              <td class="vehicle-emaar">{{ v.emaar_number or '-' }}</td>
              <td class="vehicle-plate">{{ v.plate_number }}
               {% if open_stop_map.get(v.id) %}
