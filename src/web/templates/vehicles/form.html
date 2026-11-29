@@ -305,6 +305,11 @@ document.querySelectorAll('.date-box').forEach(function(box) {
   });
 });
 
+// منع عجلة الماوس من تغيير قيم الحقول الرقمية بالخطأ.
+document.querySelectorAll('input[type="number"]').forEach(function(input) {
+  input.addEventListener('wheel', function() { this.blur(); });
+});
+
 function openDatePicker(button) {
   const box = button.closest('.date-box');
   const hidden = box.querySelector('input[type="hidden"]');
