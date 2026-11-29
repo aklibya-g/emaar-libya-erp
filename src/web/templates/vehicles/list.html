@@ -151,7 +151,7 @@
             <td>{{ v.model or '-' }}</td>
             <td>{{ v.year or '-' }}</td>
             <td>{{ v.seats_count or '-' }}</td>
-            <td>{% if v.has_vehicle_manual %}<span class="badge bg-success" title="كتيب المركبة موجود"><i class="bi bi-check-lg"></i> موجود</span>{% else %}<span class="badge bg-danger" title="لا يوجد كتيب مركبة"><i class="bi bi-x-lg"></i> غير موجود</span>{% endif %}</td>
+            <td>{% if v.has_vehicle_manual %}<span class="badge bg-success manual-status" title="كتيب المركبة موجود" aria-label="كتيب المركبة موجود"><i class="bi bi-check-lg"></i></span>{% else %}<span class="badge bg-danger manual-status" title="لا يوجد كتيب مركبة" aria-label="لا يوجد كتيب مركبة"><i class="bi bi-x-lg"></i></span>{% endif %}</td>
             <td>
               {% if v.status == 'active' %}<span class="badge bg-success">نشط</span>
               {% elif v.status == 'maintenance' %}<span class="badge bg-warning text-dark">صيانة</span>
