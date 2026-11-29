@@ -248,7 +248,7 @@ def expiring_registration_print():
             sort_key = "expiry"
         if sort_dir not in ("asc", "desc"):
             sort_dir = "asc"
-        columns_allowed = ("plate", "emaar", "model", "type", "expiry", "remaining", "status")
+        columns_allowed = ("plate", "chassis", "emaar", "model", "type", "expiry", "remaining", "status")
         columns = [c for c in request.args.get("columns", "").split(",") if c in columns_allowed]
         if not columns:
             columns = list(columns_allowed)

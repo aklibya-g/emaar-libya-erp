@@ -35,7 +35,7 @@
   </div>
 </form>
 
-<div class="print-columns no-print mb-3"><div class="fw-bold mb-2"><i class="bi bi-layout-three-columns me-1"></i>أعمدة التقرير المطبوع</div><label><input type="checkbox" value="plate" checked> اللوحة</label><label><input type="checkbox" value="emaar" checked> رقم إعمار</label><label><input type="checkbox" value="model" checked> الماركة/الموديل</label><label><input type="checkbox" value="type" checked> النوع</label><label><input type="checkbox" value="expiry" checked> تاريخ الانتهاء</label><label><input type="checkbox" value="remaining" checked> المتبقي</label><label><input type="checkbox" value="status" checked> الحالة</label><span class="text-muted small">يمكن إخفاء الأعمدة غير الضرورية لتوفير مساحة الطباعة.</span></div>
+<div class="print-columns no-print mb-3"><div class="fw-bold mb-2"><i class="bi bi-layout-three-columns me-1"></i>أعمدة التقرير المطبوع</div><label><input type="checkbox" value="plate" checked> رقم اللوحة</label><label><input type="checkbox" value="chassis" checked> رقم الشاسيه</label><label><input type="checkbox" value="emaar" checked> رقم إعمار</label><label><input type="checkbox" value="model" checked> الماركة/الموديل</label><label><input type="checkbox" value="type" checked> النوع</label><label><input type="checkbox" value="expiry" checked> تاريخ الانتهاء</label><label><input type="checkbox" value="remaining" checked> المتبقي</label><label><input type="checkbox" value="status" checked> الحالة</label><span class="text-muted small">يمكن إخفاء الأعمدة غير الضرورية لتوفير مساحة الطباعة.</span></div>
 
 <div class="card border-0 shadow-sm" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;">
   <div class="card-body p-0">
@@ -117,6 +117,7 @@ function restorePrintColumns(){
   let saved='';
   try{saved=localStorage.getItem('vehicleInspectionPrintColumns')||'';}catch(e){}
   const values=saved.split(',').filter(Boolean);
+  if(values.length && !values.includes('chassis'))values.push('chassis');
   if(!values.length)return;
   document.querySelectorAll('.print-columns input').forEach(x=>{x.checked=values.includes(x.value);});
 }
